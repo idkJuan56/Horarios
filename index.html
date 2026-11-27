@@ -446,7 +446,12 @@ async function saveFile(name,data,type){try{if(typeof claude!=='undefined'){cons
 /* Captura del horario como imagen PNG (solo tabla: empleados, días y totales; sin eventos ni cobertura). Se dibuja en un canvas, sin librerías, y funciona sin internet. En el celular abre «Compartir/Guardar»; en la PC descarga el archivo. */
 function capHorario(){
  const E=S.emp,W=2,pad=14,nw=170,dw=128,sw=58,hw=66,rh=70,hh=54,top=48,F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
- const wT=pad*2+nw+dw*7+sw+hw,hT=top+hh+rh*E.length+pad;
+ const wT=pad*2+nw+dw*7+sw+hw,mx=document.createElement('canvas').getContext('2d');
+ const wrapT=(t,m,font)=>{mx.font=font;const o=[];let l='';String(t).split(/\s+/).filter(Boolean).forEach(w=>{const tt=l?l+' '+w:w;if(!l||mx.measureText(tt).width<=m)l=tt;else{o.push(l);l=w}});if(l)o.push(l);return o};
+ /* eventos de cada día: bloques con título, hora y nota, con salto de línea; la fila crece según el día con más texto */
+ const EVF=['700 12px '+F,'11px '+F,'italic 11px '+F],LH=15,evD=DAYS.map((_,d)=>evs(d).map(v=>{const ls=[];[[v.t,0],[v.h,1],[v.n,2]].forEach(([t,k])=>{if(t)wrapT(t,dw-20,EVF[k]).forEach(l=>ls.push([l,k]))});return{ls,h:ls.length*LH+10}})),
+  evH=evD.some(a=>a.length)?Math.max(rh,Math.max(...evD.map(a=>a.reduce((t,b)=>t+b.h+4,0)))+8):0,
+  hT=top+hh+evH+rh*E.length+pad;
  const cv=document.createElement('canvas');cv.width=wT*W;cv.height=hT*W;const x=cv.getContext('2d');x.scale(W,W);
  const fit=(t,m)=>{if(x.measureText(t).width<=m)return t;while(t.length>1&&x.measureText(t+'…').width>m)t=t.slice(0,-1);return t+'…'};
  const tx=(t,cx,cy,font,col,al='center',m=0)=>{x.font=font;x.fillStyle=col;x.textAlign=al;x.fillText(m?fit(t,m):t,cx,cy)};
@@ -457,7 +462,10 @@ function capHorario(){
  tx('Empleado',cx[0]+nw/2,top+hh/2,'700 14px '+F,'#1a1d27');
  DAYS.forEach((d,i)=>{const m=cx[i+1]+dw/2;tx(d,m,top+hh/2-9,'700 15px '+F,'#1a1d27');tx(dateStr(i),m,top+hh/2+10,'12px '+F,'#667085')});
  tx('Días',cx[8]+sw/2,top+hh/2,'700 14px '+F,'#1a1d27');tx('Horas',cx[9]+hw/2,top+hh/2,'700 14px '+F,'#1a1d27');
- E.forEach((e,r)=>{const y=top+hh+r*rh,s=stat(e);
+ if(evH){tx('📌 Eventos',cx[0]+14,top+hh+22,'700 14px '+F,'#1a1d27','left',nw-20);
+  evD.forEach((a,d)=>{let yy=top+hh+6;a.forEach(b=>{const px=cx[d+1]+4;x.fillStyle='#fef3c7';x.fillRect(px,yy,dw-8,b.h);
+   b.ls.forEach(([t,k],i)=>tx(t,px+6,yy+5+LH*i+LH/2,EVF[k],'#78350f','left',dw-20));yy+=b.h+4})})}
+ E.forEach((e,r)=>{const y=top+hh+evH+r*rh,s=stat(e);
   x.fillStyle=e.c;x.fillRect(cx[0],y,6,rh);
   tx(e.n,cx[0]+14,y+rh/2-9,'700 14px '+F,'#1a1d27','left',nw-20);
   tx(e.r+(e.dias==6&&e.r!='Auxiliar'?' · 6x1':''),cx[0]+14,y+rh/2+10,'11px '+F,'#667085','left',nw-20);
@@ -469,7 +477,7 @@ function capHorario(){
    else{if(isFr(e.id,d)){x.fillStyle='#9ca3af33';x.fillRect(px+3,y+3,dw-6,rh-6)}tx((isFr(e.id,d)?'📌 ':'')+'Descanso',px+dw/2,y+rh/2,'12px '+F,'#667085')}});
   tx(String(s.d),cx[8]+sw/2,y+rh/2,'700 15px '+F,'#1a1d27');tx(s.h.toFixed(1),cx[9]+hw/2,y+rh/2,'700 15px '+F,'#1a1d27')});
  x.strokeStyle='#dfe3ea';x.lineWidth=1;
- for(let r=0;r<=E.length+1;r++){const y=top+(r?hh+(r-1)*rh:0)+.5;x.beginPath();x.moveTo(pad,y);x.lineTo(wT-pad,y);x.stroke()}
+ for(let r=0;r<=E.length+2;r++){const y=top+(r==0?0:r==1?hh:hh+evH+(r-2)*rh)+.5;x.beginPath();x.moveTo(pad,y);x.lineTo(wT-pad,y);x.stroke()}
  cx.forEach(c=>{x.beginPath();x.moveTo(c+.5,top);x.lineTo(c+.5,hT-pad);x.stroke()});
  const nm='horarios-'+S.week+'.png';
  cv.toBlob(async b=>{const f=new File([b],nm,{type:'image/png'});
