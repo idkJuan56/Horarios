@@ -18,6 +18,9 @@ input[type=color]{padding:0;width:36px;height:30px}.row{display:flex;gap:6px;ali
 .pb{border:0;border-radius:8px;padding:8px 10px;margin:3px;cursor:pointer;font-weight:600}
 @media print{.prt{display:block!important;font-weight:700;font-size:16px;margin-bottom:8px}header,.np{display:none}body{background:#fff;color:#000}}
 .prt{display:none}
+.cv{cursor:pointer;padding:3px 2px;vertical-align:middle}.cv:hover{background:var(--bg)}
+.chip{display:block;margin:2px auto;padding:2px 6px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;max-width:96px}
+.chip.ok{background:#16a34a22}.chip.wn{background:#d9770622}.chip.bad{background:#dc262622}
 </style></head><body>
 <header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t1" onclick="tab('h')">📅 Horario</button><button id="t2" onclick="tab('c')">⚙️ Configuración</button></span><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
 <main id="m"></main><div id="md"></div>
@@ -96,6 +99,11 @@ function varOpts(k){const p=P(k),base=[[p.s,p.f]];if(!p||S.cfg.flex===false||!['
 const isN=k=>k=='N'||k=='NS';/* turno de noche: noche tras noche no exige el descanso especial de después de noche */
 /* esquema por colaborador: 5x2 (default) o 6x1; en 6x1 el máximo semanal sube a 48 h (tope legal de jornada diurna) */
 const lim=e=>e.dias==6?{d:6,min:S.cfg.min,max:Math.max(S.cfg.max,48)}:{d:5,min:S.cfg.min,max:S.cfg.max};
+const hasPrevH=()=>hasSch(S.prevSch);
+const statP=e=>{const a=S.prevSch[e.id]||[];return{d:a.filter(Boolean).length,h:a.reduce((t,c)=>t+hrs(c),0)}};
+/* comparativa con la semana anterior: horas de la semana pasada y diferencia contra la actual (solo si hay semana anterior cargada) */
+const cmpCols=e=>{if(!hasPrevH())return'';const p=statP(e).h,n=stat(e).h,df=n-p,big=Math.abs(df)>=4;
+ return `<td title="Semana anterior: ${p.toFixed(1)} h · ${statP(e).d} días">${p.toFixed(1)}</td><td class="${big?'wn':'rest'}" title="Esta semana menos la anterior">${df>0?'+':''}${df.toFixed(1)}</td>`};
 const stat=e=>{const a=S.sch[e.id]||[];return{d:a.filter(Boolean).length,h:a.reduce((t,c)=>t+hrs(c),0)}};
 function tab(t){S.tab=t;save();render()}
 /* ----- Vistas ----- */
@@ -107,11 +115,11 @@ function viewH(){
   <button class="b g" onclick="dl('respaldo.json',ser(),'application/json')">Respaldo</button><label class="b g">Importar<input type="file" hidden accept=".json" onchange="imp(this)"></label>
   ${weekBar()}${S.msg?`<p>${S.msg}</p>`:''}<p><small>📌 Para fijar un turno: clic en la celda y marca «Turno fijo». Para fijar un descanso: clic en la celda y «Descanso fijo». Al generar, lo fijado no cambia y el resto se acomoda alrededor.</small></p>${Object.keys(S.prev).length?'<p><small>🔗 Se toma en cuenta cómo terminó la semana anterior (descansos entre semanas).</small></p>':''}</div>
  <div class="prt">${esc(S.store)} · ${weekLabel()}</div>
- <div class="card ov"><table><tr><th>Empleado</th>${DAYS.map((d,i)=>`<th>${d}<br><small>${dateStr(i)}</small></th>`).join('')}<th>Días</th><th>Horas</th></tr>
- <tr><td class="nm"><small>📌 Eventos</small></td>${DAYS.map((_,d)=>`<td onclick="evEdit(${d})" style="cursor:pointer;font-size:12px;vertical-align:top">${evs(d).length?evs(d).map(x=>`<div style="background:#fef3c7;color:#78350f;border-radius:6px;padding:3px 5px;margin:2px 0;text-align:left"><b>${esc(x.t)}</b>${x.h?`<br>${esc(x.h)}`:''}${x.n?`<br><small>${esc(x.n)}</small>`:''}</div>`).join(''):'<span class="rest np">＋</span>'}</td>`).join('')}<td></td><td></td></tr>
+ <div class="card ov"><table><tr><th>Empleado</th>${DAYS.map((d,i)=>`<th>${d}<br><small>${dateStr(i)}</small></th>`).join('')}<th>Días</th><th>Horas</th>${hasPrevH()?'<th title="Horas trabajadas la semana anterior">Sem. ant.</th><th title="Esta semana menos la anterior">Dif.</th>':''}</tr>
+ <tr><td class="nm"><small>📌 Eventos</small></td>${DAYS.map((_,d)=>`<td onclick="evEdit(${d})" style="cursor:pointer;font-size:12px;vertical-align:top">${evs(d).length?evs(d).map(x=>`<div style="background:#fef3c7;color:#78350f;border-radius:6px;padding:3px 5px;margin:2px 0;text-align:left"><b>${esc(x.t)}</b>${x.h?`<br>${esc(x.h)}`:''}${x.n?`<br><small>${esc(x.n)}</small>`:''}</div>`).join(''):'<span class="rest np">＋</span>'}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>
  ${S.emp.map(e=>{const s=stat(e),aux=e.r=='Auxiliar',l=lim(e),okH=aux?s.d<=S.cfg.auxDays+1:(s.h>=l.min&&s.h<=l.max&&s.d==l.d);
   return `<tr><td class="nm" style="border-left:6px solid ${e.c}"><b>${esc(e.n)}</b><br><small>${e.r}${e.dias==6&&!aux?' · 6x1':''}</small></td>${DAYS.map((_,d)=>{const c=cell(e.id,d),p=c&&P(c.k),w=c?restWarn(e,d):'';return c?`<td class="c" onclick="edit('${e.id}',${d})" ${w?`title="${esc(w)}"`:''} style="${w?'background:#facc15;color:#1a1d27;outline:2px solid #ca8a04;outline-offset:-2px':`background:${p?p.c:'#888'};color:#fff`}">${c.fx?'📌 ':''}${esc(p?p.n:c.n||'Turno')}<br>${m2t(c.s)}–${m2t(c.f)}<br>${hrs(c).toFixed(1)} h${w?`<br><small>⚠ ${esc(w)}</small>`:''}</td>`:`<td class="c rest" onclick="edit('${e.id}',${d})" ${isFr(e.id,d)?'style="background:#9ca3af33;font-weight:700"':''}>${isFr(e.id,d)?'📌 ':''}Descanso</td>`}).join('')}
-  <td class="${okH?'ok':'bad'}">${s.d}</td><td class="${okH?'ok':'bad'}">${s.h.toFixed(1)}</td></tr>`}).join('')}${covRow()}</table>
+  <td class="${okH?'ok':'bad'}">${s.d}</td><td class="${okH?'ok':'bad'}">${s.h.toFixed(1)}</td>${cmpCols(e)}</tr>`}).join('')}${covRow()}</table>
 </div>
 
  <details class="card np" ${S.pOpen?'open':''} ontoggle="S.pOpen=this.open"><summary><b>📋 Semana anterior</b> <small>${S.prevAuto?'(automática: tomada del horario guardado de la semana anterior)':Object.keys(S.prev).length?'(capturada a mano: se respeta al generar)':'(vacía: sin restricciones de la semana pasada)'}</small></summary>
@@ -161,14 +169,25 @@ function covR(){const p=P('R')||{s:600,f:1080},rs=[];S.emp.forEach(e=>(S.sch[e.i
   const seg=[];for(let i=0;i<x.length;i++)for(let j=i+1;j<x.length;j++){const a=Math.max(x[i].a,x[j].a),b=Math.min(x[i].b,x[j].b);if(b>a)seg.push([a,b])}
   return{x,gaps,over:segMerge(seg),p}})}
 const hrsOf=g=>g.reduce((t,s)=>t+(s[1]-s[0])/60,0),rng=g=>g.map(s=>m2t(s[0])+'–'+m2t(s[1])).join(', ');
-function covRow(){const any=S.emp.some(e=>(S.sch[e.id]||[]).some(Boolean)),G=covGaps(),O=covOver(),R=covR(),p=P('R')||{s:600,f:1080};
- const r1=`<tr><td class="nm"><b>Cobertura caja 24 h</b><br><small>mañana · tarde · noche<br><span class="bad">rojo</span> = por cubrir · <span class="wn">naranja</span> = sobrecubierto</small></td>${G.map((gp,d)=>{if(!any)return'<td>—</td>';const h=hrsOf(gp),du=dupDay(d),ov=O[d],ho=hrsOf(ov);
-  return `<td style="font-size:12px;font-weight:700">${h?`<span class="bad">⚠ ${fh(h)} h por cubrir<br><small>${rng(gp)}</small></span>`:'<span class="ok">✔ 0 h por cubrir</span>'}${ho?`<div class="wn" style="margin-top:3px">🟧 ${fh(ho)} h sobrecubiertas<br><small>${rng(ov)}</small></div>`:''}${du.map(x=>`<div class="bad" style="margin-top:3px">⚠ ${x.n}<br><small>${esc(x.w)}</small></div>`).join('')}</td>`}).join('')}<td></td><td></td></tr>`;
- const r2=`<tr><td class="nm"><b>Cobertura intermedios</b><br><small>solo intermedios · ventana ${m2t(p.s)}–${m2t(p.f)}<br><span class="bad">rojo</span> = sin intermedio · <span class="wn">naranja</span> = hueco o encimado</small></td>${R.map(r=>{if(!any)return'<td>—</td>';
-  if(!r.x.length)return'<td style="font-size:12px;font-weight:700"><span class="bad">⚠ sin intermedio</span></td>';
-  const hg=hrsOf(r.gaps),ho=hrsOf(r.over);
-  return `<td style="font-size:12px;font-weight:700"><small style="font-weight:400">${r.x.map(z=>esc(z.n)+' '+m2t(z.a)+'–'+m2t(z.b)).join('<br>')}</small>${hg?`<div class="wn" style="margin-top:3px">🟧 ${fh(hg)} h de la ventana sin intermedio<br><small>${rng(r.gaps)}</small></div>`:'<div class="ok" style="margin-top:3px">✔ ventana cubierta</div>'}${ho?`<div class="wn" style="margin-top:3px">🟧 ${fh(ho)} h con 2 intermedios<br><small>${rng(r.over)}</small></div>`:''}</td>`}).join('')}<td></td><td></td></tr>`;
- return r1+r2}
+/* COBERTURA compacta: una sola fila, dos chips por día (Caja 24 h / Intermedio). Verde = bien, naranja = aviso, rojo = falta. El detalle sale al tocar el día. */
+function covInfo(d){const G=covGaps()[d],O=covOver()[d],R=covR()[d],du=dupDay(d),hg=hrsOf(G),ho=hrsOf(O);
+ const caja=hg?{c:'bad',t:'Caja −'+fh(hg)+' h'}:ho?{c:'wn',t:'Caja +'+fh(ho)+' h'}:du.length?{c:'wn',t:'Caja ⚠'}:{c:'ok',t:'Caja ✔'};
+ const rg=hrsOf(R.gaps),ro=hrsOf(R.over);
+ const inter=!R.x.length?{c:'bad',t:'Interm. ✘'}:(rg||ro)?{c:'wn',t:'Interm. '+(rg?'−'+fh(rg):'+'+fh(ro))+' h'}:{c:'ok',t:'Interm. ✔'};
+ return{G,O,R,du,caja,inter}}
+function covRow(){const any=S.emp.some(e=>(S.sch[e.id]||[]).some(Boolean));
+ return `<tr><td class="nm"><b>Cobertura</b><br><small>toca un día para ver el detalle</small></td>${DAYS.map((_,d)=>{if(!any)return'<td>—</td>';const i=covInfo(d);
+  return `<td class="cv" onclick="covDetail(${d})"><span class="chip ${i.caja.c}">${i.caja.t}</span><span class="chip ${i.inter.c}">${i.inter.t}</span></td>`}).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>`}
+function covDetail(d){const i=covInfo(d),p=i.R.p,li=[];
+ i.G.forEach(g=>li.push(['bad','Caja sin cubrir de '+m2t(g[0])+' a '+m2t(g[1])+' ('+fh((g[1]-g[0])/60)+' h)']));
+ i.O.forEach(g=>li.push(['wn','Caja sobrecubierta de '+m2t(g[0])+' a '+m2t(g[1])+' (coinciden dos turnos)']));
+ i.du.forEach(x=>li.push(['bad',x.n+': '+x.w]));
+ if(!i.R.x.length)li.push(['bad','Sin intermedio (ventana '+m2t(p.s)+'–'+m2t(p.f)+')']);
+ else{i.R.gaps.forEach(g=>li.push(['wn','Ventana del intermedio sin cubrir de '+m2t(g[0])+' a '+m2t(g[1])]));i.R.over.forEach(g=>li.push(['wn','Dos intermedios de '+m2t(g[0])+' a '+m2t(g[1])]))}
+ $('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc"><h3>Cobertura · ${DAYS[d]} <small>${dateStr(d)}</small></h3>
+  ${li.length?'<ul style="padding-left:18px">'+li.map(x=>`<li class="${x[0]}">${esc(x[1])}</li>`).join('')+'</ul>':'<p class="ok">✔ Todo cubierto, sin encimados.</p>'}
+  <small>Intermedios: ${i.R.x.length?i.R.x.map(z=>esc(z.n)+' '+m2t(z.a)+'–'+m2t(z.b)).join(' · '):'ninguno'}</small>
+  <div class="row" style="margin-top:10px"><button class="b g" onclick="cl()">Cerrar</button></div></div></div>`}
 function check(){const out=[],all=S.emp.flatMap(e=>(S.sch[e.id]||[]).map((c,d)=>c&&{...c,d,e}).filter(Boolean));
  if(!all.length)return'<p>Sin horario todavía. Genera uno o edita las celdas.</p>';
  for(let d=0;d<7;d++){const x=all.filter(a=>a.d==d),enc=S.emp.filter(e=>e.r=='Encargado');
