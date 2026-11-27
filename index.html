@@ -34,7 +34,10 @@ const DEF=()=>{const mk=(n,r,c)=>({id:uid(),n,r,c});return{store:'OXXO',week:'',
  emp:[mk('Encargado 1','Encargado','#e30613'),mk('Encargado 2','Encargado','#7c3aed'),mk('Ayudante 1','Ayudante','#2563eb'),mk('Ayudante 2','Ayudante','#059669'),mk('Ayudante 3','Ayudante','#d97706'),mk('Auxiliar adicional','Auxiliar','#0d9488')],
  sch:{},msg:'',ev:[[],[],[],[],[],[],[]],weeks:{},auto:true}};
 let S;try{S=Object.assign(DEF(),JSON.parse(localStorage.getItem(K)));S.cfg=Object.assign(DEF().cfg,S.cfg);S.prev=S.prev||{};S.prevSch=S.prevSch||{};S.weeks=S.weeks||{}}catch(e){S=DEF()}
-const save=()=>localStorage.setItem(K,ser());
+/* ===== Sincronización en la nube (base de datos de la página publicada). Lo local (semana abierta, pestaña, modo oscuro) NO se sincroniza. ===== */
+const LOCAL=['week','auto','tab','dk'];
+let CLOUD=null,cSaveT=null,cBusy=false,cAgain=false,lastMain='',lastWk={},lastWrite=0,rMS=null,rQS=null,rT=null;
+const save=()=>{try{localStorage.setItem(K,ser())}catch(e){}cloudQueue()};
 /* migración: aplica turnos 7-15, 15-22, 22-7 una sola vez a datos ya guardados */
 if(!S.v4){const f={M:[420,900],T:[900,1320],N:[1320,1860]};S.pre.forEach(p=>{if(f[p.k]){p.s=f[p.k][0];p.f=f[p.k][1]}});S.sch={};S.msg='';S.v4=1;save()}
 /* migración v5: se eliminan los turnos Refuerzo domingo (RD) y CEDIS (C); el Intermedio (R) los sustituye */
@@ -112,7 +115,7 @@ function render(){document.body.classList.toggle('dk',S.dk);$('#ttl').textConten
 function viewH(){
  return `<div class="card np"><b>Generar automáticamente:</b>
   <button class="b" onclick="gen()">Generar horario 5x2</button><button class="b g" onclick="gen()">🔄 Otra propuesta</button><button class="b g" onclick="ask('¿Vaciar horario? (incluye turnos y descansos fijos)',()=>{S.sch={};S.rest={};S.msg='';save();render()})">Vaciar</button><button class="b" onclick="wkGo(1)" title="Guarda esta semana y abre la siguiente; esta pasa a ser la semana anterior">➡️ Pasar a la siguiente semana</button><button class="b g" onclick="mvOpen()" title="Pasar todo este horario a otra semana sin editarlo celda por celda">📤 Mover / copiar a otra semana</button>
-  <button class="b g" onclick="dl('respaldo.json',ser(),'application/json')">Respaldo</button><label class="b g">Importar<input type="file" hidden accept=".json" onchange="imp(this)"></label>
+  <button class="b" onclick="capHorario()">📷 Capturar horarios</button> <button class="b g" onclick="syncDlg()">☁ Sincronizar</button> <button class="b g" onclick="dl('respaldo.json',ser(),'application/json')">Respaldo</button><label class="b g">Importar<input type="file" hidden accept=".json" onchange="imp(this)"></label>
   ${weekBar()}${S.msg?`<p>${S.msg}</p>`:''}<p><small>📌 Para fijar un turno: clic en la celda y marca «Turno fijo». Para fijar un descanso: clic en la celda y «Descanso fijo». Al generar, lo fijado no cambia y el resto se acomoda alrededor.</small></p>${Object.keys(S.prev).length?'<p><small>🔗 Se toma en cuenta cómo terminó la semana anterior (descansos entre semanas).</small></p>':''}</div>
  <div class="prt">${esc(S.store)} · ${weekLabel()}</div>
  <div class="card ov"><table><tr><th>Empleado</th>${DAYS.map((d,i)=>`<th>${d}<br><small>${dateStr(i)}</small></th>`).join('')}<th>Días</th><th>Horas</th>${hasPrevH()?'<th title="Horas trabajadas la semana anterior">Sem. ant.</th><th title="Esta semana menos la anterior">Dif.</th>':''}</tr>
@@ -319,9 +322,104 @@ const eN=encN?main.filter(e=>e.r=='Encargado').map(e=>({n:e.n,d:S.sch[e.id].map(
  S.msg=`Propuesta generada.`+(ovH?` <span class="wn">🟧 Hay ${fh(ovH)} h sobrecubiertas en caja (mañana y tarde encimadas) para cuadrar horas; míralas en la fila de cobertura.</span>`:'')+(adj?` <span class="ok">⏱ Para cuadrar horas y cobertura se movieron las horas de ${adj} turno${adj>1?'s':''} (dentro de lo permitido en Configuración).</span>`:'')+(eN.length?` <span class="wn">🌙 Con las reglas normales no había solución, así que se puso a un encargado de noche: ${esc(eN.map(x=>x.n+' ('+x.d.join(', ')+')').join('; '))}.</span>`:'')+(fxs.length||hasRest(S.rest)?` <span class="ok">📌 Fijos respetados${fxs.length?': '+fxs.length+' turno'+(fxs.length>1?'s':''):''}${hasRest(S.rest)?(fxs.length?' y ':': ')+Object.values(S.rest).reduce((t,a)=>t+a.filter(Boolean).length,0)+' descanso(s)':''}.</span>`:'')+(short?` <span class="wn">${short} persona${short>1?'s':''} quedan con menos días que su esquema: la operación pide ${req} días-persona y tu equipo tiene ${cap}. Como no se repiten turnos, esos días de descanso extra quedan repartidos.</span>`:'')+(bad&&!short?' <span class="wn">Ojo: con los horarios de turno actuales algunos empleados quedan fuera de su rango de horas (ver columna Horas). Ajusta las horas de los turnos en Configuración o edita celdas.</span>':(short?'':' <span class="ok">Todos cumplen días y horas.</span>'));
  save();render()}
 /* ----- Exportar ----- */
-function dl(n,t,ty='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ty=='text/csv'?'\ufeff'+t:t],{type:ty}));a.download=n;a.click()}
+function cStatus(t){let b=document.getElementById('cst');if(!b){b=document.createElement('div');b.id='cst';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:50;font:12px system-ui,sans-serif;padding:5px 11px;border-radius:999px;background:#1d2029;color:#fff;opacity:.9;cursor:pointer';b.onclick=syncDlg;document.body.appendChild(b)}
+ b.textContent=t=='ok'?'☁ Guardado':t=='wr'?'☁ Guardando…':t=='cn'?'☁ Conectando…':t=='off'?'☁ Sin sincronizar · configurar':'⚠ Sin guardar en la nube · revisar';b.style.background=t=='err'?'#b91c1c':t=='off'?'#667085':'#1d2029'}
+function cloudParts(){const o=JSON.parse(ser());const wk=o.weeks||{};delete o.weeks;LOCAL.forEach(k=>delete o[k]);return{m:JSON.stringify(o),wk}}
+function cloudQueue(){if(!CLOUD)return;cStatus('wr');clearTimeout(cSaveT);cSaveT=setTimeout(()=>{cSaveT=null;cloudFlush()},700)}
+async function cloudFlush(){if(!CLOUD)return;if(cBusy){cAgain=true;return}cBusy=true;let ok=true;
+ try{const p=cloudParts();
+  if(p.m!==lastMain){const prev=lastMain;lastMain=p.m;try{await CLOUD.doc('app/main').set({json:p.m})}catch(e){lastMain=prev;throw e}}
+  for(const k of Object.keys(p.wk)){const j=JSON.stringify(p.wk[k]);if(lastWk[k]!==j){const prev=lastWk[k];lastWk[k]=j;try{await CLOUD.doc('weeks/'+k).set({json:j})}catch(e){lastWk[k]=prev;throw e}}}
+  for(const k of Object.keys(lastWk)){if(!(k in p.wk)){await CLOUD.doc('weeks/'+k).delete();delete lastWk[k]}}
+ }catch(e){ok=false}
+ lastWrite=Date.now();cBusy=false;cStatus(ok?'ok':'err');
+ if(!ok&&!cSaveT){cSaveT=setTimeout(()=>{cSaveT=null;cloudFlush()},8000)}
+ if(cAgain){cAgain=false;cloudFlush()}}
+function remoteSched(){clearTimeout(rT);rT=setTimeout(reconcile,700)}
+function reconcile(){if(!CLOUD)return;const md=$('#md');
+ if(cSaveT||cBusy||Date.now()-lastWrite<2500||(md&&md.innerHTML.trim())){remoteSched();return}
+ let ch=false;
+ if(rMS&&rMS.exists&&rMS.data().json!==lastMain){const j=rMS.data().json,keep={};LOCAL.forEach(k=>keep[k]=S[k]);commit();const wk=S.weeks;
+  S=Object.assign(DEF(),JSON.parse(j),keep);S.cfg=Object.assign(DEF().cfg,S.cfg);S.prev={};S.prevSch={};S.weeks=wk;lastMain=j;ch=true}
+ if(rQS)rQS.forEach(d=>{const j=d.data().json;if(lastWk[d.id]!==j){S.weeks[d.id]=JSON.parse(j);lastWk[d.id]=j;ch=true}});
+ if(ch){const w=S.week;S.week='';loadWeek(w);render()}}
+/* ===== Firebase Realtime Database por REST (sirve en GitHub Pages: sin servidor propio ni librerías) ===== */
+function fbDb(base){const rq=async(p,m,b)=>{const r=await fetch(base+'/'+p+'.json',{method:m,body:b==null?undefined:JSON.stringify(b)});if(!r.ok)throw new Error(r.status);return m=='GET'?r.json():null};
+ return{doc:p=>({get:async()=>{const v=await rq(p,'GET');return{exists:v!=null,data:()=>v}},set:d=>rq(p,'PUT',d),delete:()=>rq(p,'DELETE')}),
+  collection:c=>({get:async()=>{const v=(await rq(c,'GET'))||{};const docs=Object.keys(v).map(k=>({id:k,data:()=>v[k]}));return{forEach:f=>docs.forEach(f)}}})}}
+const SYK='oxxo_sync';
+const cfgGet=()=>{try{return JSON.parse(localStorage.getItem(SYK)||'null')}catch(e){return null}};
+const cfgSet=c=>{try{c?localStorage.setItem(SYK,JSON.stringify(c)):localStorage.removeItem(SYK)}catch(e){}};
+const genKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>(x%36).toString(36)).join('');
+/* enlace de configuración para abrir en otro dispositivo: #sync=... (se guarda y se borra de la barra) */
+(function(){if(location.hash.startsWith('#sync=')){try{const c=JSON.parse(atob(location.hash.slice(6)));if(c.url&&c.key)cfgSet({url:c.url,key:c.key})}catch(e){}history.replaceState(null,'',location.pathname+location.search)}})();
+async function cloudPoll(){if(!CLOUD||cBusy||cSaveT)return;const t0=Date.now();
+ try{const[ms,qs]=await Promise.all([CLOUD.doc('app/main').get(),CLOUD.collection('weeks').get()]);
+  if(cBusy||cSaveT||lastWrite>t0)return;rMS=ms;rQS=qs;remoteSched()}catch(e){}}
+async function cloudInit(){const cfg=cfgGet();if(!cfg){cStatus('off');return}
+ try{cStatus('cn');const base=cfg.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(cfg.key),db=fbDb(base);
+  const ms=await db.doc('app/main').get(),qs=await db.collection('weeks').get();
+  let useCloud=ms.exists;
+  if(ms.exists&&!cfg.ok&&Object.keys(S.weeks||{}).length)useCloud=confirm('La nube ya tiene horarios guardados.\n\nAceptar = usar los de la nube (reemplaza lo de este dispositivo).\nCancelar = reemplazar la nube con lo de este dispositivo.');
+  if(useCloud){const j=ms.data().json,keep={};LOCAL.forEach(k=>keep[k]=S[k]);
+   S=Object.assign(DEF(),JSON.parse(j),keep);S.cfg=Object.assign(DEF().cfg,S.cfg);S.prev={};S.prevSch={};S.weeks={};lastWk={};
+   qs.forEach(d=>{const w=d.data().json;S.weeks[d.id]=JSON.parse(w);lastWk[d.id]=w});lastMain=j;
+   const w=S.week;S.week='';loadWeek(w||autoWeek());render()}
+  else{lastMain='';lastWk={};qs.forEach(d=>{lastWk[d.id]=d.data().json})}
+  CLOUD=db;if(!cfg.ok)cfgSet({...cfg,ok:1});
+  setInterval(cloudPoll,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPoll()});
+  if(useCloud)cStatus('ok');else cloudFlush()
+ }catch(e){cStatus('err')}}
+function syncDlg(){const c=cfgGet()||{};
+ $('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc"><h3>☁ Sincronizar entre dispositivos</h3>
+ <p><small>Guarda tus horarios en tu propia base de datos gratuita de Firebase para verlos igual en cualquier navegador o celular. Sin esto, los datos viven solo en este navegador.</small></p>
+ <label>URL de la base de datos<br><input id="sy1" style="width:100%" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" value="${esc(c.url||'')}"></label>
+ <p><label>Clave de sincronización (funciona como contraseña)<br><input id="sy2" style="width:100%" value="${esc(c.key||'')}"></label></p>
+ <div class="row"><button class="b" onclick="syncSave()">Guardar y conectar</button><button class="b g" onclick="$('#sy2').value=genKey()">Generar clave</button></div>
+ ${c.url?'<div class="row" style="margin-top:8px"><button class="b g" onclick="syncLink()">📋 Copiar enlace para otro dispositivo</button><button class="b g" onclick="syncOff()">Desconectar</button></div>':''}
+ <div class="row" style="margin-top:8px"><button class="b g" onclick="cl()">Cerrar</button></div></div></div>`}
+function syncSave(){let u=$('#sy1').value.trim(),k=$('#sy2').value.trim();if(!/^https:\/\/.+/.test(u))return alert('Pega la URL completa de la base de datos (empieza con https://)');if(k.length<12)return alert('La clave debe tener al menos 12 caracteres. Usa «Generar clave».');cfgSet({url:u,key:k});location.reload()}
+function syncOff(){if(confirm('¿Desconectar la nube en este dispositivo? Tus datos se quedan guardados aquí y en la nube.')){cfgSet(null);location.reload()}}
+function syncLink(){const c=cfgGet();if(!c)return;const l=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key}));
+ (navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>alert('Enlace copiado. Ábrelo en el otro dispositivo y quedará conectado. Trátalo como contraseña.'),()=>prompt('Copia este enlace:',l))}
+/* Descargas: en la página publicada se usa la capacidad «downloads»; fuera de ella, la descarga normal. */
+async function saveFile(name,data,type){try{if(typeof claude!=='undefined'){const d=await claude.use('downloads');if(d){await d.save({filename:name,data});return}}}catch(e){if(e&&e.code=='declined')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+/* Captura del horario como imagen PNG (solo tabla: empleados, días y totales; sin eventos ni cobertura). Se dibuja en un canvas, sin librerías, y funciona sin internet. En el celular abre «Compartir/Guardar»; en la PC descarga el archivo. */
+function capHorario(){
+ const E=S.emp,W=2,pad=14,nw=170,dw=128,sw=58,hw=66,rh=70,hh=54,top=48,F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+ const wT=pad*2+nw+dw*7+sw+hw,hT=top+hh+rh*E.length+pad;
+ const cv=document.createElement('canvas');cv.width=wT*W;cv.height=hT*W;const x=cv.getContext('2d');x.scale(W,W);
+ const fit=(t,m)=>{if(x.measureText(t).width<=m)return t;while(t.length>1&&x.measureText(t+'…').width>m)t=t.slice(0,-1);return t+'…'};
+ const tx=(t,cx,cy,font,col,al='center',m=0)=>{x.font=font;x.fillStyle=col;x.textAlign=al;x.fillText(m?fit(t,m):t,cx,cy)};
+ x.textBaseline='middle';x.fillStyle='#fff';x.fillRect(0,0,wT,hT);
+ tx((S.store||'Horarios')+' · '+weekLabel(),pad,top/2+4,'700 19px '+F,'#1a1d27','left',wT-pad*2);
+ const cx=[pad];[nw,...Array(7).fill(dw),sw,hw].forEach(w=>cx.push(cx[cx.length-1]+w));
+ x.fillStyle='#f4f5f8';x.fillRect(pad,top,wT-pad*2,hh);
+ tx('Empleado',cx[0]+nw/2,top+hh/2,'700 14px '+F,'#1a1d27');
+ DAYS.forEach((d,i)=>{const m=cx[i+1]+dw/2;tx(d,m,top+hh/2-9,'700 15px '+F,'#1a1d27');tx(dateStr(i),m,top+hh/2+10,'12px '+F,'#667085')});
+ tx('Días',cx[8]+sw/2,top+hh/2,'700 14px '+F,'#1a1d27');tx('Horas',cx[9]+hw/2,top+hh/2,'700 14px '+F,'#1a1d27');
+ E.forEach((e,r)=>{const y=top+hh+r*rh,s=stat(e);
+  x.fillStyle=e.c;x.fillRect(cx[0],y,6,rh);
+  tx(e.n,cx[0]+14,y+rh/2-9,'700 14px '+F,'#1a1d27','left',nw-20);
+  tx(e.r+(e.dias==6&&e.r!='Auxiliar'?' · 6x1':''),cx[0]+14,y+rh/2+10,'11px '+F,'#667085','left',nw-20);
+  DAYS.forEach((_,d)=>{const c=cell(e.id,d),px=cx[d+1];
+   if(c){const p=P(c.k);x.fillStyle=p?p.c:'#888';x.fillRect(px+3,y+3,dw-6,rh-6);
+    tx((c.fx?'📌 ':'')+(p?p.n:c.n||'Turno'),px+dw/2,y+rh/2-17,'700 12px '+F,'#fff','center',dw-12);
+    tx(m2t(c.s)+'–'+m2t(c.f),px+dw/2,y+rh/2,'12px '+F,'#fff','center',dw-12);
+    tx(hrs(c).toFixed(1)+' h',px+dw/2,y+rh/2+17,'11px '+F,'#ffffffdd')}
+   else{if(isFr(e.id,d)){x.fillStyle='#9ca3af33';x.fillRect(px+3,y+3,dw-6,rh-6)}tx((isFr(e.id,d)?'📌 ':'')+'Descanso',px+dw/2,y+rh/2,'12px '+F,'#667085')}});
+  tx(String(s.d),cx[8]+sw/2,y+rh/2,'700 15px '+F,'#1a1d27');tx(s.h.toFixed(1),cx[9]+hw/2,y+rh/2,'700 15px '+F,'#1a1d27')});
+ x.strokeStyle='#dfe3ea';x.lineWidth=1;
+ for(let r=0;r<=E.length+1;r++){const y=top+(r?hh+(r-1)*rh:0)+.5;x.beginPath();x.moveTo(pad,y);x.lineTo(wT-pad,y);x.stroke()}
+ cx.forEach(c=>{x.beginPath();x.moveTo(c+.5,top);x.lineTo(c+.5,hT-pad);x.stroke()});
+ const nm='horarios-'+S.week+'.png';
+ cv.toBlob(async b=>{const f=new File([b],nm,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nm});return}catch(er){if(er&&er.name=='AbortError')return}}
+  saveFile(nm,b,'image/png')},'image/png')}
+function dl(n,t,ty='text/csv'){saveFile(n,new Blob([ty=='text/csv'?'\ufeff'+t:t],{type:ty}),ty)}
 function csv(){const r=[['Empleado','Puesto',...DAYS,'Días','Horas']];S.emp.forEach(e=>{const s=stat(e);r.push([e.n,e.r,...DAYS.map((_,d)=>{const c=cell(e.id,d);return c?m2t(c.s)+'-'+m2t(c.f):'Descanso'}),s.d,s.h.toFixed(1)])});r.push(['Eventos','',...DAYS.map((_,d)=>evs(d).map(x=>[x.t,x.h,x.n].filter(Boolean).join(' - ')).join(' | ')),'','']);
  dl('horario-oxxo-'+S.week+'.csv',r.map(x=>x.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n'))}
 function imp(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(DEF(),JSON.parse(r.result));S.cfg=Object.assign(DEF().cfg,S.cfg);S.prev=S.prev||{};S.prevSch=S.prevSch||{};S.weeks=S.weeks||{};init();save();render()}catch(e){alert('Archivo inválido')}};r.readAsText(f)}
-render();
+render();cloudInit();
 </script></body></html>
