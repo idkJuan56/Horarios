@@ -86,7 +86,10 @@ let S;try{S=Object.assign(DEF(),JSON.parse(localStorage.getItem(K)));S.cfg=Objec
 /* ===== Sincronización en la nube (base de datos de la página publicada). Lo local (semana abierta, pestaña, modo oscuro) NO se sincroniza. ===== */
 const LOCAL=['week','auto','tab','dk'];
 let CLOUD=null,cSaveT=null,cBusy=false,cAgain=false,lastMain='',lastWk={},lastWrite=0,rMS=null,rQS=null,rT=null;
-const save=()=>{try{localStorage.setItem(K,ser())}catch(e){}cloudQueue()};
+let lsT=null,LV=0,PT=0;/* LV = hora del último cambio local; PT = hora en que se pidió la copia de la nube */
+const lsNow=()=>{clearTimeout(lsT);lsT=null;try{localStorage.setItem(K,ser())}catch(e){}};
+const save=()=>{LV=Date.now();clearTimeout(lsT);lsT=setTimeout(lsNow,250);cloudQueue()};
+addEventListener('pagehide',()=>{if(lsT)lsNow()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&lsT)lsNow()});
 /* migración: aplica turnos 7-15, 15-22, 22-7 una sola vez a datos ya guardados */
 if(!S.v4){const f={M:[420,900],T:[900,1320],N:[1320,1860]};S.pre.forEach(p=>{if(f[p.k]){p.s=f[p.k][0];p.f=f[p.k][1]}});S.sch={};S.msg='';S.v4=1;save()}
 /* migración v5: se eliminan los turnos Refuerzo domingo (RD) y CEDIS (C); el Intermedio (R) los sustituye */
@@ -453,12 +456,12 @@ async function cloudFlush(){if(!CLOUD)return;if(cBusy){cAgain=true;return}cBusy=
  if(!ok&&!cSaveT){cSaveT=setTimeout(()=>{cSaveT=null;cloudFlush()},8000)}
  if(cAgain){cAgain=false;cloudFlush()}}
 function remoteSched(){clearTimeout(rT);rT=setTimeout(reconcile,700)}
-function reconcile(){if(!CLOUD)return;const md=$('#md');
+function reconcile(){if(!CLOUD)return;if(LV>PT){rMS=rQS=null;return}if(!rMS&&!rQS)return;const md=$('#md');
  if(cSaveT||cBusy||Date.now()-lastWrite<2500||(md&&md.innerHTML.trim())){remoteSched();return}
- let ch=false;
- if(rMS&&rMS.exists&&rMS.data().json!==lastMain){const j=rMS.data().json,keep={};LOCAL.forEach(k=>keep[k]=S[k]);commit();const wk=S.weeks;
+ let ch=false;const _ms=rMS,_qs=rQS;rMS=rQS=null;
+ if(_ms&&_ms.exists&&_ms.data().json!==lastMain){const j=_ms.data().json,keep={};LOCAL.forEach(k=>keep[k]=S[k]);commit();const wk=S.weeks;
   S=Object.assign(DEF(),JSON.parse(j),keep);S.cfg=Object.assign(DEF().cfg,S.cfg);S.prev={};S.prevSch={};S.weeks=wk;lastMain=j;ch=true}
- if(rQS)rQS.forEach(d=>{const j=d.data().json;if(lastWk[d.id]!==j){S.weeks[d.id]=JSON.parse(j);lastWk[d.id]=j;ch=true}});
+ if(_qs)_qs.forEach(d=>{const j=d.data().json;if(lastWk[d.id]!==j){S.weeks[d.id]=JSON.parse(j);lastWk[d.id]=j;ch=true}});
  if(ch){const w=S.week;S.week='';loadWeek(w);render()}}
 /* ===== Firebase Realtime Database por REST (sirve en GitHub Pages: sin servidor propio ni librerías) ===== */
 function fbDb(base){const rq=async(p,m,b)=>{const r=await fetch(base+'/'+p+'.json',{method:m,body:b==null?undefined:JSON.stringify(b)});if(!r.ok)throw new Error(r.status);return m=='GET'?r.json():null};
@@ -472,7 +475,7 @@ const genKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>(x%36)
 (function(){if(location.hash.startsWith('#sync=')){try{const c=JSON.parse(atob(location.hash.slice(6)));if(c.url&&c.key)cfgSet({url:c.url,key:c.key})}catch(e){}history.replaceState(null,'',location.pathname+location.search)}})();
 async function cloudPoll(){if(!CLOUD||cBusy||cSaveT)return;const t0=Date.now();
  try{const[ms,qs]=await Promise.all([CLOUD.doc('app/main').get(),CLOUD.collection('weeks').get()]);
-  if(cBusy||cSaveT||lastWrite>t0)return;rMS=ms;rQS=qs;remoteSched()}catch(e){}}
+  if(cBusy||cSaveT||lastWrite>t0||LV>t0)return;rMS=ms;rQS=qs;PT=t0;remoteSched()}catch(e){}}
 async function cloudInit(){const cfg=cfgGet();if(!cfg){cStatus('off');return}
  try{cStatus('cn');const base=cfg.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(cfg.key),db=fbDb(base);
   const ms=await db.doc('app/main').get(),qs=await db.collection('weeks').get();
