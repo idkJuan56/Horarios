@@ -72,6 +72,7 @@ td.c{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-
 .b.sm{padding:5px 9px;font-size:13px;min-height:34px}
 body.m43 header{background:#5b21b6}body.m43 .tabs button.on{color:#5b21b6}body.m43 .b.pri{background:#5b21b6}body.m43 td.c:hover{outline-color:#5b21b6}body.m43 .note{border-left-color:#5b21b6}
 .mx{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:50%;background:#8883;color:inherit;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}.mx:hover{background:#e11d4855}.mc>h3:first-child{padding-right:40px}
+.fb{position:relative;min-width:84px;height:28px;border-radius:7px;background:#8881;overflow:hidden;line-height:28px;font-size:15px}.fb i{position:absolute;left:0;top:0;bottom:0;background:#8884}.fb b{position:relative}.fb.wn i{background:#f59e0b88}.fb.wn b{color:#b45309}.fb.ok i{background:#16a34a77}.fb.ok b{color:#15803d}body.dk .fb.wn b{color:#fbbf24}body.dk .fb.ok b{color:#4ade80}
 </style></head><body>
 <header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t1" onclick="tab('h')" title="Horario">📅<span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas">📍<span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración">⚙️<span class="tl"> Configuración</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
 <main id="m"></main><div id="md"></div>
@@ -362,11 +363,11 @@ function fairCard(){const main=S.emp.filter(e=>e.r!='Auxiliar');if(!main.length)
  if(wk<1)return '';
  const cols=[['n','🌙 Noches'],['w','📅 Sáb/Dom']].concat(MODE=='43'?[]:[['d','☀️ Dom 12 h']]);
  const mm=k=>{const v=R.filter(r=>k!='n'||r.e.r!='Encargado').map(r=>r[k]);return v.length?[Math.min(...v),Math.max(...v)]:[0,0]},rg={};cols.forEach(([k])=>rg[k]=mm(k));
- const cell=(r,k)=>{const[lo,hi]=rg[k];const skip=k=='n'&&r.e.r=='Encargado';const cl=skip||hi-lo<2?'':r[k]==hi?'wn':r[k]==lo?'ok':'';return `<td class="${cl}">${r[k]}</td>`};
+ const cell=(r,k)=>{const[lo,hi]=rg[k];if(k=='n'&&r.e.r=='Encargado')return '<td><small class="mu">—</small></td>';const cl=hi-lo<2?'':r[k]==hi?'wn':r[k]==lo?'ok':'',w=hi?Math.round(r[k]/hi*100):0;return `<td><div class="fb ${cl}"><i style="width:${w}%"></i><b>${r[k]}</b></div></td>`};
  const spread=cols.some(([k])=>rg[k][1]-rg[k][0]>=2);
  return `<details class="card np" ${S.fOpen?'open':''} ontoggle="S.fOpen=this.open"><summary><b>⚖️ Rotación</b> <small>(últimas ${FAIRN} semanas · ${wk} con horario${spread?' · hay diferencias grandes':''})</small></summary>
   <div class="ov"><table><tr><th class="nm">Empleado</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${R.map(r=>`<tr><td class="nm"><b>${esc(r.e.n)}</b> <small>${r.e.r}</small></td>${cols.map(([k])=>cell(r,k)).join('')}</tr>`).join('')}</table></div>
-  <small>Naranja = quien lleva más, verde = quien lleva menos (cuando la diferencia es de 2 o más). Al generar, la noche y el fin de semana «extra» se le dan a quien lleva menos. Los encargados no entran en el reparto de noches.</small></details>`}
+  <small>🟠 lleva más · 🟢 lleva menos (se marca si la diferencia es de 2 o más). La próxima noche o fin de semana «extra» se le da a quien lleva menos. Los encargados no entran en las noches (—).</small></details>`}
 function summary(){
  const main=S.emp.filter(e=>e.r!='Auxiliar'),any=S.emp.some(e=>(S.sch[e.id]||[]).some(Boolean));
  let gw=[];if(S.msg&&S.msg[0]=='\u0001'){try{gw=JSON.parse(S.msg.slice(1))}catch(e){}}
