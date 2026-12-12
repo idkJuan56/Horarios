@@ -367,9 +367,11 @@ S.emp.forEach(e=>{const a=S.sch[e.id]||[],pv=S.prev[e.id];
 const bkKey=()=>'oxxo_bk_'+(MODE=='43'?'43':'52');
 function bkGet(k){try{return +localStorage.getItem(k)||0}catch(e){return 0}}
 function bkSet(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
-function bkNow(){dl('respaldo'+(MODE=='43'?'-4x3':'')+'.json',ser(),'application/json');bkSet(bkKey(),Date.now());render()}
+/* la fecha del último respaldo vive en S.bkAt (viaja a la nube con lo demás) y también en este navegador; se toma la más reciente de las dos */
+function bkLast(){const l=bkGet(bkKey());if(l>(S.bkAt||0))S.bkAt=l;return Math.max(l,S.bkAt||0)}
+function bkNow(){const t=Date.now();S.bkAt=t;bkSet(bkKey(),t);dl('respaldo'+(MODE=='43'?'-4x3':'')+'.json',ser(),'application/json');save();render()}
 function bkLater(){bkSet(bkKey()+'_s',Date.now()+864e5);render()}
-function bkBanner(){if(!(hasSch(S.sch)||Object.keys(S.weeks||{}).length))return '';const now=Date.now(),last=bkGet(bkKey());
+function bkBanner(){if(!(hasSch(S.sch)||Object.keys(S.weeks||{}).length))return '';const now=Date.now(),last=bkLast();
  if(now-last<7*864e5||now<bkGet(bkKey()+'_s'))return '';
  const dd=Math.floor((now-last)/864e5);
  return `<div class="note np"><span>💾 ${last?'Hace '+dd+' días que no descargas un respaldo.':'Aún no has descargado un respaldo.'} Hazlo una vez por semana, por si algo falla.</span><span class="ub"><button class="b sm" onclick="bkNow()">Descargar ahora</button><button class="x" title="Recordar mañana" onclick="bkLater()">✕</button></span></div>`}
