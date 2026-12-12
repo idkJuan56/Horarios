@@ -73,6 +73,7 @@ td.c{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-
 body.m43 header{background:#5b21b6}body.m43 .tabs button.on{color:#5b21b6}body.m43 .b.pri{background:#5b21b6}body.m43 td.c:hover{outline-color:#5b21b6}body.m43 .note{border-left-color:#5b21b6}
 .mx{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:50%;background:#8883;color:inherit;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}.mx:hover{background:#e11d4855}.mc>h3:first-child{padding-right:40px}
 .fb{position:relative;min-width:84px;height:28px;border-radius:7px;background:#8881;overflow:hidden;line-height:28px;font-size:15px}.fb i{position:absolute;left:0;top:0;bottom:0;background:#8884}.fb b{position:relative}.fb.wn i{background:#f59e0b88}.fb.wn b{color:#b45309}.fb.ok i{background:#16a34a77}.fb.ok b{color:#15803d}body.dk .fb.wn b{color:#fbbf24}body.dk .fb.ok b{color:#4ade80}
+.vflash{animation:vfl 1.8s ease-out}@keyframes vfl{from{background:#facc1577}to{background:transparent}}
 </style></head><body>
 <header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t1" onclick="tab('h')" title="Horario">📅<span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas">📍<span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración">⚙️<span class="tl"> Configuración</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
 <main id="m"></main><div id="md"></div>
@@ -174,19 +175,34 @@ function weekBar(){const n=Math.round((new Date(S.week+'T12:00')-new Date(monday
 /* ===== Visitas y entregas (valores, CEDIS, proveedores…): se repiten cada semana y se comparten entre 5x2 y 4x3 en este navegador ===== */
 function visKey(){return 'oxxo_visitas_v1'}
 function visDef(){return [{id:'v1',n:'Valores',e:'💰',c:'#16a34a',d:[1,0,0,0,1,0,0],t:'',w:'noche'},{id:'v2',n:'CEDIS',e:'🚚',c:'#0ea5e9',d:[0,0,1,0,0,1,0],t:'',w:''}]}
-function visPre(){return [['Coca-Cola','🥤','#e11d48'],['Pepsi','🥤','#2563eb'],['Jarritos','🍊','#f97316'],['Bimbo','🍞','#b45309'],['Sabritas','🍟','#eab308'],['Lala / lácteos','🥛','#38bdf8'],['Cerveza','🍺','#ca8a04'],['Valores','💰','#16a34a'],['CEDIS','🚚','#0ea5e9'],['Otra visita','📦','#64748b']]}
+const VIS_BASE=[['Coca-Cola','🥤','#e11d48'],['Pepsi','🥤','#2563eb'],['Jarritos','🍊','#f97316'],['Bimbo','🍞','#b45309'],['Sabritas','🍟','#eab308'],['Barcel','🌶️','#dc2626'],['Gamesa','🍪','#7c3aed'],['Marinela','🧁','#db2777'],['Ricolino','🍫','#92400e'],['Lala / lácteos','🥛','#38bdf8'],['Cerveza','🍺','#ca8a04'],['Agua / Bonafont','💧','#0284c7'],['Electrolit / bebidas','🧃','#14b8a6'],['Hielo','🧊','#67e8f9'],['Valores','💰','#16a34a'],['CEDIS','🚚','#0ea5e9'],['Mantenimiento','🛠️','#64748b'],['Supervisor','🧑‍💼','#a855f7']];
+const VIS_EMO=['📦','🥤','🍞','🥛','🍺','🍟','🍫','🍪','🧃','💧','🧊','🥚','🍗','🚚','💰','🛠️','🧴','🧹','🧑‍💼','📋'];
+const VIS_COL=['#e11d48','#2563eb','#f97316','#16a34a','#a855f7','#0ea5e9','#eab308','#14b8a6','#db2777','#64748b'];
+function visPre(){return VIS_BASE.concat((Array.isArray(S.visCat)?S.visCat:[]).map(x=>[x.n,x.e,x.c]))}
+function visEnsure(){visInit()}/* siempre se concilia con lo guardado en este navegador: una sincronización con la nube no puede borrar ni revertir las visitas */
 function visInit(){let sh=null;try{sh=JSON.parse(localStorage.getItem(visKey())||'null')}catch(e){}
  const okS=sh&&Array.isArray(sh.list);
  if(!Array.isArray(S.vis)){S.vis=okS?sh.list:visDef();S.visAt=okS?(sh.at||0):0}
- else if(okS&&(sh.at||0)>(S.visAt||0)){S.vis=sh.list;S.visAt=sh.at}
- else if(!okS||(S.visAt||0)>(sh.at||0)){try{localStorage.setItem(visKey(),JSON.stringify({at:S.visAt||0,list:S.vis}))}catch(e){}}}
-function visSave(){S.visAt=Date.now();try{localStorage.setItem(visKey(),JSON.stringify({at:S.visAt,list:S.vis}))}catch(e){}save()}
+ else if(okS&&(sh.at||0)>(S.visAt||0)){S.vis=sh.list;S.visAt=sh.at;if(Array.isArray(sh.cat))S.visCat=sh.cat}
+ else if(!okS||(S.visAt||0)>(sh.at||0)){try{localStorage.setItem(visKey(),JSON.stringify({at:S.visAt||0,list:S.vis,cat:S.visCat||[]}))}catch(e){}}
+ if(!Array.isArray(S.visCat))S.visCat=(sh&&Array.isArray(sh.cat))?sh.cat:[]}
+function visSave(){S.visAt=Date.now();try{localStorage.setItem(visKey(),JSON.stringify({at:S.visAt,list:S.vis,cat:S.visCat||[]}))}catch(e){}save()}
 const visDay=d=>(S.vis||[]).filter(v=>v.d&&v.d[d]),visNight=d=>visDay(d).filter(v=>v.w=='noche');
 const visT=(v,d)=>v.n+(v.t?' · '+v.t:'')+(v.w=='noche'?' · pasa en la noche (amanece '+DAYS[(d+1)%7]+')':'');
-function visSet(id,k,val){const v=S.vis.find(x=>x.id==id);if(v){v[k]=val;visSave()}}
-function visTog(id,d){const v=S.vis.find(x=>x.id==id);if(v){v.d[d]=v.d[d]?0:1;visSave();render()}}
-function visDel(id){S.vis=S.vis.filter(x=>x.id!=id);visSave();render()}
-function visAdd(i){const p=visPre()[i]||visPre()[9];S.vis.push({id:uid(),n:p[0],e:p[1],c:p[2],d:[0,0,0,0,0,0,0],t:'',w:''});visSave();render()}
+function visSet(id,k,val){visEnsure();const v=S.vis.find(x=>x.id==id);if(v){v[k]=val;visSave()}}
+function visTog(id,d){visEnsure();const v=S.vis.find(x=>x.id==id);if(v){v.d[d]=v.d[d]?0:1;visSave();render()}}
+function visDays(id,m){visEnsure();const v=S.vis.find(x=>x.id==id);if(v){v.d=m=='lv'?[1,1,1,1,1,0,0]:m=='all'?[1,1,1,1,1,1,1]:[0,0,0,0,0,0,0];visSave();render()}}
+function visDel(id){visEnsure();S.vis=S.vis.filter(x=>x.id!=id);visSave();render()}
+/* añade una visita, avisa que se agregó y lleva a la fila nueva con el nombre listo para editar */
+function visPush(n,e,c,d,t,w){visEnsure();const id=uid();S.vis.push({id,n,e,c,d:d||[0,0,0,0,0,0,0],t:t||'',w:w||''});visSave();S.visNew=id;render();
+ setTimeout(()=>{const r=document.getElementById('vr_'+id);if(r){r.scrollIntoView({block:'center',behavior:'smooth'});const i=r.querySelector('input[data-n]');if(i){i.focus();i.select()}}},40)}
+function visAdd(i){const p=visPre()[i]||['Nueva visita','📦',VIS_COL[S.vis?S.vis.length%VIS_COL.length:0]];visPush(p[0],p[1],p[2])}
+function visNew(){visEnsure();const el=document.getElementById('visn'),n=(el.value||'').trim();if(!n){el.focus();return}
+ const e=document.getElementById('vise').value||'📦',c=VIS_COL[S.vis.length%VIS_COL.length];
+ if(!visPre().some(p=>p[0].toLowerCase()==n.toLowerCase()))S.visCat.push({n,e,c});/* se guarda para ofrecerlo la próxima vez */
+ visPush(n,e,c)}
+function visDup(id){visEnsure();const v=S.vis.find(x=>x.id==id);if(v)visPush(v.n,v.e,v.c,v.d.slice(),v.t,v.w)}
+function visCatDel(i){visEnsure();S.visCat.splice(i,1);visSave();render()}
 visInit();
 init();save();
 const P=k=>S.pre.find(p=>p.k==k),E=id=>S.emp.find(e=>e.id==id);
@@ -237,7 +253,7 @@ async function modeSet(m){if(m==MODE)return;if(lsT)lsNow();clearTimeout(cSaveT);
  try{localStorage.setItem(MK,m)}catch(e){}location.reload()}
 function tab(t){S.tab=t;save();render()}
 /* ----- Vistas ----- */
-function render(){ensureAus();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';
+function render(){ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';
  $('#m').innerHTML=S.tab=='h'?viewH():S.tab=='v'?viewV():viewC()}
 function viewH(){
  return `<div class="card np"><div class="tb">
@@ -394,9 +410,14 @@ function summary(){
   ${nFx?`<div><b>📌 ${nFx}</b><small>fijo${nFx>1?'s':''} (turnos y descansos)</small></div>`:''}</div>
   ${Object.keys(S.prev).length?'<small>🔗 Se toma en cuenta cómo terminó la semana anterior.</small>':''}
   ${items.length?`<details ${S.sOpen===false?'':'open'} ontoggle="S.sOpen=this.open"><summary><b>Qué revisar (${items.length})</b></summary><ul class="al">${items.map(x=>`<li class="${x.c}">${esc(x.t)}</li>`).join('')}</ul></details>`:''}</div>`}
-function viewV(){return `<div class="card" id="visc"><h3>📍 Visitas y entregas <small>(se repiten cada semana, para 5x2 y 4x3)</small></h3><small>Valores, CEDIS, proveedores (Coca-Cola, Pepsi, Jarritos…) o lo que necesites. Se ven en el horario y en la impresión, pero NO salen en la imagen de «Capturar» (son solo para el administrador), y son las mismas para 5x2 y 4x3. Si no sabes la hora, déjala vacía. «Pasa de noche» marca además el turno de noche de ese día.</small>
- ${(S.vis||[]).map(v=>`<div class="row" style="flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid #8883;padding:6px 0"><input style="width:46px;text-align:center" value="${esc(v.e)}" title="Emoji" onchange="visSet('${v.id}','e',this.value)"><input style="width:130px" value="${esc(v.n)}" onchange="visSet('${v.id}','n',this.value)"><input type="color" value="${v.c}" onchange="visSet('${v.id}','c',this.value)">${DAYS.map((d,i)=>`<button class="b ${v.d[i]?'':'out'}" style="padding:3px 7px" onclick="visTog('${v.id}',${i})">${d}</button>`).join('')}<input style="width:130px" placeholder="Hora (opcional)" value="${esc(v.t||'')}" onchange="visSet('${v.id}','t',this.value)"><label style="cursor:pointer"><input type="checkbox" ${v.w=='noche'?'checked':''} onchange="visSet('${v.id}','w',this.checked?'noche':'')"> pasa de noche 🌙</label><button class="x" onclick="visDel('${v.id}')" title="Quitar">✕</button></div>`).join('')}
- <div class="row"><select id="visp">${visPre().map((p,i)=>`<option value="${i}">${p[1]} ${p[0]}</option>`).join('')}</select><button class="b" onclick="visAdd(+$('#visp').value)">➕ Agregar visita</button></div></div>`}
+function viewV(){visEnsure();const nb=VIS_BASE.length,newId=S.visNew;S.visNew=null;
+ return `<div class="card" id="visc"><h3>📍 Visitas y entregas <small>(se repiten cada semana, para 5x2 y 4x3)</small></h3><small>Valores, CEDIS, proveedores o lo que necesites. Se ven en el horario y en la impresión, pero NO salen en la imagen de «Capturar» (son solo para el administrador), y son las mismas para 5x2 y 4x3. Si no sabes la hora, déjala vacía. «Pasa de noche» marca además el turno de noche de ese día.</small>
+ <div style="margin:10px 0;padding:10px;border:1px dashed #8886;border-radius:10px"><b>➕ Agregar visita</b> <small>toca un proveedor para añadirlo</small>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${visPre().map((p,i)=>`<span style="display:inline-flex;align-items:center"><button class="b out" style="padding:4px 9px;border-color:${p[2]}" onclick="visAdd(${i})">${p[1]} ${esc(p[0])}</button>${i>=nb?`<button class="x" style="margin-left:2px" title="Quitar de mis proveedores" onclick="visCatDel(${i-nb})">✕</button>`:''}</span>`).join('')}</div>
+  <div class="row" style="flex-wrap:wrap;gap:6px"><select id="vise" title="Emoji">${VIS_EMO.map(e=>`<option>${e}</option>`).join('')}</select><input id="visn" style="flex:1;min-width:160px" placeholder="Otro proveedor o visita (ej. Gamesa, gas, fumigación)" onkeydown="if(event.key=='Enter')visNew()"><button class="b" onclick="visNew()">➕ Agregar</button></div>
+  <small>Lo que escribas aquí se guarda como botón para la próxima vez.</small></div>
+ ${(S.vis||[]).length?'':'<div class="row"><small>Aún no hay visitas. Agrega la primera arriba.</small></div>'}
+ ${(S.vis||[]).map(v=>`<div id="vr_${v.id}" class="row ${v.id==newId?'vflash':''}" style="flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid #8883;padding:8px 0"><input style="width:46px;text-align:center" value="${esc(v.e)}" title="Emoji" onchange="visSet('${v.id}','e',this.value)"><input data-n style="width:150px" value="${esc(v.n)}" onchange="visSet('${v.id}','n',this.value)"><input type="color" value="${v.c}" onchange="visSet('${v.id}','c',this.value)">${DAYS.map((d,i)=>`<button class="b ${v.d[i]?'':'out'}" style="padding:3px 7px" onclick="visTog('${v.id}',${i})">${d}</button>`).join('')}<button class="b out" style="padding:3px 6px" title="Lunes a viernes" onclick="visDays('${v.id}','lv')">L–V</button><button class="b out" style="padding:3px 6px" onclick="visDays('${v.id}','all')">Todos</button><button class="b out" style="padding:3px 6px" onclick="visDays('${v.id}','none')">Ninguno</button><input style="width:130px" placeholder="Hora (opcional)" value="${esc(v.t||'')}" onchange="visSet('${v.id}','t',this.value)"><label style="cursor:pointer"><input type="checkbox" ${v.w=='noche'?'checked':''} onchange="visSet('${v.id}','w',this.checked?'noche':'')"> pasa de noche 🌙</label><button class="b out" style="padding:3px 7px" title="Duplicar (por ejemplo, otro día con otra hora)" onclick="visDup('${v.id}')">⧉</button><button class="x" onclick="visDel('${v.id}')" title="Quitar">✕</button>${v.d.some(Boolean)?'':'<small style="color:#ca8a04;font-weight:700">⚠ elige los días para que salga en el horario</small>'}</div>`).join('')}</div>`}
 function viewC(){const c=S.cfg;return `<div class="card"><h3>Tienda</h3><div class="row">Nombre <input value="${esc(S.store)}" onchange="S.store=this.value;save();render()"></div></div>
  <div class="card"><h3>Jornada y reglas</h3><div class="row">${MODE=='43'?'Sección 4x3: todo el equipo trabaja 4 días y descansa 3. Cada día hay mañana (8–18), tarde (12–22) y noche (22–08). Sin turnos de 12 h, intermedio ni CEDIS.':'Jornada por defecto: 5 días de trabajo y 2 de descanso (5x2). A quien quieras en 6x1 (6 días de trabajo y 1 de descanso, hasta 48 h) cámbialo en «Empleados».'}</div>
  <div class="row">Horas semanales: mínimo <input type="number" style="width:70px" value="${c.min}" onchange="S.cfg.min=+this.value;save()"> máximo <input type="number" style="width:70px" value="${c.max}" onchange="S.cfg.max=+this.value;save()"></div>
