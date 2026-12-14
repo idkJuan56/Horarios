@@ -867,8 +867,8 @@ async function logCut(c){try{const r=await fetch(logCutUrl(c)+'?t='+Date.now(),N
 async function logSend(){if(!LOGQ.length)return;const q=LOGQ.splice(0),c=cfgGet();if(!c)return;const id=c.inv||c.id||'?',cut=await logCut(c);
  for(const e of q){const now=Date.now();let k,rec;
   if(LASTLOG&&LASTLOG.rec.t<=cut)LASTLOG=null;/* ese registro ya fue purgado: no se reescribe */
-  if(LASTLOG&&LASTLOG.w===e.w&&now-LASTLOG.at<600000){LASTLOG.rec.x=LASTLOG.rec.x.concat(e.x).slice(0,30);LASTLOG.rec.c+=e.x.length;LASTLOG.rec.t=now;LASTLOG.at=now;k=LASTLOG.k;rec=LASTLOG.rec}
-  else{k=now.toString(36).padStart(9,'0')+rid().slice(0,3);rec={t:now,d:id,n:MYN||myUA(),w:e.w,m:MODE,x:e.x.slice(0,15),c:e.x.length};LASTLOG={k,rec,w:e.w,at:now}}
+  if(LASTLOG&&LASTLOG.w===e.w&&now-LASTLOG.at<600000){LASTLOG.rec.x=LASTLOG.rec.x.concat(e.x).slice(0,150);LASTLOG.rec.c+=e.x.length;LASTLOG.rec.t=now;LASTLOG.at=now;k=LASTLOG.k;rec=LASTLOG.rec}
+  else{k=now.toString(36).padStart(9,'0')+rid().slice(0,3);rec={t:now,d:id,n:MYN||myUA(),w:e.w,m:MODE,x:e.x.slice(0,150),c:e.x.length};LASTLOG={k,rec,w:e.w,at:now}}
   try{await fetch(logBase(c)+'/'+k+'.json',{method:'PUT',body:JSON.stringify(rec)})}catch(_){}}}
 async function logRefresh(){const c=cfgGet();if(!c||c.inv)return;LOGT=Date.now();
  try{const cut=await logCut(c);let r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&limitToLast=80&t='+Date.now(),NC);if(!r.ok)r=await fetch(logBase(c)+'.json?t='+Date.now(),NC);if(!r.ok)throw 0;const v=(await r.json())||{};
@@ -910,12 +910,20 @@ function purgeDlg(){devBox(`<h3>🧹 Purgar historial</h3><p><small>Borra entrad
  <select id="pg1" style="width:100%"><option value="14">Más de 14 días</option><option value="7">Más de 7 días</option><option value="1">Más de 1 día</option><option value="0">Todo el historial</option></select>
  <div class="row" style="margin-top:8px"><button class="b r" onclick="logPurge(+$('#pg1').value)">Purgar</button><button class="b g" onclick="cl()">Cancelar</button></div>`)}
 async function logPurge(days){const ok=await logDel(days);if(!ok){alert('No se pudo purgar. Revisa tu conexión e intenta de nuevo.');return}LASTLOG=null;LOGL=null;cl();logRefresh();alert(days?'Listo: se borró el historial de más de '+days+(days==1?' día.':' días.'):'Listo: se borró todo el historial.')}
+let LOGOPEN={};
+function logTog(t){LOGOPEN[t]=!LOGOPEN[t];$('#alog').innerHTML=logRows()}
+function logLines(e){const x=e.x||[],tot=Math.max(e.c||0,x.length),open=!!LOGOPEN[e.t],N=5,vis=open?x:x.slice(0,N),rest=tot-vis.length;
+ let h='<small>'+vis.map(esc).join('<br>')+'</small>';
+ if(open&&tot>N)h='<div style="max-height:60vh;overflow-y:auto;padding-right:4px;margin-top:2px">'+h+(tot>x.length?'<br><small>… y '+(tot-x.length)+' más (ya no se guardaron en el historial)</small>':'')+'</div>';
+ if(!open&&rest>0)h+='<br><small>… y '+rest+' cambios más</small>';
+ if(tot>N)h+='<br><button class="b g" style="margin-top:4px" onclick="logTog('+(+e.t||0)+')">'+(open?'▲ Ver menos':'▼ Ver los '+tot+' cambios')+'</button>';
+ return h}
 function logRows(){const a=LOGL;if(!a)return '<p><small>Cargando…</small></p>';
  const nm=id=>{const f=(ACC.list||[]).find(x=>x[0]==id);return f?f[1].n:null};
  const devs=[...new Map(a.map(e=>[e.d,nm(e.d)||e.n||'Dispositivo'])).entries()],wks=[...new Set(a.map(e=>e.w).filter(Boolean))].sort().reverse();
  const f=a.filter(e=>(!LOGF.d||e.d==LOGF.d)&&(!LOGF.w||e.w==LOGF.w));
  const sel=`<div class="row"><select onchange="LOGF.d=this.value;$('#alog').innerHTML=logRows()"><option value="">Todos los dispositivos</option>${devs.map(([id,n])=>`<option value="${esc(id)}"${LOGF.d==id?' selected':''}>${esc(n)}</option>`).join('')}</select><select onchange="LOGF.w=this.value;$('#alog').innerHTML=logRows()"><option value="">Todas las semanas</option>${wks.map(w=>`<option value="${esc(w)}"${LOGF.w==w?' selected':''}>${esc(WKL(w))}</option>`).join('')}</select></div>`;
- return sel+(f.map(e=>`<div style="border-left:3px solid #e30613;padding:2px 8px;margin:8px 0"><b>${esc(nm(e.d)||e.n||'Dispositivo')}</b> <small>· ${esc(fmtT(e.t))} · ${esc(WKL(e.w))}${e.m=='43'?' · 4x3':''}</small><br><small>${(e.x||[]).map(esc).join('<br>')}${(e.c||0)>(e.x||[]).length?'<br>… y '+(e.c-(e.x||[]).length)+' cambios más':''}</small></div>`).join('')||'<p><small>Aún no hay cambios registrados (solo se anotan los que se hagan desde ahora).</small></p>')}
+ return sel+(f.map(e=>`<div style="border-left:3px solid #e30613;padding:2px 8px;margin:8px 0"><b>${esc(nm(e.d)||e.n||'Dispositivo')}</b> <small>· ${esc(fmtT(e.t))} · ${esc(WKL(e.w))}${e.m=='43'?' · 4x3':''}</small><br>${logLines(e)}</div>`).join('')||'<p><small>Aún no hay cambios registrados (solo se anotan los que se hagan desde ahora).</small></p>')}
 /* Aviso de cambios ajenos: texto al centro, estilo chat de videojuego (el más nuevo abajo y más claro; los anteriores suben y se apagan) */
 function logToast(t){let f=document.getElementById('lfeed');if(!f){f=document.createElement('div');f.id='lfeed';document.body.appendChild(f)}
  const l=document.createElement('div');l.className='ll';l.textContent=t;f.appendChild(l);
