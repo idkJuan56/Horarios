@@ -74,6 +74,21 @@ body.m43 header{background:#5b21b6}body.m43 .tabs button.on{color:#5b21b6}body.m
 .mx{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:50%;background:#8883;color:inherit;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}.mx:hover{background:#e11d4855}.mc>h3:first-child{padding-right:40px}
 .fb{position:relative;min-width:84px;height:28px;border-radius:7px;background:#8881;overflow:hidden;line-height:28px;font-size:15px}.fb i{position:absolute;left:0;top:0;bottom:0;background:#8884}.fb b{position:relative}.fb.wn i{background:#f59e0b88}.fb.wn b{color:#b45309}.fb.ok i{background:#16a34a77}.fb.ok b{color:#15803d}body.dk .fb.wn b{color:#fbbf24}body.dk .fb.ok b{color:#4ade80}
 .vflash{animation:vfl 1.8s ease-out}@keyframes vfl{from{background:#facc1577}to{background:transparent}}
+
+/* Visualizador (horario como captura a pantalla completa) */
+.ub{flex-wrap:wrap;justify-content:flex-end}
+body.vzo{overflow:hidden}
+#viz{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+#viz .vb{display:flex;align-items:center;gap:10px;padding:6px 12px;min-height:50px}
+#viz .vb b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#viz .vb span{color:var(--mu);font-size:13px;white-space:nowrap}
+#viz .vx{margin:0 0 0 auto;white-space:nowrap}
+#viz .vs{position:relative;flex:1;min-height:0;overflow:hidden}
+#viz .vp{position:absolute;left:0;top:0;transform-origin:0 0;width:max-content}
+#viz *{cursor:default!important}
+#viz .vx{cursor:pointer!important}
+#viz table{border-collapse:separate;border-spacing:0;width:auto;background:var(--cd);border-left:1px solid var(--bd);border-top:1px solid var(--bd)}
+#viz th,#viz td{border-width:0 1px 1px 0}
+#viz td.c:hover{outline:none}
 </style></head><body>
 <header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t1" onclick="tab('h')" title="Horario">📅<span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas">📍<span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración">⚙️<span class="tl"> Configuración</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
 <main id="m"></main><div id="md"></div>
@@ -267,7 +282,7 @@ function viewH(){
  ${summary()}
  ${fairCard()}
  <div class="prt">${esc(S.store)} · ${weekLabel()}</div>
- <div id="hw" class="${FS?'fs':''}"><div class="fsb np"><small class="hint"><span class="mo">↔ Desliza: los nombres quedan fijos · </span>${CP?'📋 Copiado: arrastra la celda marcada a otra celda <button class="x" onclick="CP=null;render()" title="Dejar de copiar (Esc)">✕</button>':'Doble clic en un turno para copiarlo y arrastrarlo a otra celda'}</small><span class="ub"><button class="b out" onclick="undo()" ${UNDO.length?'':'disabled'} title="Deshacer (Ctrl+Z)">↩ Deshacer</button><button class="b out" onclick="redo()" ${REDO.length?'':'disabled'} title="Rehacer" aria-label="Rehacer">↪</button><button class="b out" onclick="fsTog()">${FS?'✕ Salir':'⛶ Pantalla completa'}</button></span></div>
+ <div id="hw" class="${FS?'fs':''}"><div class="fsb np"><small class="hint"><span class="mo">↔ Desliza: los nombres quedan fijos · </span>${CP?'📋 Copiado: arrastra la celda marcada a otra celda <button class="x" onclick="CP=null;render()" title="Dejar de copiar (Esc)">✕</button>':'Doble clic en un turno para copiarlo y arrastrarlo a otra celda'}</small><span class="ub"><button class="b out" onclick="undo()" ${UNDO.length?'':'disabled'} title="Deshacer (Ctrl+Z)">↩ Deshacer</button><button class="b out" onclick="redo()" ${REDO.length?'':'disabled'} title="Rehacer" aria-label="Rehacer">↪</button><button class="b out" onclick="vizOpen()" title="Ver el horario como una captura, a pantalla completa">👁 Visualizar</button><button class="b out" onclick="fsTog()">${FS?'✕ Salir':'⛶ Pantalla completa'}</button></span></div>
  <div class="card ov hs"><table><tr><th>Empleado</th>${DAYS.map((d,i)=>`<th>${d}<br><small>${dateStr(i)}</small>${visDay(i).map(v=>` <span title="${esc(visT(v,i))}" style="font-size:11px;opacity:.85;cursor:help">${esc(v.e)}</span>`).join('')}</th>`).join('')}<th>Días</th><th>Horas</th>${hasPrevH()?'<th title="Horas trabajadas la semana anterior">Sem. ant.</th><th title="Esta semana menos la anterior">Dif.</th>':''}</tr>
  ${(S.vis||[]).some(v=>v.d&&v.d.some(Boolean))?`<tr class="vrow"><td class="nm"><small>📍 Visitas</small> <button class="x np" onclick="tab('v')" title="Editar visitas y entregas">✏️</button></td>${DAYS.map((_,d)=>`<td style="vertical-align:top;padding:3px">${visDay(d).map(v=>`<span class="vchip" title="${esc(visT(v,d))}" style="background:${v.c}22;border:1px solid ${v.c}">${esc(v.e)} ${esc(v.n)}${v.t?`<small> ${esc(v.t)}</small>`:''}${v.w=='noche'?' 🌙':''}</span>`).join('')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>`:''}
  <tr><td class="nm"><small>📌 Eventos</small></td>${DAYS.map((_,d)=>`<td onclick="evEdit(${d})" style="cursor:pointer;font-size:12px;vertical-align:top">${evs(d).length?evs(d).map(x=>`<div class="evb">${esc(evT(x))}</div>`).join(''):'<span class="rest np">＋</span>'}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>
@@ -791,4 +806,40 @@ function fsTog(){const d=document,e=d.documentElement;try{if(d.fullscreenElement
  md.addEventListener('click',e=>{if(e.target.classList.contains('mb')&&dn===e.target&&!md.querySelector('.spin'))cl()});
  document.addEventListener('keydown',e=>{if(e.key=='Escape'&&md.innerHTML.trim()&&!md.querySelector('.spin')){e.stopPropagation();cl()}},true);
 })();
+
+/* ----- Visualizador: el horario como una «captura» a pantalla completa, con botón para salir ----- */
+function vizOpen(){
+ const src=document.querySelector('#hw table');if(!src)return;
+ vizClose();
+ const t=src.cloneNode(true);
+ t.querySelectorAll('.np').forEach(x=>x.remove());
+ t.querySelectorAll('tr').forEach(r=>{const n=r.querySelector('td.nm');if(!n)return;const x=n.textContent.trim();
+  if(/^Cobertura/.test(x)||(/^📌\s*Eventos$/.test(x)&&!r.querySelector('.evb')))r.remove()});
+ t.querySelectorAll('*').forEach(x=>{['onclick','title','data-e','data-d'].forEach(a=>x.removeAttribute(a));x.classList.remove('cp','dp')});
+ const v=document.createElement('div');v.id='viz';
+ v.innerHTML='<div class="vb"><b>'+esc(S.store||'')+'</b><span>'+esc(weekLabel())+'</span><button class="b pri vx" type="button" aria-label="Salir del visualizador">✕ Salir</button></div><div class="vs"><div class="vp"></div></div>';
+ v.querySelector('.vp').appendChild(t);
+ v.querySelector('.vx').onclick=vizClose;
+ document.body.appendChild(v);document.body.classList.add('vzo');
+ vizFit();
+ try{const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(f){const p=f.call(e);if(p&&p.catch)p.catch(()=>{})}}catch(er){}
+ try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(er){}
+}
+function vizFit(){
+ const v=document.getElementById('viz');if(!v)return;
+ const s=v.querySelector('.vs'),p=v.querySelector('.vp');p.style.transform='none';
+ const w=p.offsetWidth,h=p.offsetHeight,W=s.clientWidth,H=s.clientHeight;if(!w||!h)return;
+ const k=Math.min(W/w,H/h,2.5);
+ p.style.transform='translate('+Math.round((W-w*k)/2)+'px,'+Math.round((H-h*k)/2)+'px) scale('+k+')';
+}
+function vizClose(){
+ const v=document.getElementById('viz');if(!v)return;
+ v.remove();document.body.classList.remove('vzo');
+ try{const d=document;if(d.fullscreenElement||d.webkitFullscreenElement){const p=(d.exitFullscreen||d.webkitExitFullscreen).call(d);if(p&&p.catch)p.catch(()=>{})}}catch(er){}
+ try{const o=screen.orientation;if(o&&o.unlock)o.unlock()}catch(er){}
+}
+window.addEventListener('resize',vizFit);window.addEventListener('orientationchange',()=>setTimeout(vizFit,250));
+['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{
+ if(document.getElementById('viz')){if(!(document.fullscreenElement||document.webkitFullscreenElement))vizClose();else vizFit()}}));
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&document.getElementById('viz')){e.stopPropagation();vizClose()}},true);
 </script></body></html>
