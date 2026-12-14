@@ -752,21 +752,27 @@ const myUA=()=>{const u=navigator.userAgent,os=/Android/.test(u)?'Android':/iPho
 function kickOut(msg,wipe){if(kicked)return;kicked=true;CLOUD=null;clearTimeout(cSaveT);cSaveT=null;clearTimeout(lsT);lsT=null;cfgSet(null);
  if(wipe){try{Object.keys(localStorage).filter(k=>k.indexOf('oxxo_')==0).forEach(k=>localStorage.removeItem(k))}catch(e){}}
  alert(msg);location.replace(location.pathname+location.search)}
+/* el administrador cambió el rol de este dispositivo desde «Editar acceso»: se ajusta la configuración local y se recarga */
+function roleSwap(c,d,id){kicked=true;CLOUD=null;clearTimeout(cSaveT);cSaveT=null;const n={...c};
+ if(d.inv){delete n.id;delete n.reg;n.inv=id;n.did=d.j||'';n.x=d.x||0}else{delete n.inv;delete n.did;delete n.x;n.id=id;n.reg=1}
+ cfgSet(n);alert(d.inv?'El administrador cambió este dispositivo a acceso de invitado'+(d.x?' con tiempo limitado.':'.'):'Este dispositivo ahora es administrador.');location.reload()}
 async function devJoin(cfg){const now=Date.now();
  if(cfg.inv){const r=await DDB.doc(cfg.inv).get(),d=r.data();
   if(!r.exists||(d.x&&now>d.x)){if(r.exists)DDB.doc(cfg.inv).delete().catch(()=>{});kickOut(cfg.did?'Tu acceso fue cancelado o venció. Los horarios se quitaron de este dispositivo.':'Este enlace ya no es válido (fue cancelado o venció). Pide uno nuevo.',!!cfg.did);return false}
+  if(!d.inv){roleSwap(cfg,d,cfg.inv);return false}
   if(d.j&&d.j!==cfg.did){kickOut('Este enlace ya fue usado en otro dispositivo. Pide uno nuevo.',false);return false}
   MYN=d.n||'';if(!d.j){const nd={...d};delete nd.p;nd.j=rid();nd.u=myUA();nd.s=now;nd.x=d.dur?now+d.dur:0;await DDB.doc(cfg.inv).set(nd);cfg.did=nd.j;cfg.x=nd.x;cfgSet(cfg)}
   else{cfg.x=d.x||0;cfgSet(cfg)}
  }else{
   if(!cfg.id){cfg.id='a'+rid();cfgSet(cfg)}
-  const r=await DDB.doc(cfg.id).get();MYN=(r.data()||{}).n||myUA();
+  const r=await DDB.doc(cfg.id).get();if(r.exists&&r.data().inv){roleSwap(cfg,r.data(),cfg.id);return false}MYN=(r.data()||{}).n||myUA();
   if(!r.exists){if(cfg.reg){kickOut('Este dispositivo fue desconectado desde otro dispositivo.',false);return false}
    await DDB.doc(cfg.id).set({n:myUA(),u:myUA(),c:now,s:now,a:1});cfg.reg=1;cfgSet(cfg)}
  }return true}
 async function devPing(){if(!DDB||kicked)return;const c=cfgGet(),id=c&&(c.inv||c.id);if(!id)return;
  try{const r=await DDB.doc(id).get(),d=r.data(),now=Date.now();
   if(!r.exists){kickOut(c.inv?'Tu acceso fue cancelado. Los horarios se quitaron de este dispositivo.':'Este dispositivo fue desconectado desde otro dispositivo.',!!c.inv);return}
+  if(!!c.inv!==!!d.inv){roleSwap(c,d,id);return}
   if(c.inv&&d.x&&now>d.x){DDB.doc(id).delete().catch(()=>{});kickOut('Tu tiempo de acceso terminó. Los horarios se quitaron de este dispositivo.',true);return}
   if(c.inv&&(d.x||0)!=(c.x||0))cfgSet({...cfgGet(),x:d.x||0});
   MYN=d.n||MYN;if(now-(d.s||0)>60000)DDB.doc(id+'/s').set(now).catch(()=>{});
@@ -780,7 +786,7 @@ function accRows(){const c=cfgGet()||{},a=ACC.list;if(!a)return '<p><small>'+(DD
  return [...a].sort((x,y)=>(y[0]==c.id)-(x[0]==c.id)||(!!x[1].inv)-(!!y[1].inv)||(x[1].c||0)-(y[1].c||0)).map(([id,d])=>{const g=!!d.inv,self=id===c.id,on=d.s&&now-d.s<150000;
   const st=!d.s?'Aún no se conecta':on?'🟢 En línea':'Visto hace '+fmtDur(now-d.s);
   const ex=g?(d.p?(d.x>now?'⌛ Sin abrir · el enlace vence en '+fmtDur(d.x-now):'⌛ Enlace vencido sin usar'):d.x?(d.x>now?'⏱ Acceso termina en '+fmtDur(d.x-now):'⏱ Acceso vencido'):'♾ Sin límite de tiempo'):'♾ Sin límite de tiempo';
-  const bt=`<button class="b g" onclick="devRen('${id}')">✏ Nombre</button>`+(g?`<button class="b g" onclick="devTime('${id}')">⏱ Tiempo</button>`:'')+(self?'':`<button class="b r" onclick="devDel('${id}')">⛔ Quitar</button>`);
+  const bt=`<button class="b g" onclick="devRen('${id}')">✏ Nombre</button>`+(self?'':`<button class="b g" onclick="devAcc('${id}')">🔧 Acceso</button><button class="b r" onclick="devDel('${id}')">⛔ Quitar</button>`);
   return `<div style="border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px 10px;margin:6px 0"><b>${esc(d.n||'Sin nombre')}</b>${self?' <small>(este dispositivo)</small>':''}<br><small>${g?'👤 Invitado':'🛡 Administrador'} · ${esc(d.u||'')}<br>${st} · ${ex}</small><div class="row" style="margin-top:6px">${bt}</div></div>`}).join('')||'<p><small>No hay dispositivos registrados.</small></p>'}
 async function accRefresh(){const c=cfgGet();if(!c||c.inv||!DDB)return;ACC.t=Date.now();
  try{const r=await DDB.collection('').get(),a=[];r.forEach(d=>a.push([d.id,d.data()]));ACC.list=a;DEVL=Object.fromEntries(a);const el=$('#acl');if(el)el.innerHTML=accRows();const u=$('#aus');if(u)u.innerHTML=usageHtml()}
@@ -818,6 +824,15 @@ async function accMake(){const c=cfgGet();if(!c||c.inv||!DDB)return alert('Aún 
  ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh()}
 function devCopy(){const i=$('#iv3');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>alert('Enlace copiado.'),()=>{try{document.execCommand('copy');alert('Enlace copiado.')}catch(e){}})}
 async function devRen(id){const d=DEVL[id]||{},n=prompt('Nombre del dispositivo:',d.n||'');if(n==null)return;const t=n.trim().slice(0,40);if(!t)return;try{await DDB.doc(id+'/n').set(t);if(id===(cfgGet()||{}).id)MYN=t}catch(e){alert('No se pudo guardar el nombre.')}accRefresh()}
+function devAcc(id){const d=DEVL[id]||{},g=!!d.inv;let di=DURS.findIndex(x=>x[1]==(d.dur||0));if(di<0||!d.dur)di=g?DURS.length-1:4;
+ const rol=d.p?'':`<select id="ac1" style="width:100%" onchange="$('#ac2w').style.display=this.value=='g'?'':'none'"><option value="a"${g?'':' selected'}>🛡 Administrador (acceso total, puede invitar y quitar; no vence)</option><option value="g"${g?' selected':''}>👤 Invitado (sin acceso a «Accesos»; con tiempo límite)</option></select>`;
+ devBox(`<h3>🔧 Editar acceso</h3><p><small>${esc(d.n||'')} · ahora: ${g?'invitado':'administrador'}. ${d.p?'Aún no abre el enlace; el tiempo empezará a contar cuando lo abra.':'Los cambios se aplican en cuanto ese dispositivo se conecte (normalmente en segundos). Si lo pasas a invitado, el tiempo cuenta desde ahora.'}</small></p>${rol}<div id="ac2w" style="margin-top:8px;${g||d.p?'':'display:none'}"><small>Tiempo de acceso</small><select id="ac2" style="width:100%">${durOpts(di)}</select></div><div class="row" style="margin-top:8px"><button class="b" onclick="devAccSet('${id}')">Aplicar</button><button class="b g" onclick="cl()">Volver</button></div>`)}
+async function devAccSet(id){const d=DEVL[id];if(!d)return;const role=$('#ac1')?$('#ac1').value:'g',now=Date.now();
+ try{if(role=='a'){if(d.inv){const n={...d};['inv','dur','x','p','j'].forEach(k=>delete n[k]);n.a=1;await DDB.doc(id).set(n)}}
+  else{const du=DURS[+$('#ac2').value][1];
+   if(d.inv){await DDB.doc(id+'/dur').set(du);if(!d.p)await DDB.doc(id+'/x').set(du?now+du:0)}
+   else{const n={...d};delete n.a;n.inv=1;n.dur=du;n.x=du?now+du:0;n.j=rid();await DDB.doc(id).set(n)}}
+ }catch(e){alert('No se pudo guardar. Intenta de nuevo.');return}cl();accRefresh()}
 function devTime(id){const d=DEVL[id]||{};devBox(`<h3>⏱ Tiempo de acceso</h3><p><small>${esc(d.n||'')}. ${d.p?'Aún no abre el enlace; el tiempo empezará a contar cuando lo abra.':'El nuevo tiempo cuenta desde ahora.'}</small></p><select id="tm1" style="width:100%">${durOpts(4)}</select><div class="row" style="margin-top:8px"><button class="b" onclick="devTimeSet('${id}')">Aplicar</button><button class="b g" onclick="cl()">Volver</button></div>`)}
 async function devTimeSet(id){const d=DEVL[id];if(!d)return;const du=DURS[+$('#tm1').value][1],now=Date.now();
  try{await DDB.doc(id+'/dur').set(du);if(!d.p)await DDB.doc(id+'/x').set(du?now+du:0)}catch(e){alert('No se pudo guardar. Intenta de nuevo.');return}cl();accRefresh()}
