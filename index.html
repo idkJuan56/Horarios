@@ -686,11 +686,11 @@ function cloudParts(){const o=JSON.parse(ser());const wk=o.weeks||{};delete o.we
 function cloudQueue(){if(!CLOUD)return;cStatus('wr');clearTimeout(cSaveT);cSaveT=setTimeout(()=>{cSaveT=null;cloudFlush()},700)}
 async function cloudFlush(){if(!CLOUD)return;if(cBusy){cAgain=true;return}cBusy=true;let ok=true;
  try{const p=cloudParts();
-  if(p.m!==lastMain){const prev=lastMain;lastMain=p.m;try{await CLOUD.doc('app/main').set({json:p.m})}catch(e){lastMain=prev;throw e}}
-  for(const k of Object.keys(p.wk)){const j=JSON.stringify(p.wk[k]);if(lastWk[k]!==j){const prev=lastWk[k];lastWk[k]=j;try{await CLOUD.doc('weeks/'+k).set({json:j})}catch(e){lastWk[k]=prev;throw e}}}
-  for(const k of Object.keys(lastWk)){if(!(k in p.wk)){await CLOUD.doc('weeks/'+k).delete();delete lastWk[k]}}
+  if(p.m!==lastMain){const prev=lastMain;lastMain=p.m;try{await CLOUD.doc('app/main').set({json:p.m});logMain(prev,p.m)}catch(e){lastMain=prev;throw e}}
+  for(const k of Object.keys(p.wk)){const j=JSON.stringify(p.wk[k]);if(lastWk[k]!==j){const prev=lastWk[k];lastWk[k]=j;try{await CLOUD.doc('weeks/'+k).set({json:j});logWeek(k,prev,j)}catch(e){lastWk[k]=prev;throw e}}}
+  for(const k of Object.keys(lastWk)){if(!(k in p.wk)){await CLOUD.doc('weeks/'+k).delete();logWeek(k,lastWk[k],null);delete lastWk[k]}}
  }catch(e){ok=false}
- lastWrite=Date.now();cBusy=false;cStatus(ok?'ok':'err');
+ logSend();lastWrite=Date.now();cBusy=false;cStatus(ok?'ok':'err');
  if(!ok&&!cSaveT){cSaveT=setTimeout(()=>{cSaveT=null;cloudFlush()},8000)}
  if(cAgain){cAgain=false;cloudFlush()}}
 function remoteSched(){clearTimeout(rT);rT=setTimeout(reconcile,700)}
@@ -736,7 +736,7 @@ function syncLink(){const c=cfgGet();if(!c||c.inv)return;const l=location.origin
  (navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>alert('Enlace de ADMINISTRADOR copiado. Da acceso total (puede invitar y quitar dispositivos) y no vence. Úsalo solo para tus propios dispositivos; para otra persona usa «Invitar dispositivo».'),()=>prompt('Copia este enlace (acceso total, solo para tus dispositivos):',l))}
 
 /* ===== Control de dispositivos: quién está conectado, tiempo de acceso y expulsión ===== */
-let DDB=null,DEVL={},kicked=false;
+let DDB=null,DEVL={},kicked=false,MYN='';
 const DURS=[['1 hora',36e5],['8 horas',288e5],['1 día',864e5],['3 días',2592e5],['7 días',6048e5],['30 días',2592e6],['Sin límite',0]];
 const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>(x%36).toString(36)).join('');
 const devBase=c=>c.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(c.key)+'_dev';
@@ -749,11 +749,11 @@ async function devJoin(cfg){const now=Date.now();
  if(cfg.inv){const r=await DDB.doc(cfg.inv).get(),d=r.data();
   if(!r.exists||(d.x&&now>d.x)){if(r.exists)DDB.doc(cfg.inv).delete().catch(()=>{});kickOut(cfg.did?'Tu acceso fue cancelado o venció. Los horarios se quitaron de este dispositivo.':'Este enlace ya no es válido (fue cancelado o venció). Pide uno nuevo.',!!cfg.did);return false}
   if(d.j&&d.j!==cfg.did){kickOut('Este enlace ya fue usado en otro dispositivo. Pide uno nuevo.',false);return false}
-  if(!d.j){const nd={...d};delete nd.p;nd.j=rid();nd.u=myUA();nd.s=now;nd.x=d.dur?now+d.dur:0;await DDB.doc(cfg.inv).set(nd);cfg.did=nd.j;cfg.x=nd.x;cfgSet(cfg)}
+  MYN=d.n||'';if(!d.j){const nd={...d};delete nd.p;nd.j=rid();nd.u=myUA();nd.s=now;nd.x=d.dur?now+d.dur:0;await DDB.doc(cfg.inv).set(nd);cfg.did=nd.j;cfg.x=nd.x;cfgSet(cfg)}
   else{cfg.x=d.x||0;cfgSet(cfg)}
  }else{
   if(!cfg.id){cfg.id='a'+rid();cfgSet(cfg)}
-  const r=await DDB.doc(cfg.id).get();
+  const r=await DDB.doc(cfg.id).get();MYN=(r.data()||{}).n||myUA();
   if(!r.exists){if(cfg.reg){kickOut('Este dispositivo fue desconectado desde otro dispositivo.',false);return false}
    await DDB.doc(cfg.id).set({n:myUA(),u:myUA(),c:now,s:now,a:1});cfg.reg=1;cfgSet(cfg)}
  }return true}
@@ -762,7 +762,7 @@ async function devPing(){if(!DDB||kicked)return;const c=cfgGet(),id=c&&(c.inv||c
   if(!r.exists){kickOut(c.inv?'Tu acceso fue cancelado. Los horarios se quitaron de este dispositivo.':'Este dispositivo fue desconectado desde otro dispositivo.',!!c.inv);return}
   if(c.inv&&d.x&&now>d.x){DDB.doc(id).delete().catch(()=>{});kickOut('Tu tiempo de acceso terminó. Los horarios se quitaron de este dispositivo.',true);return}
   if(c.inv&&(d.x||0)!=(c.x||0))cfgSet({...cfgGet(),x:d.x||0});
-  if(now-(d.s||0)>60000)DDB.doc(id+'/s').set(now).catch(()=>{});
+  MYN=d.n||MYN;if(now-(d.s||0)>60000)DDB.doc(id+'/s').set(now).catch(()=>{});
  }catch(e){}}
 setInterval(()=>{const c=cfgGet();if(c&&c.inv&&c.x&&Date.now()>c.x)kickOut('Tu tiempo de acceso terminó. Los horarios se quitaron de este dispositivo.',true)},20000);
 const devBox=h=>$('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc">${h}</div></div>`;
@@ -777,14 +777,14 @@ function accRows(){const c=cfgGet()||{},a=ACC.list;if(!a)return '<p><small>'+(DD
 async function accRefresh(){const c=cfgGet();if(!c||c.inv||!DDB)return;ACC.t=Date.now();
  try{const r=await DDB.collection('').get(),a=[];r.forEach(d=>a.push([d.id,d.data()]));ACC.list=a;DEVL=Object.fromEntries(a);const el=$('#acl');if(el)el.innerHTML=accRows()}
  catch(e){const el=$('#acl');if(el&&!ACC.list)el.innerHTML='<p>No se pudo leer la lista. Revisa tu conexión.</p>'}}
-setInterval(()=>{if(S.tab=='a'&&!document.hidden&&!$('#md').innerHTML.trim())accRefresh()},10000);
+setInterval(()=>{if(S.tab=='a'&&!document.hidden&&!$('#md').innerHTML.trim()){accRefresh();logRefresh()}},10000);
 const connForm=c=>`<label>URL de la base de datos<br><input id="sy1" style="width:100%" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" value="${esc(c.url||'')}"></label>
  <p><label>Clave de sincronización (funciona como contraseña)<br><input id="sy2" style="width:100%" value="${esc(c.key||'')}"></label></p>
  <div class="row"><button class="b" onclick="syncSave()">Guardar y conectar</button><button class="b g" onclick="$('#sy2').value=genKey()">Generar clave</button></div>`;
 function viewA(){const c=cfgGet();
  if(!c)return `<div class="card"><h3>🔐 Accesos</h3><p><small>Este dispositivo no está sincronizado. Conéctalo a tu base de datos gratuita de Firebase para ver tus horarios igual en otros celulares o navegadores, y poder decidir quién los ve y por cuánto tiempo. Sin esto, los datos viven solo en este navegador.</small></p>${connForm({})}</div>`;
  if(c.inv)return `<div class="card"><h3>🔐 Tu acceso</h3><p>🔗 Estás conectado con un <b>acceso de invitado</b>${c.x?' que termina el '+esc(new Date(c.x).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})):' sin límite de tiempo'}.</p><small>Quien te invitó puede quitarte el acceso o cambiar el tiempo cuando quiera.</small><div class="row" style="margin-top:8px"><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button></div></div>`;
- if(Date.now()-ACC.t>5000)setTimeout(accRefresh,0);
+ if(Date.now()-ACC.t>5000)setTimeout(accRefresh,0);if(Date.now()-LOGT>5000)setTimeout(logRefresh,0);
  return `<div class="card"><h3>🔐 Accesos <small>(quién puede ver tus horarios)</small></h3>
  <small>Cada persona recibe su propio enlace con un tiempo de acceso. Aquí ves quién está conectado y puedes quitar a cualquiera.</small></div>
  <div class="card"><h3>➕ Invitar un dispositivo</h3>
@@ -795,6 +795,9 @@ function viewA(){const c=cfgGet();
  <div class="card"><h3>📱 Dispositivos con acceso <button class="b g" onclick="accRefresh()" style="float:right">↻ Actualizar</button></h3>
  <small>«En línea» = abierto en los últimos minutos. Los dispositivos con una versión anterior de la página aparecerán cuando la abran de nuevo.</small>
  <div id="acl">${accRows()}</div></div>
+ <div class="card"><h3>📝 Historial de cambios <button class="b g" onclick="logRefresh()" style="float:right">↻ Actualizar</button></h3>
+ <small>Quién movió qué y en qué semana. Se guardan los últimos cambios de todos los dispositivos (se borran solos a los 90 días).</small>
+ <div id="alog">${logRows()}</div></div>
  <div class="card"><h3>🛠 Conexión y seguridad</h3>
  <details><summary>Datos de conexión (URL y clave)</summary><div style="margin-top:8px">${connForm(c)}</div></details>
  <div class="row" style="margin-top:8px"><button class="b g" onclick="syncLink()">📋 Enlace de administrador</button><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button></div>
@@ -805,26 +808,69 @@ async function accMake(){const c=cfgGet();if(!c||c.inv||!DDB)return alert('Aún 
  try{await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1})}catch(e){alert('No se pudo crear el acceso. Revisa tu conexión.');return}
  ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh()}
 function devCopy(){const i=$('#iv3');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>alert('Enlace copiado.'),()=>{try{document.execCommand('copy');alert('Enlace copiado.')}catch(e){}})}
-async function devRen(id){const d=DEVL[id]||{},n=prompt('Nombre del dispositivo:',d.n||'');if(n==null)return;const t=n.trim().slice(0,40);if(!t)return;try{await DDB.doc(id+'/n').set(t)}catch(e){alert('No se pudo guardar el nombre.')}accRefresh()}
+async function devRen(id){const d=DEVL[id]||{},n=prompt('Nombre del dispositivo:',d.n||'');if(n==null)return;const t=n.trim().slice(0,40);if(!t)return;try{await DDB.doc(id+'/n').set(t);if(id===(cfgGet()||{}).id)MYN=t}catch(e){alert('No se pudo guardar el nombre.')}accRefresh()}
 function devTime(id){const d=DEVL[id]||{};devBox(`<h3>⏱ Tiempo de acceso</h3><p><small>${esc(d.n||'')}. ${d.p?'Aún no abre el enlace; el tiempo empezará a contar cuando lo abra.':'El nuevo tiempo cuenta desde ahora.'}</small></p><select id="tm1" style="width:100%">${durOpts(4)}</select><div class="row" style="margin-top:8px"><button class="b" onclick="devTimeSet('${id}')">Aplicar</button><button class="b g" onclick="cl()">Volver</button></div>`)}
 async function devTimeSet(id){const d=DEVL[id];if(!d)return;const du=DURS[+$('#tm1').value][1],now=Date.now();
  try{await DDB.doc(id+'/dur').set(du);if(!d.p)await DDB.doc(id+'/x').set(du?now+du:0)}catch(e){alert('No se pudo guardar. Intenta de nuevo.');return}cl();accRefresh()}
 function devDel(id){const d=DEVL[id]||{};ask('¿Quitar «'+(d.n||'este dispositivo')+'»?\n\n'+(d.inv?'Se desconectará y se borrarán los horarios guardados en ese dispositivo en cuanto se conecte (normalmente en segundos).':'Se desconectará de la sincronización en cuanto se conecte (normalmente en segundos).')+'\n\nSi necesitas cortar el acceso por completo, usa «Cambiar clave».',()=>DDB.doc(id).delete().then(accRefresh,()=>alert('No se pudo quitar. Intenta de nuevo.')),'Sí, quitar',true)}
 function rotAsk(){ask('Se crea una clave nueva y se copian tus horarios. TODOS los demás dispositivos (invitados y administradores) se desconectan, y en los invitados se borran los horarios. Este dispositivo se queda conectado.\n\nPara volver a dar acceso tendrás que invitar de nuevo (o copiar el enlace de administrador). ¿Continuar?',rotateKey,'Sí, cambiar clave',true)}
-async function rotateKey(){const cfg=cfgGet();if(!cfg||cfg.inv)return;const nk=genKey(),b=k=>cfg.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(k),sf=['','_43','_dev'];
+async function rotateKey(){const cfg=cfgGet();if(!cfg||cfg.inv)return;const nk=genKey(),b=k=>cfg.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(k),sf=['','_43','_dev','_log'];
  try{for(const x of sf){const r=await fetch(b(cfg.key)+x+'.json');if(!r.ok)throw 0;const v=await r.json();if(v!=null){const w=await fetch(b(nk)+x+'.json',{method:'PUT',body:JSON.stringify(v)});if(!w.ok)throw 0}}
   const dv=(await (await fetch(b(nk)+'_dev.json')).json())||{};
   for(const id of Object.keys(dv))if(id!==cfg.id)await fetch(b(nk)+'_dev/'+id+'.json',{method:'DELETE'});
   for(const x of sf)await fetch(b(cfg.key)+x+'.json',{method:'DELETE'});
   cfgSet({...cfg,key:nk});location.reload()
  }catch(e){alert('No se pudo cambiar la clave. Revisa tu conexión e intenta de nuevo.')}}
+/* ===== Historial de cambios: cada guardado se compara con lo que había en la nube y se anota quién (dispositivo), cuándo, qué semana y qué se movió ===== */
+let LOGQ=[],LOGL=null,LOGT=0,LOGF={d:'',w:''},LASTLOG=null;
+const logBase=c=>c.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(c.key)+'_log';
+const WKL=w=>w?'Semana del '+new Date(w+'T12:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'}):'Ajustes generales';
+const fmtT=t=>{const d=new Date(t),n=new Date(),h=d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});return d.toDateString()==n.toDateString()?'hoy '+h:d.toDateString()==new Date(n-864e5).toDateString()?'ayer '+h:d.toLocaleDateString('es-MX',{day:'numeric',month:'short'})+' '+h};
+function diffWeek(o,n){const L=[],emp=id=>(S.emp.find(e=>e.id==id)||{}).n||'Empleado borrado',sh=k=>(S.pre.find(p=>p.k==k)||{}).n||'Turno',
+ ds=c=>c?(sh(c.k)+' '+m2t(c.s)+'–'+m2t(c.f)):'Descanso',sig=c=>c?[c.k,c.s,c.f].join('|'):'',
+ au=k=>{const p=S.pre.find(x=>x.aus&&x.k==k);return p?p.n:String(k)};
+ o=o||{};n=n||{};
+ const so=o.sch||{},sn=n.sch||{};new Set([...Object.keys(so),...Object.keys(sn)]).forEach(id=>{for(let d=0;d<7;d++){const a=(so[id]||[])[d]||null,b=(sn[id]||[])[d]||null;
+  if(sig(a)!=sig(b))L.push(emp(id)+' · '+DAYS[d]+': '+ds(a)+' → '+ds(b));else if(a&&b&&(a.n||'')!=(b.n||''))L.push(emp(id)+' · '+DAYS[d]+': nota «'+(b.n||'—')+'»')}});
+ const ao=o.aus||{},an=n.aus||{};new Set([...Object.keys(ao),...Object.keys(an)]).forEach(id=>{for(let d=0;d<7;d++){const a=(ao[id]||[])[d]||'',b=(an[id]||[])[d]||'';if(a!=b)L.push(emp(id)+' · '+DAYS[d]+': '+(b?'ausencia ('+au(b)+')':'quitó la ausencia'))}});
+ const ro=o.rest||{},rn=n.rest||{};new Set([...Object.keys(ro),...Object.keys(rn)]).forEach(id=>{for(let d=0;d<7;d++){const a=!!(ro[id]||[])[d],b=!!(rn[id]||[])[d];if(a!=b)L.push(emp(id)+' · '+DAYS[d]+': '+(b?'descanso fijo 📌':'quitó el descanso fijo'))}});
+ for(let d=0;d<7;d++){const a=((o.ev||[])[d]||[]).map(x=>x.t),b=((n.ev||[])[d]||[]).map(x=>x.t);if(a.join('\n')!=b.join('\n')){b.filter(t=>!a.includes(t)).forEach(t=>L.push('Evento '+DAYS[d]+': + '+t));a.filter(t=>!b.includes(t)).forEach(t=>L.push('Evento '+DAYS[d]+': quitó '+t))}}
+ return L}
+function logWeek(k,prev,j){try{const o=prev?JSON.parse(prev):null,n=j?JSON.parse(j):null;let x=diffWeek(o,n);if(!n&&!x.length)x=[];if(!n)x=['Se borró el horario de esta semana'].concat(x.slice(0,0));if(x.length)LOGQ.push({w:k,x})}catch(e){}}
+function logMain(prev,cur){try{if(!prev)return;const o=JSON.parse(prev),n=JSON.parse(cur),L=[];
+ if(o.store!=n.store)L.push('Nombre de la tienda: «'+o.store+'» → «'+n.store+'»');
+ const eo=o.emp||[],en=n.emp||[];en.filter(e=>!eo.some(x=>x.id==e.id)).forEach(e=>L.push('➕ Empleado: '+e.n+' ('+e.r+')'));eo.filter(e=>!en.some(x=>x.id==e.id)).forEach(e=>L.push('➖ Empleado quitado: '+e.n));
+ en.forEach(e=>{const x=eo.find(q=>q.id==e.id);if(!x)return;if(x.n!=e.n)L.push('Empleado «'+x.n+'» → «'+e.n+'»');else if(JSON.stringify(x)!=JSON.stringify(e))L.push('Ajustes de '+e.n+(x.r!=e.r?' (puesto: '+x.r+' → '+e.r+')':''))});
+ const po=o.pre||[],pn=n.pre||[];pn.forEach(p=>{const x=po.find(q=>q.k==p.k);if(!x)L.push('➕ Turno: '+p.n);else if(x.s!=p.s||x.f!=p.f)L.push('Turno '+p.n+': '+m2t(x.s)+'–'+m2t(x.f)+' → '+m2t(p.s)+'–'+m2t(p.f));else if(x.n!=p.n)L.push('Turno «'+x.n+'» → «'+p.n+'»')});po.filter(p=>!pn.some(q=>q.k==p.k)).forEach(p=>L.push('➖ Turno quitado: '+p.n));
+ const co=o.cfg||{},cn=n.cfg||{};Object.keys(cn).forEach(k=>{if(JSON.stringify(co[k])!=JSON.stringify(cn[k]))L.push('Configuración · '+k+(typeof cn[k]!='object'?': '+co[k]+' → '+cn[k]:' modificada'))});
+ if(JSON.stringify(o.vis)!=JSON.stringify(n.vis)||JSON.stringify(o.visCat)!=JSON.stringify(n.visCat))L.push('Visitas y entregas editadas');
+ if(L.length)LOGQ.push({w:'',x:L})}catch(e){}}
+async function logSend(){if(!LOGQ.length)return;const q=LOGQ.splice(0),c=cfgGet();if(!c)return;const id=c.inv||c.id||'?';
+ for(const e of q){const now=Date.now();let k,rec;
+  if(LASTLOG&&LASTLOG.w===e.w&&now-LASTLOG.at<120000){LASTLOG.rec.x=LASTLOG.rec.x.concat(e.x).slice(0,30);LASTLOG.rec.c+=e.x.length;LASTLOG.rec.t=now;LASTLOG.at=now;k=LASTLOG.k;rec=LASTLOG.rec}
+  else{k=now.toString(36).padStart(9,'0')+rid().slice(0,3);rec={t:now,d:id,n:MYN||myUA(),w:e.w,m:MODE,x:e.x.slice(0,15),c:e.x.length};LASTLOG={k,rec,w:e.w,at:now}}
+  try{await fetch(logBase(c)+'/'+k+'.json',{method:'PUT',body:JSON.stringify(rec)})}catch(_){}}}
+async function logRefresh(){const c=cfgGet();if(!c||c.inv)return;LOGT=Date.now();
+ try{const r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&limitToLast=150');if(!r.ok)throw 0;const v=(await r.json())||{};LOGL=Object.keys(v).sort().reverse().map(k=>v[k])}catch(e){if(!LOGL)LOGL=[]}
+ const el=$('#alog');if(el)el.innerHTML=logRows();logTrim()}
+let trimmed=false;
+async function logTrim(){if(trimmed)return;trimmed=true;const c=cfgGet();if(!c||c.inv)return;try{const cut=(Date.now()-90*864e5).toString(36).padStart(9,'0'),r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&endAt='+encodeURIComponent('"'+cut+'"')+'&limitToFirst=200'),v=(await r.json())||{};for(const k of Object.keys(v))await fetch(logBase(c)+'/'+k+'.json',{method:'DELETE'})}catch(e){}}
+function logRows(){const a=LOGL;if(!a)return '<p><small>Cargando…</small></p>';
+ const nm=id=>{const f=(ACC.list||[]).find(x=>x[0]==id);return f?f[1].n:null};
+ const devs=[...new Map(a.map(e=>[e.d,nm(e.d)||e.n||'Dispositivo'])).entries()],wks=[...new Set(a.map(e=>e.w).filter(Boolean))].sort().reverse();
+ const f=a.filter(e=>(!LOGF.d||e.d==LOGF.d)&&(!LOGF.w||e.w==LOGF.w));
+ const sel=`<div class="row"><select onchange="LOGF.d=this.value;$('#alog').innerHTML=logRows()"><option value="">Todos los dispositivos</option>${devs.map(([id,n])=>`<option value="${esc(id)}"${LOGF.d==id?' selected':''}>${esc(n)}</option>`).join('')}</select><select onchange="LOGF.w=this.value;$('#alog').innerHTML=logRows()"><option value="">Todas las semanas</option>${wks.map(w=>`<option value="${esc(w)}"${LOGF.w==w?' selected':''}>${esc(WKL(w))}</option>`).join('')}</select></div>`;
+ return sel+(f.map(e=>`<div style="border-left:3px solid #e30613;padding:2px 8px;margin:8px 0"><b>${esc(nm(e.d)||e.n||'Dispositivo')}</b> <small>· ${esc(fmtT(e.t))} · ${esc(WKL(e.w))}${e.m=='43'?' · 4x3':''}</small><br><small>${(e.x||[]).map(esc).join('<br>')}${(e.c||0)>(e.x||[]).length?'<br>… y '+(e.c-(e.x||[]).length)+' cambios más':''}</small></div>`).join('')||'<p><small>Aún no hay cambios registrados (solo se anotan los que se hagan desde ahora).</small></p>')}
+function toast(t){let b=document.getElementById('tst');if(!b){b=document.createElement('div');b.id='tst';b.style.cssText='position:fixed;left:10px;bottom:46px;max-width:min(92vw,420px);z-index:50;font:12px system-ui,sans-serif;padding:8px 12px;border-radius:10px;background:#1d2029;color:#fff;box-shadow:0 2px 8px #0005;cursor:pointer';b.onclick=()=>{b.style.display='none';tab('a')};document.body.appendChild(b)}b.textContent=t;b.style.display='block';clearTimeout(b._t);b._t=setTimeout(()=>{b.style.display='none'},9000)}
 /* ===== En vivo: Firebase avisa por una conexión abierta (SSE) en cuanto algo cambia; el sondeo cada 10 s queda de respaldo ===== */
-let ES=null,ES2=null,liveT=null;
+let ES=null,ES2=null,ES3=null,liveT=null,LIVE0=Date.now();
 function liveKick(){clearTimeout(liveT);liveT=setTimeout(()=>{if(cBusy||cSaveT){liveKick();return}cloudPoll()},400)}
 function liveStart(base,cfg){if(typeof EventSource=='undefined')return;
  try{if(ES)ES.close();if(ES2)ES2.close();
   ES=new EventSource(base+'.json');['put','patch'].forEach(t=>ES.addEventListener(t,liveKick));
-  ES2=new EventSource(devBase(cfg)+'.json');['put','patch'].forEach(t=>ES2.addEventListener(t,()=>{devPing();if(S.tab=='a'&&!document.hidden)accRefresh()}))
+  ES2=new EventSource(devBase(cfg)+'.json');['put','patch'].forEach(t=>ES2.addEventListener(t,()=>{devPing();if(S.tab=='a'&&!document.hidden)accRefresh()}));
+  if(ES3){ES3.close();ES3=null}
+  if(!cfg.inv){ES3=new EventSource(logBase(cfg)+'.json');ES3.addEventListener('put',ev=>{try{const m=JSON.parse(ev.data);if(!m||!m.data||String(m.path).split('/').length!=2)return;const e=m.data;if(e.d==cfg.id||e.t<LIVE0)return;const f=(ACC.list||[]).find(x=>x[0]==e.d);toast('📝 '+(f?f[1].n:e.n)+' · '+WKL(e.w)+': '+((e.x||[])[0]||'cambios'));if(S.tab=='a')logRefresh()}catch(_){}})}
  }catch(e){}}
 /* Descargas: en la página publicada se usa la capacidad «downloads»; fuera de ella, la descarga normal. */
 async function saveFile(name,data,type){try{if(typeof claude!=='undefined'){const d=await claude.use('downloads');if(d){await d.save({filename:name,data});return}}}catch(e){if(e&&e.code=='declined')return}
