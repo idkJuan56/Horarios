@@ -90,7 +90,7 @@ body.vzo{overflow:hidden}
 #viz th,#viz td{border-width:0 1px 1px 0}
 #viz td.c:hover{outline:none}
 </style></head><body>
-<header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t1" onclick="tab('h')" title="Horario">📅<span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas">📍<span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración">⚙️<span class="tl"> Configuración</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
+<header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t1" onclick="tab('h')" title="Horario">📅<span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas">📍<span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración">⚙️<span class="tl"> Configuración</span></button><button id="t4" onclick="tab('a')" title="Accesos y dispositivos">🔐<span class="tl"> Accesos</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
 <main id="m"></main><div id="md"></div>
 <script>
 const MK='oxxo_mode',MODE=(()=>{try{return localStorage.getItem(MK)=='43'?'43':'52'}catch(e){return'52'}})(),K='oxxo_simple_v3'+(MODE=='43'?'_43':''),NK=MODE=='43'?['N']:['N','NS'],DAYS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],$=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,8);
@@ -268,8 +268,8 @@ async function modeSet(m){if(m==MODE)return;if(lsT)lsNow();clearTimeout(cSaveT);
  try{localStorage.setItem(MK,m)}catch(e){}location.reload()}
 function tab(t){S.tab=t;save();render()}
 /* ----- Vistas ----- */
-function render(){ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';
- $('#m').innerHTML=S.tab=='h'?viewH():S.tab=='v'?viewV():viewC()}
+function render(){ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';
+ $('#m').innerHTML=S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC()}
 function viewH(){
  return `<div class="card np"><div class="tb">
   <div class="grp"><small>Generar</small><div class="btns"><button class="b pri" onclick="genAsk()" title="Reparte turnos respetando lo que tengas fijado 📌">✨ Generar horario</button><button class="b out" onclick="genGo()" title="Prueba otra distribución">🔄 Otra propuesta</button><button class="b out r" onclick="vaciar()">🗑 Vaciar</button></div></div>
@@ -726,18 +726,10 @@ async function cloudInit(){const cfg=cfgGet();if(!cfg){cStatus('off');return}
    const w=S.week;S.week='';loadWeek(w||autoWeek());render()}
   else{lastMain='';lastWk={};qs.forEach(d=>{lastWk[d.id]=d.data().json})}
   CLOUD=db;if(!cfg.ok)cfgSet({...cfg,ok:1});
-  setInterval(cloudPoll,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPoll()});
+  setInterval(cloudPoll,10000);liveStart(base,cfg);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPoll()});
   if(useCloud)cStatus('ok');else cloudFlush()
  }catch(e){cStatus('err')}}
-function syncDlg(){const c=cfgGet()||{},g=!!c.inv;
- $('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc"><h3>☁ Sincronizar entre dispositivos</h3>
- <p><small>Guarda tus horarios en tu propia base de datos gratuita de Firebase para verlos igual en cualquier navegador o celular. Sin esto, los datos viven solo en este navegador.</small></p>
- ${g?`<p>🔗 Estás conectado con un <b>acceso de invitado</b>${c.x?' que termina el '+esc(new Date(c.x).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})):' sin límite de tiempo'}.</p>`:`<label>URL de la base de datos<br><input id="sy1" style="width:100%" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" value="${esc(c.url||'')}"></label>
- <p><label>Clave de sincronización (funciona como contraseña)<br><input id="sy2" style="width:100%" value="${esc(c.key||'')}"></label></p>
- <div class="row"><button class="b" onclick="syncSave()">Guardar y conectar</button><button class="b g" onclick="$('#sy2').value=genKey()">Generar clave</button></div>`}
- ${c.url&&!g?'<div class="row" style="margin-top:8px"><button class="b" onclick="devList()">📱 Dispositivos conectados</button><button class="b g" onclick="devInvite()">➕ Invitar dispositivo</button></div><div class="row" style="margin-top:8px"><button class="b g" onclick="syncLink()">📋 Enlace de administrador</button></div>':''}
- ${c.url?'<div class="row" style="margin-top:8px"><button class="b g" onclick="syncOff()">Desconectar</button></div>':''}
- <div class="row" style="margin-top:8px"><button class="b g" onclick="cl()">Cerrar</button></div></div></div>`}
+function syncDlg(){cl();tab('a')}
 function syncSave(){let u=$('#sy1').value.trim(),k=$('#sy2').value.trim();if(!/^https:\/\/.+/.test(u))return alert('Pega la URL completa de la base de datos (empieza con https://)');if(k.length<12)return alert('La clave debe tener al menos 12 caracteres. Usa «Generar clave».');cfgSet({url:u,key:k});location.reload()}
 function syncOff(){const c=cfgGet()||{},id=c.inv||c.id;if(confirm('¿Desconectar la nube en este dispositivo? Tus datos se quedan guardados aquí y en la nube.')){(id&&DDB?DDB.doc(id).delete().catch(()=>{}):Promise.resolve()).then(()=>{cfgSet(null);location.reload()})}}
 function syncLink(){const c=cfgGet();if(!c||c.inv)return;const l=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key}));
@@ -775,34 +767,49 @@ async function devPing(){if(!DDB||kicked)return;const c=cfgGet(),id=c&&(c.inv||c
 setInterval(()=>{const c=cfgGet();if(c&&c.inv&&c.x&&Date.now()>c.x)kickOut('Tu tiempo de acceso terminó. Los horarios se quitaron de este dispositivo.',true)},20000);
 const devBox=h=>$('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc">${h}</div></div>`;
 const durOpts=sel=>DURS.map((d,i)=>`<option value="${i}"${i==sel?' selected':''}>${d[0]}</option>`).join('');
-async function devList(){const c=cfgGet();if(!c||c.inv||!DDB)return;
- devBox('<h3>📱 Dispositivos conectados</h3><p><small>Cargando…</small></p>');
- let a=[];try{const r=await DDB.collection('').get();r.forEach(d=>a.push([d.id,d.data()]))}catch(e){devBox('<h3>📱 Dispositivos conectados</h3><p>No se pudo leer la lista. Revisa tu conexión.</p><div class="row"><button class="b g" onclick="cl()">Cerrar</button></div>');return}
- DEVL=Object.fromEntries(a);const now=Date.now();
- a.sort((x,y)=>(y[0]==c.id)-(x[0]==c.id)||(!!x[1].inv)-(!!y[1].inv)||(x[1].c||0)-(y[1].c||0));
- const rows=a.map(([id,d])=>{const g=!!d.inv,self=id===c.id,on=d.s&&now-d.s<150000;
+let ACC={list:null,t:0,link:'',ln:''};
+function accRows(){const c=cfgGet()||{},a=ACC.list;if(!a)return '<p><small>'+(DDB?'Cargando…':'Conectando…')+'</small></p>';const now=Date.now();
+ return [...a].sort((x,y)=>(y[0]==c.id)-(x[0]==c.id)||(!!x[1].inv)-(!!y[1].inv)||(x[1].c||0)-(y[1].c||0)).map(([id,d])=>{const g=!!d.inv,self=id===c.id,on=d.s&&now-d.s<150000;
   const st=!d.s?'Aún no se conecta':on?'🟢 En línea':'Visto hace '+fmtDur(now-d.s);
-  const ex=g?(d.p?(d.x>now?'⌛ Sin abrir · el enlace vence en '+fmtDur(d.x-now):'⌛ Enlace vencido sin usar'):d.x?(d.x>now?'⏱ Acceso termina en '+fmtDur(d.x-now):'⏱ Acceso vencido'):'♾ Sin límite de tiempo'):'♾ Sin límite';
+  const ex=g?(d.p?(d.x>now?'⌛ Sin abrir · el enlace vence en '+fmtDur(d.x-now):'⌛ Enlace vencido sin usar'):d.x?(d.x>now?'⏱ Acceso termina en '+fmtDur(d.x-now):'⏱ Acceso vencido'):'♾ Sin límite de tiempo'):'♾ Sin límite de tiempo';
   const bt=`<button class="b g" onclick="devRen('${id}')">✏ Nombre</button>`+(g?`<button class="b g" onclick="devTime('${id}')">⏱ Tiempo</button>`:'')+(self?'':`<button class="b r" onclick="devDel('${id}')">⛔ Quitar</button>`);
-  return `<div style="border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px 10px;margin:6px 0"><b>${esc(d.n||'Sin nombre')}</b>${self?' <small>(este dispositivo)</small>':''}<br><small>${g?'👤 Invitado':'🛡 Administrador'} · ${esc(d.u||'')}<br>${st} · ${ex}</small><div class="row" style="margin-top:6px">${bt}</div></div>`}).join('')||'<p><small>No hay dispositivos registrados.</small></p>';
- devBox(`<h3>📱 Dispositivos conectados</h3><p><small>Aquí ves quién tiene acceso a tus horarios. «En línea» = abierto en los últimos minutos. Los dispositivos con una versión anterior de la página aparecerán cuando la abran de nuevo.</small></p>${rows}
- <div class="row" style="margin-top:10px"><button class="b" onclick="devInvite()">➕ Invitar</button><button class="b g" onclick="devList()">↻ Actualizar</button><button class="b g" onclick="cl()">Cerrar</button></div>
- <div class="row" style="margin-top:8px"><button class="b r" onclick="rotAsk()">🔑 Cortar todos los accesos (cambiar clave)</button></div>`)}
-async function devRen(id){const d=DEVL[id]||{},n=prompt('Nombre del dispositivo:',d.n||'');if(n==null)return;const t=n.trim().slice(0,40);if(!t)return;try{await DDB.doc(id+'/n').set(t)}catch(e){alert('No se pudo guardar el nombre.')}devList()}
-function devTime(id){const d=DEVL[id]||{};devBox(`<h3>⏱ Tiempo de acceso</h3><p><small>${esc(d.n||'')}. ${d.p?'Aún no abre el enlace; el tiempo empezará a contar cuando lo abra.':'El nuevo tiempo cuenta desde ahora.'}</small></p><select id="tm1" style="width:100%">${durOpts(4)}</select><div class="row" style="margin-top:8px"><button class="b" onclick="devTimeSet('${id}')">Aplicar</button><button class="b g" onclick="devList()">Volver</button></div>`)}
-async function devTimeSet(id){const d=DEVL[id];if(!d)return;const du=DURS[+$('#tm1').value][1],now=Date.now();
- try{await DDB.doc(id+'/dur').set(du);if(!d.p)await DDB.doc(id+'/x').set(du?now+du:0)}catch(e){alert('No se pudo guardar. Intenta de nuevo.');return}devList()}
-function devDel(id){const d=DEVL[id]||{};ask('¿Quitar «'+(d.n||'este dispositivo')+'»?\n\n'+(d.inv?'Se desconectará y se borrarán los horarios guardados en ese dispositivo en cuanto se conecte (normalmente en segundos).':'Se desconectará de la sincronización en cuanto se conecte (normalmente en segundos).')+'\n\nSi necesitas cortar el acceso por completo, usa «Cambiar clave».',()=>DDB.doc(id).delete().then(devList,()=>alert('No se pudo quitar. Intenta de nuevo.')),'Sí, quitar',true)}
-function devInvite(){const c=cfgGet();if(!c||c.inv||!DDB)return;
- devBox(`<h3>➕ Invitar dispositivo</h3><p><small>Se crea un enlace de un solo uso para un dispositivo. El tiempo de acceso empieza a contar cuando lo abren por primera vez; si nadie lo abre en 24 h, el enlace se cancela.</small></p>
- <label>Nombre (para reconocerlo)<br><input id="iv1" style="width:100%" placeholder="Ej. Celular de Ana"></label>
- <p><label>Cuánto tiempo tendrá acceso<br><select id="iv2" style="width:100%">${durOpts(4)}</select></label></p>
- <div class="row"><button class="b" onclick="devMake()">Crear enlace</button><button class="b g" onclick="cl()">Cancelar</button></div>`)}
-async function devMake(){const c=cfgGet();if(!c||c.inv||!DDB)return;const n=($('#iv1').value.trim()||'Invitado').slice(0,40),du=DURS[+$('#iv2').value][1],id=rid(),now=Date.now();
+  return `<div style="border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px 10px;margin:6px 0"><b>${esc(d.n||'Sin nombre')}</b>${self?' <small>(este dispositivo)</small>':''}<br><small>${g?'👤 Invitado':'🛡 Administrador'} · ${esc(d.u||'')}<br>${st} · ${ex}</small><div class="row" style="margin-top:6px">${bt}</div></div>`}).join('')||'<p><small>No hay dispositivos registrados.</small></p>'}
+async function accRefresh(){const c=cfgGet();if(!c||c.inv||!DDB)return;ACC.t=Date.now();
+ try{const r=await DDB.collection('').get(),a=[];r.forEach(d=>a.push([d.id,d.data()]));ACC.list=a;DEVL=Object.fromEntries(a);const el=$('#acl');if(el)el.innerHTML=accRows()}
+ catch(e){const el=$('#acl');if(el&&!ACC.list)el.innerHTML='<p>No se pudo leer la lista. Revisa tu conexión.</p>'}}
+setInterval(()=>{if(S.tab=='a'&&!document.hidden&&!$('#md').innerHTML.trim())accRefresh()},10000);
+const connForm=c=>`<label>URL de la base de datos<br><input id="sy1" style="width:100%" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" value="${esc(c.url||'')}"></label>
+ <p><label>Clave de sincronización (funciona como contraseña)<br><input id="sy2" style="width:100%" value="${esc(c.key||'')}"></label></p>
+ <div class="row"><button class="b" onclick="syncSave()">Guardar y conectar</button><button class="b g" onclick="$('#sy2').value=genKey()">Generar clave</button></div>`;
+function viewA(){const c=cfgGet();
+ if(!c)return `<div class="card"><h3>🔐 Accesos</h3><p><small>Este dispositivo no está sincronizado. Conéctalo a tu base de datos gratuita de Firebase para ver tus horarios igual en otros celulares o navegadores, y poder decidir quién los ve y por cuánto tiempo. Sin esto, los datos viven solo en este navegador.</small></p>${connForm({})}</div>`;
+ if(c.inv)return `<div class="card"><h3>🔐 Tu acceso</h3><p>🔗 Estás conectado con un <b>acceso de invitado</b>${c.x?' que termina el '+esc(new Date(c.x).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})):' sin límite de tiempo'}.</p><small>Quien te invitó puede quitarte el acceso o cambiar el tiempo cuando quiera.</small><div class="row" style="margin-top:8px"><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button></div></div>`;
+ if(Date.now()-ACC.t>5000)setTimeout(accRefresh,0);
+ return `<div class="card"><h3>🔐 Accesos <small>(quién puede ver tus horarios)</small></h3>
+ <small>Cada persona recibe su propio enlace con un tiempo de acceso. Aquí ves quién está conectado y puedes quitar a cualquiera.</small></div>
+ <div class="card"><h3>➕ Invitar un dispositivo</h3>
+ <small>Crea un enlace de un solo uso. El tiempo de acceso empieza a contar cuando lo abren por primera vez; si nadie lo abre en 24 h, se cancela.</small>
+ <div class="row">Nombre <input id="iv1" placeholder="Ej. Celular de Ana" maxlength="40"></div>
+ <div class="row">Acceso por <select id="iv2">${durOpts(4)}</select> <button class="b" onclick="accMake()">Crear enlace</button></div>
+ ${ACC.link?`<div style="margin-top:8px"><small>✅ Enlace para «${esc(ACC.ln)}» (funciona en un solo dispositivo; mándalo por un medio privado):</small><input id="iv3" readonly style="width:100%;margin-top:4px" value="${esc(ACC.link)}" onclick="this.select()"><div class="row" style="margin-top:6px"><button class="b" onclick="devCopy()">📋 Copiar enlace</button><button class="b g" onclick="ACC.link='';render()">Ocultar</button></div></div>`:''}</div>
+ <div class="card"><h3>📱 Dispositivos con acceso <button class="b g" onclick="accRefresh()" style="float:right">↻ Actualizar</button></h3>
+ <small>«En línea» = abierto en los últimos minutos. Los dispositivos con una versión anterior de la página aparecerán cuando la abran de nuevo.</small>
+ <div id="acl">${accRows()}</div></div>
+ <div class="card"><h3>🛠 Conexión y seguridad</h3>
+ <details><summary>Datos de conexión (URL y clave)</summary><div style="margin-top:8px">${connForm(c)}</div></details>
+ <div class="row" style="margin-top:8px"><button class="b g" onclick="syncLink()">📋 Enlace de administrador</button><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button></div>
+ <small>El enlace de administrador da acceso total y no vence: úsalo solo para tus propios dispositivos.</small>
+ <div class="row" style="margin-top:10px"><button class="b r" onclick="rotAsk()">🔑 Cortar todos los accesos (cambiar clave)</button></div>
+ <small>Quitar a alguien lo desconecta desde la app; si quieres cortar el acceso por completo, cambia la clave.</small></div>`}
+async function accMake(){const c=cfgGet();if(!c||c.inv||!DDB)return alert('Aún se está conectando a la nube. Intenta en unos segundos.');const n=($('#iv1').value.trim()||'Invitado').slice(0,40),du=DURS[+$('#iv2').value][1],id=rid(),now=Date.now();
  try{await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1})}catch(e){alert('No se pudo crear el acceso. Revisa tu conexión.');return}
- const l=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));
- devBox(`<h3>✅ Enlace listo</h3><p><small>Para «${esc(n)}». Funciona en un solo dispositivo. Mándalo por un medio privado.</small></p><input id="iv3" readonly style="width:100%" value="${esc(l)}" onclick="this.select()"><div class="row" style="margin-top:8px"><button class="b" onclick="devCopy()">📋 Copiar</button><button class="b g" onclick="devList()">Ver dispositivos</button></div>`)}
+ ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh()}
 function devCopy(){const i=$('#iv3');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>alert('Enlace copiado.'),()=>{try{document.execCommand('copy');alert('Enlace copiado.')}catch(e){}})}
+async function devRen(id){const d=DEVL[id]||{},n=prompt('Nombre del dispositivo:',d.n||'');if(n==null)return;const t=n.trim().slice(0,40);if(!t)return;try{await DDB.doc(id+'/n').set(t)}catch(e){alert('No se pudo guardar el nombre.')}accRefresh()}
+function devTime(id){const d=DEVL[id]||{};devBox(`<h3>⏱ Tiempo de acceso</h3><p><small>${esc(d.n||'')}. ${d.p?'Aún no abre el enlace; el tiempo empezará a contar cuando lo abra.':'El nuevo tiempo cuenta desde ahora.'}</small></p><select id="tm1" style="width:100%">${durOpts(4)}</select><div class="row" style="margin-top:8px"><button class="b" onclick="devTimeSet('${id}')">Aplicar</button><button class="b g" onclick="cl()">Volver</button></div>`)}
+async function devTimeSet(id){const d=DEVL[id];if(!d)return;const du=DURS[+$('#tm1').value][1],now=Date.now();
+ try{await DDB.doc(id+'/dur').set(du);if(!d.p)await DDB.doc(id+'/x').set(du?now+du:0)}catch(e){alert('No se pudo guardar. Intenta de nuevo.');return}cl();accRefresh()}
+function devDel(id){const d=DEVL[id]||{};ask('¿Quitar «'+(d.n||'este dispositivo')+'»?\n\n'+(d.inv?'Se desconectará y se borrarán los horarios guardados en ese dispositivo en cuanto se conecte (normalmente en segundos).':'Se desconectará de la sincronización en cuanto se conecte (normalmente en segundos).')+'\n\nSi necesitas cortar el acceso por completo, usa «Cambiar clave».',()=>DDB.doc(id).delete().then(accRefresh,()=>alert('No se pudo quitar. Intenta de nuevo.')),'Sí, quitar',true)}
 function rotAsk(){ask('Se crea una clave nueva y se copian tus horarios. TODOS los demás dispositivos (invitados y administradores) se desconectan, y en los invitados se borran los horarios. Este dispositivo se queda conectado.\n\nPara volver a dar acceso tendrás que invitar de nuevo (o copiar el enlace de administrador). ¿Continuar?',rotateKey,'Sí, cambiar clave',true)}
 async function rotateKey(){const cfg=cfgGet();if(!cfg||cfg.inv)return;const nk=genKey(),b=k=>cfg.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(k),sf=['','_43','_dev'];
  try{for(const x of sf){const r=await fetch(b(cfg.key)+x+'.json');if(!r.ok)throw 0;const v=await r.json();if(v!=null){const w=await fetch(b(nk)+x+'.json',{method:'PUT',body:JSON.stringify(v)});if(!w.ok)throw 0}}
@@ -811,6 +818,14 @@ async function rotateKey(){const cfg=cfgGet();if(!cfg||cfg.inv)return;const nk=g
   for(const x of sf)await fetch(b(cfg.key)+x+'.json',{method:'DELETE'});
   cfgSet({...cfg,key:nk});location.reload()
  }catch(e){alert('No se pudo cambiar la clave. Revisa tu conexión e intenta de nuevo.')}}
+/* ===== En vivo: Firebase avisa por una conexión abierta (SSE) en cuanto algo cambia; el sondeo cada 10 s queda de respaldo ===== */
+let ES=null,ES2=null,liveT=null;
+function liveKick(){clearTimeout(liveT);liveT=setTimeout(()=>{if(cBusy||cSaveT){liveKick();return}cloudPoll()},400)}
+function liveStart(base,cfg){if(typeof EventSource=='undefined')return;
+ try{if(ES)ES.close();if(ES2)ES2.close();
+  ES=new EventSource(base+'.json');['put','patch'].forEach(t=>ES.addEventListener(t,liveKick));
+  ES2=new EventSource(devBase(cfg)+'.json');['put','patch'].forEach(t=>ES2.addEventListener(t,()=>{devPing();if(S.tab=='a'&&!document.hidden)accRefresh()}))
+ }catch(e){}}
 /* Descargas: en la página publicada se usa la capacidad «downloads»; fuera de ella, la descarga normal. */
 async function saveFile(name,data,type){try{if(typeof claude!=='undefined'){const d=await claude.use('downloads');if(d){await d.save({filename:name,data});return}}}catch(e){if(e&&e.code=='declined')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
