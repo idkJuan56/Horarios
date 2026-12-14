@@ -171,8 +171,9 @@ function init(){if(!S.v6){/* migración v6: lo que había (una sola semana) pasa
   const lw=S.week?monday(S.week):autoWeek();if(hasSch(S.sch)||(S.ev||[]).some(a=>a&&a.length))S.weeks[lw]={sch:S.sch||{},ev:S.ev||[],msg:S.msg||'',prevSch:S.prevSch||{}};
   S.week=S.week?lw:'';S.auto=!S.week;delete S.hol;delete S.dLast;delete S.wk;S.v6=1}
  const tw=S.auto?autoWeek():(S.week||autoWeek());S.week='';S.weeks=S.weeks||{};loadWeek(tw)}
-function wkGo(n){S.auto=false;loadWeek(addDays(S.week,7*n));save();render()}
-function wkSet(v){if(!v)return;S.auto=false;loadWeek(monday(v));save();render()}
+const wkOk=w=>!isGuest()||w>=monday(iso(new Date()));
+function wkGo(n){const w=addDays(S.week,7*n);if(!wkOk(w))return alert('Tu acceso no incluye semanas anteriores.');S.auto=false;loadWeek(w);save();render()}
+function wkSet(v){if(!v)return;if(!wkOk(monday(v))){alert('Tu acceso no incluye semanas anteriores.');return render()}S.auto=false;loadWeek(monday(v));save();render()}
 function mvOpen(){const t=addDays(S.week,7);
  $('#md').innerHTML=`<div class="mb"><div class="mc"><h3>📤 Mover o copiar este horario</h3><p><small>Pasa todo el horario (y los eventos) de la <b>${weekLabel()}</b> a otra semana, tal cual, sin editar celda por celda.</small></p>
  <div class="row">A la semana de <input type="date" id="mvd" value="${t}" oninput="$('#mvl').textContent=this.value?weekRange(this.value):''"></div>
@@ -263,7 +264,7 @@ const isN=k=>NK.includes(k);/* turno de noche: noche tras noche no exige el desc
 const INT=()=>MODE!='43';/* ¿se usa intermedio? (en 4x3 no) */
 const esq=e=>MODE!='43'&&e.dias==6?' · 6x1':'';
 const lim=e=>MODE=='43'?{d:4,min:S.cfg.min,max:S.cfg.max}:e.dias==6?{d:6,min:S.cfg.min,max:Math.max(S.cfg.max,48)}:{d:5,min:S.cfg.min,max:S.cfg.max};
-const hasPrevH=()=>hasSch(S.prevSch);
+const hasPrevH=()=>!isGuest()&&hasSch(S.prevSch);
 const statP=e=>{const a=S.prevSch[e.id]||[];return{d:a.filter(Boolean).length,h:a.reduce((t,c)=>t+hrs(c),0)}};
 /* comparativa con la semana anterior: horas de la semana pasada y diferencia contra la actual (solo si hay semana anterior cargada) */
 const cmpCols=e=>{if(!hasPrevH())return'';const p=statP(e).h,n=stat(e).h,df=n-p,big=Math.abs(df)>=4;
@@ -273,15 +274,15 @@ let FS=false;function fsTog(){FS=!FS;render()}
 async function modeSet(m){if(m==MODE)return;if(lsT)lsNow();clearTimeout(cSaveT);cSaveT=null;
  if(CLOUD){try{await cloudFlush();while(cBusy)await new Promise(r=>setTimeout(r,80))}catch(e){}}
  try{localStorage.setItem(MK,m)}catch(e){}location.reload()}
-function tab(t){S.tab=t;save();render()}
+function tab(t){if(isGuest()&&t=='c')t='h';S.tab=t;save();render()}
 /* ----- Vistas ----- */
-function render(){ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';
+function render(){if(isGuest()&&S.tab=='c')S.tab='h';const t2=$('#t2');if(t2)t2.style.display=isGuest()?'none':'';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';
  $('#m').innerHTML=S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC()}
 function viewH(){
  return `<div class="card np"><div class="tb">
-  <div class="grp"><small>Generar</small><div class="btns"><button class="b pri" onclick="genAsk()" title="Reparte turnos respetando lo que tengas fijado 📌">✨ Generar horario</button><button class="b out" onclick="genGo()" title="Prueba otra distribución">🔄 Otra propuesta</button><button class="b out r" onclick="vaciar()">🗑 Vaciar</button></div></div>
-  <div class="grp"><small>Semana</small><div class="btns"><button class="b out" onclick="wkGo(1)" title="Guarda esta semana y abre la siguiente; esta pasa a ser la semana anterior">➡️ Siguiente semana</button><button class="b out" onclick="mvOpen()" title="Pasar todo este horario a otra semana sin editarlo celda por celda">📤 Mover / copiar</button></div></div>
-  <div class="grp"><small>Compartir y guardar</small><div class="btns"><button class="b out" onclick="capHorario()">📷 Capturar</button><button class="b out" onclick="bkNow()">💾 Respaldo</button><label class="b out">📥 Importar<input type="file" hidden accept=".json" onchange="impAsk(this)"></label><button class="b out" onclick="syncDlg()">☁ Sincronizar</button></div></div>
+  ${isGuest()?'':`<div class="grp"><small>Generar</small><div class="btns"><button class="b pri" onclick="genAsk()" title="Reparte turnos respetando lo que tengas fijado 📌">✨ Generar horario</button><button class="b out" onclick="genGo()" title="Prueba otra distribución">🔄 Otra propuesta</button><button class="b out r" onclick="vaciar()">🗑 Vaciar</button></div></div>`}
+  <div class="grp"><small>Semana</small><div class="btns"><button class="b out" onclick="wkGo(1)" title="Guarda esta semana y abre la siguiente; esta pasa a ser la semana anterior">➡️ Siguiente semana</button>${isGuest()?'':`<button class="b out" onclick="mvOpen()" title="Pasar todo este horario a otra semana sin editarlo celda por celda">📤 Mover / copiar</button>`}</div></div>
+  ${isGuest()?'':`<div class="grp"><small>Compartir y guardar</small><div class="btns"><button class="b out" onclick="capHorario()">📷 Capturar</button><button class="b out" onclick="bkNow()">💾 Respaldo</button><label class="b out">📥 Importar<input type="file" hidden accept=".json" onchange="impAsk(this)"></label><button class="b out" onclick="syncDlg()">☁ Sincronizar</button></div></div>`}
   </div>
   ${bkBanner()}
   ${weekBar()}
@@ -298,11 +299,11 @@ function viewH(){
   <td class="${okH?'ok':'bad'}">${s.d}${okH?'':' ⚠'}</td><td class="${okH?'ok':'bad'}">${s.h.toFixed(1)}</td>${cmpCols(e)}</tr>`}).join('')}${covRow()}</table>
 </div></div>
 
- <details class="card np" ${S.pOpen?'open':''} ontoggle="S.pOpen=this.open"><summary><b>📋 Semana anterior</b> <small>${S.prevAuto?(S.prevFrom?'(automática: tomada de la semana anterior de la sección '+(S.prevFrom=='43'?'4x3':'5x2')+')':'(automática: tomada del horario guardado de la semana anterior)'):Object.keys(S.prev).length?'(capturada a mano: se respeta al generar)':'(vacía: sin restricciones de la semana pasada)'}</small></summary>
+ ${isGuest()?'':`<details class="card np" ${S.pOpen?'open':''} ontoggle="S.pOpen=this.open"><summary><b>📋 Semana anterior</b> <small>${S.prevAuto?(S.prevFrom?'(automática: tomada de la semana anterior de la sección '+(S.prevFrom=='43'?'4x3':'5x2')+')':'(automática: tomada del horario guardado de la semana anterior)'):Object.keys(S.prev).length?'(capturada a mano: se respeta al generar)':'(vacía: sin restricciones de la semana pasada)'}</small></summary>
   <p><small>${S.prevAuto?(S.prevFrom?'Se toma del horario guardado de la semana anterior en la sección '+(S.prevFrom=='43'?'4x3':'5x2')+'. Para corregirla, cámbiate a esa sección.':'Se toma directo del horario guardado de la semana anterior. Para corregirla, ve a esa semana con ◀.'):'No hay horario guardado de la semana anterior: captúrala aquí (clic en una celda) para respetar descansos y la rotación del domingo.'}</small></p>
   <div class="ov hs"><table><tr><th>Empleado</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr>
   ${S.emp.map(e=>`<tr><td class="nm" style="border-left:6px solid ${e.c}"><b>${esc(e.n)}</b></td>${DAYS.map((_,d)=>{const c=cell(e.id,d,'prevSch'),p=c&&P(c.k),oc=S.prevAuto?'':`onclick="edit('${e.id}',${d},'prevSch')"`;return c?`<td class="c" ${oc} style="background:${p?p.c:'#888'};color:${ink(p?p.c:'#888')};height:44px${S.prevAuto?';cursor:default':''}">${c.k}<br>${m2t(c.s)}–${m2t(c.f)}</td>`:`<td class="c rest" style="height:44px${S.prevAuto?';cursor:default':''}" ${oc}>—</td>`}).join('')}</tr>`).join('')}</table></div>
-  ${S.prevAuto?(S.prevFrom?'':`<button class="b g" onclick="wkGo(-1)">Ir a esa semana</button>`):`<button class="b g" onclick="ask('¿Vaciar la semana anterior?',()=>{snap();S.prevSch={};S.prev={};save();render()})">Vaciar semana anterior</button>`}</details>`}
+  ${S.prevAuto?(S.prevFrom?'':`<button class="b g" onclick="wkGo(-1)">Ir a esa semana</button>`):`<button class="b g" onclick="ask('¿Vaciar la semana anterior?',()=>{snap();S.prevSch={};S.prev={};save();render()})">Vaciar semana anterior</button>`}</details>`}`}
 /* ----- Eventos del día (solo informativos: no afectan al generador ni a las revisiones) ----- */
 const evs=d=>(S.ev&&S.ev[d])||[];
 const evT=x=>[x.t,x.h,x.n].filter(Boolean).join(' · ');
@@ -398,7 +399,7 @@ function bkBanner(){if(!(hasSch(S.sch)||Object.keys(S.weeks||{}).length))return 
  const dd=Math.floor((now-last)/864e5);
  return `<div class="note np"><span>💾 ${last?'Hace '+dd+' días que no descargas un respaldo.':'Aún no has descargado un respaldo.'} Hazlo una vez por semana, por si algo falla.</span><span class="ub"><button class="b sm" onclick="bkNow()">Descargar ahora</button><button class="x" title="Recordar mañana" onclick="bkLater()">✕</button></span></div>`}
 /* ----- Historial de rotación: noches y fines de semana de las últimas FAIRN semanas (incluye la actual) ----- */
-function fairCard(){const main=S.emp.filter(e=>e.r!='Auxiliar');if(!main.length)return '';
+function fairCard(){if(isGuest())return '';const main=S.emp.filter(e=>e.r!='Auxiliar');if(!main.length)return '';
  const R=main.map(e=>({e,n:0,w:0,d:0}));let wk=0;
  for(let k=0;k<FAIRN;k++){const sch=k==0?S.sch:((S.weeks||{})[addDays(S.week,-7*k)]||{}).sch;if(!hasSch(sch))continue;wk++;
   R.forEach(r=>(sch[r.e.id]||[]).forEach((c,d)=>{if(!c)return;if(isN(c.k))r.n++;if(d>=5)r.w++;if(c.k=='D')r.d++}))}
@@ -714,6 +715,8 @@ function fbDb(base){const rq=async(p,m,b)=>{const r=await fetch(base+'/'+p+'.jso
   collection:c=>({get:async()=>{const v=(await rq(c,'GET'))||{};const docs=Object.keys(v).map(k=>({id:k,data:()=>v[k]}));return{forEach:f=>docs.forEach(f)}}})}}
 const SYK='oxxo_sync';
 const cfgGet=()=>{try{return JSON.parse(localStorage.getItem(SYK)||'null')}catch(e){return null}};
+/* invitado = acceso limitado: sin generar, copiar semana, compartir, rotación, semana pasada ni configuración */
+function isGuest(){const c=cfgGet();return !!(c&&c.inv)}
 const cfgSet=c=>{try{c?localStorage.setItem(SYK,JSON.stringify(c)):localStorage.removeItem(SYK)}catch(e){}};
 const genKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>(x%36).toString(36)).join('');
 /* enlace de configuración para abrir en otro dispositivo: #sync=... (se guarda y se borra de la barra) */
