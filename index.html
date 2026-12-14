@@ -89,6 +89,13 @@ body.vzo{overflow:hidden}
 #viz table{border-collapse:separate;border-spacing:0;width:auto;background:var(--cd);border-left:1px solid var(--bd);border-top:1px solid var(--bd)}
 #viz th,#viz td{border-width:0 1px 1px 0}
 #viz td.c:hover{outline:none}
+
+/* Chat de cambios (centro, solo texto) */
+#lfeed{position:fixed;left:50%;bottom:14vh;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;max-width:92vw;text-align:center}
+#lfeed .ll{font:600 14px system-ui,sans-serif;color:#9aa2b5;opacity:.7;text-shadow:0 1px 2px #000,0 0 6px #000,0 0 12px #0008;animation:llin .3s ease-out;transition:opacity .6s,transform .6s}
+#lfeed .ll:last-child{color:#fff;opacity:1}
+#lfeed .ll.out{opacity:0!important;transform:translateY(-10px)}
+@keyframes llin{from{opacity:0;transform:translateY(14px)}}
 </style></head><body>
 <header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t1" onclick="tab('h')" title="Horario">📅<span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas">📍<span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración">⚙️<span class="tl"> Configuración</span></button><button id="t4" onclick="tab('a')" title="Accesos y dispositivos">🔐<span class="tl"> Accesos</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
 <main id="m"></main><div id="md"></div>
@@ -795,8 +802,8 @@ function viewA(){const c=cfgGet();
  <div class="card"><h3>📱 Dispositivos con acceso <button class="b g" onclick="accRefresh()" style="float:right">↻ Actualizar</button></h3>
  <small>«En línea» = abierto en los últimos minutos. Los dispositivos con una versión anterior de la página aparecerán cuando la abran de nuevo.</small>
  <div id="acl">${accRows()}</div></div>
- <div class="card"><h3>📝 Historial de cambios <button class="b g" onclick="logRefresh()" style="float:right">↻ Actualizar</button></h3>
- <small>Quién movió qué y en qué semana. Se guardan los últimos cambios de todos los dispositivos (se borran solos a los 90 días).</small>
+ <div class="card"><h3>📝 Historial de cambios <span style="float:right"><button class="b g" onclick="purgeDlg()">🧹 Purgar</button> <button class="b g" onclick="logRefresh()">↻ Actualizar</button></span></h3>
+ <small>Quién movió qué y en qué semana. Se guardan los últimos cambios de todos los dispositivos (se borran solos a los 30 días).</small>
  <div id="alog">${logRows()}</div></div>
  <div class="card"><h3>🛠 Conexión y seguridad</h3>
  <details><summary>Datos de conexión (URL y clave)</summary><div style="margin-top:8px">${connForm(c)}</div></details>
@@ -854,23 +861,38 @@ async function logRefresh(){const c=cfgGet();if(!c||c.inv)return;LOGT=Date.now()
  try{const r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&limitToLast=150');if(!r.ok)throw 0;const v=(await r.json())||{};LOGL=Object.keys(v).sort().reverse().map(k=>v[k])}catch(e){if(!LOGL)LOGL=[]}
  const el=$('#alog');if(el)el.innerHTML=logRows();logTrim()}
 let trimmed=false;
-async function logTrim(){if(trimmed)return;trimmed=true;const c=cfgGet();if(!c||c.inv)return;try{const cut=(Date.now()-90*864e5).toString(36).padStart(9,'0'),r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&endAt='+encodeURIComponent('"'+cut+'"')+'&limitToFirst=200'),v=(await r.json())||{};for(const k of Object.keys(v))await fetch(logBase(c)+'/'+k+'.json',{method:'DELETE'})}catch(e){}}
+async function logTrim(){if(trimmed)return;trimmed=true;await logDel(30)}
+/* borra entradas del historial más viejas que N días (0 = todo) en tandas de una sola petición */
+async function logDel(days){const c=cfgGet();if(!c||c.inv)return false;
+ try{if(!days){const r=await fetch(logBase(c)+'.json',{method:'DELETE'});return r.ok}
+  const cut=(Date.now()-days*864e5).toString(36).padStart(9,'0');
+  for(let n=0;n<40;n++){const r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&endAt='+encodeURIComponent('"'+cut+'"')+'&limitToFirst=300');if(!r.ok)return false;const ks=Object.keys((await r.json())||{});if(!ks.length)break;
+   const w=await fetch(logBase(c)+'.json',{method:'PATCH',body:JSON.stringify(Object.fromEntries(ks.map(k=>[k,null])))});if(!w.ok)return false}
+  return true}catch(e){return false}}
+function purgeDlg(){devBox(`<h3>🧹 Purgar historial</h3><p><small>Borra entradas del historial de cambios de la nube para liberar espacio. No toca tus horarios, empleados ni accesos. Sin esto, el historial ya se limpia solo: borra lo de más de 30 días cada vez que abres Accesos.</small></p>
+ <select id="pg1" style="width:100%"><option value="14">Más de 14 días</option><option value="7">Más de 7 días</option><option value="1">Más de 1 día</option><option value="0">Todo el historial</option></select>
+ <div class="row" style="margin-top:8px"><button class="b r" onclick="logPurge(+$('#pg1').value)">Purgar</button><button class="b g" onclick="cl()">Cancelar</button></div>`)}
+async function logPurge(days){const ok=await logDel(days);if(!ok){alert('No se pudo purgar. Revisa tu conexión e intenta de nuevo.');return}LASTLOG=null;LOGL=null;cl();logRefresh();alert(days?'Listo: se borró el historial de más de '+days+(days==1?' día.':' días.'):'Listo: se borró todo el historial.')}
 function logRows(){const a=LOGL;if(!a)return '<p><small>Cargando…</small></p>';
  const nm=id=>{const f=(ACC.list||[]).find(x=>x[0]==id);return f?f[1].n:null};
  const devs=[...new Map(a.map(e=>[e.d,nm(e.d)||e.n||'Dispositivo'])).entries()],wks=[...new Set(a.map(e=>e.w).filter(Boolean))].sort().reverse();
  const f=a.filter(e=>(!LOGF.d||e.d==LOGF.d)&&(!LOGF.w||e.w==LOGF.w));
  const sel=`<div class="row"><select onchange="LOGF.d=this.value;$('#alog').innerHTML=logRows()"><option value="">Todos los dispositivos</option>${devs.map(([id,n])=>`<option value="${esc(id)}"${LOGF.d==id?' selected':''}>${esc(n)}</option>`).join('')}</select><select onchange="LOGF.w=this.value;$('#alog').innerHTML=logRows()"><option value="">Todas las semanas</option>${wks.map(w=>`<option value="${esc(w)}"${LOGF.w==w?' selected':''}>${esc(WKL(w))}</option>`).join('')}</select></div>`;
  return sel+(f.map(e=>`<div style="border-left:3px solid #e30613;padding:2px 8px;margin:8px 0"><b>${esc(nm(e.d)||e.n||'Dispositivo')}</b> <small>· ${esc(fmtT(e.t))} · ${esc(WKL(e.w))}${e.m=='43'?' · 4x3':''}</small><br><small>${(e.x||[]).map(esc).join('<br>')}${(e.c||0)>(e.x||[]).length?'<br>… y '+(e.c-(e.x||[]).length)+' cambios más':''}</small></div>`).join('')||'<p><small>Aún no hay cambios registrados (solo se anotan los que se hagan desde ahora).</small></p>')}
-function toast(t){let b=document.getElementById('tst');if(!b){b=document.createElement('div');b.id='tst';b.style.cssText='position:fixed;left:10px;bottom:46px;max-width:min(92vw,420px);z-index:50;font:12px system-ui,sans-serif;padding:8px 12px;border-radius:10px;background:#1d2029;color:#fff;box-shadow:0 2px 8px #0005;cursor:pointer';b.onclick=()=>{b.style.display='none';tab('a')};document.body.appendChild(b)}b.textContent=t;b.style.display='block';clearTimeout(b._t);b._t=setTimeout(()=>{b.style.display='none'},9000)}
+/* Aviso de cambios ajenos: texto al centro, estilo chat de videojuego (el más nuevo abajo y más claro; los anteriores suben y se apagan) */
+function logToast(t){let f=document.getElementById('lfeed');if(!f){f=document.createElement('div');f.id='lfeed';document.body.appendChild(f)}
+ const l=document.createElement('div');l.className='ll';l.textContent=t;f.appendChild(l);
+ while(f.children.length>4)f.firstChild.remove();
+ setTimeout(()=>{l.classList.add('out');setTimeout(()=>l.remove(),600)},7000)}
 /* ===== En vivo: Firebase avisa por una conexión abierta (SSE) en cuanto algo cambia; el sondeo cada 10 s queda de respaldo ===== */
-let ES=null,ES2=null,ES3=null,liveT=null,LIVE0=Date.now();
+let LSEEN={},ES=null,ES2=null,ES3=null,liveT=null,LIVE0=Date.now();
 function liveKick(){clearTimeout(liveT);liveT=setTimeout(()=>{if(cBusy||cSaveT){liveKick();return}cloudPoll()},400)}
 function liveStart(base,cfg){if(typeof EventSource=='undefined')return;
  try{if(ES)ES.close();if(ES2)ES2.close();
   ES=new EventSource(base+'.json');['put','patch'].forEach(t=>ES.addEventListener(t,liveKick));
   ES2=new EventSource(devBase(cfg)+'.json');['put','patch'].forEach(t=>ES2.addEventListener(t,()=>{devPing();if(S.tab=='a'&&!document.hidden)accRefresh()}));
   if(ES3){ES3.close();ES3=null}
-  if(!cfg.inv){ES3=new EventSource(logBase(cfg)+'.json');ES3.addEventListener('put',ev=>{try{const m=JSON.parse(ev.data);if(!m||!m.data||String(m.path).split('/').length!=2)return;const e=m.data;if(e.d==cfg.id||e.t<LIVE0)return;const f=(ACC.list||[]).find(x=>x[0]==e.d);toast('📝 '+(f?f[1].n:e.n)+' · '+WKL(e.w)+': '+((e.x||[])[0]||'cambios'));if(S.tab=='a')logRefresh()}catch(_){}})}
+  if(!cfg.inv){ES3=new EventSource(logBase(cfg)+'.json');ES3.addEventListener('put',ev=>{try{const m=JSON.parse(ev.data);if(!m||!m.data||String(m.path).split('/').length!=2)return;const e=m.data,key=String(m.path).slice(1);if(!e||typeof e!='object'||!e.d||e.d==cfg.id||e.t<LIVE0)return;const f=(ACC.list||[]).find(x=>x[0]==e.d),xs=e.x||[],seen=LSEEN[key]||0;LSEEN[key]=xs.length;xs.slice(seen,seen+4).forEach(l=>logToast((f?f[1].n:e.n||'Dispositivo')+' · '+WKL(e.w)+': '+l));if(S.tab=='a')logRefresh()}catch(_){}})}
  }catch(e){}}
 /* Descargas: en la página publicada se usa la capacidad «downloads»; fuera de ella, la descarga normal. */
 async function saveFile(name,data,type){try{if(typeof claude!=='undefined'){const d=await claude.use('downloads');if(d){await d.save({filename:name,data});return}}}catch(e){if(e&&e.code=='declined')return}
