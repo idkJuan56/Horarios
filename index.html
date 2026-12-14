@@ -821,7 +821,7 @@ async function devTimeSet(id){const d=DEVL[id];if(!d)return;const du=DURS[+$('#t
  try{await DDB.doc(id+'/dur').set(du);if(!d.p)await DDB.doc(id+'/x').set(du?now+du:0)}catch(e){alert('No se pudo guardar. Intenta de nuevo.');return}cl();accRefresh()}
 function devDel(id){const d=DEVL[id]||{};ask('¿Quitar «'+(d.n||'este dispositivo')+'»?\n\n'+(d.inv?'Se desconectará y se borrarán los horarios guardados en ese dispositivo en cuanto se conecte (normalmente en segundos).':'Se desconectará de la sincronización en cuanto se conecte (normalmente en segundos).')+'\n\nSi necesitas cortar el acceso por completo, usa «Cambiar clave».',()=>DDB.doc(id).delete().then(accRefresh,()=>alert('No se pudo quitar. Intenta de nuevo.')),'Sí, quitar',true)}
 function rotAsk(){ask('Se crea una clave nueva y se copian tus horarios. TODOS los demás dispositivos (invitados y administradores) se desconectan, y en los invitados se borran los horarios. Este dispositivo se queda conectado.\n\nPara volver a dar acceso tendrás que invitar de nuevo (o copiar el enlace de administrador). ¿Continuar?',rotateKey,'Sí, cambiar clave',true)}
-async function rotateKey(){const cfg=cfgGet();if(!cfg||cfg.inv)return;const nk=genKey(),b=k=>cfg.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(k),sf=['','_43','_dev','_log'];
+async function rotateKey(){const cfg=cfgGet();if(!cfg||cfg.inv)return;const nk=genKey(),b=k=>cfg.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(k),sf=['','_43','_dev','_log','_logcut'];
  try{for(const x of sf){const r=await fetch(b(cfg.key)+x+'.json');if(!r.ok)throw 0;const v=await r.json();if(v!=null){const w=await fetch(b(nk)+x+'.json',{method:'PUT',body:JSON.stringify(v)});if(!w.ok)throw 0}}
   const dv=(await (await fetch(b(nk)+'_dev.json')).json())||{};
   for(const id of Object.keys(dv))if(id!==cfg.id)await fetch(b(nk)+'_dev/'+id+'.json',{method:'DELETE'});
@@ -852,22 +852,31 @@ function logMain(prev,cur){try{if(!prev)return;const o=JSON.parse(prev),n=JSON.p
  const co=o.cfg||{},cn=n.cfg||{};Object.keys(cn).forEach(k=>{if(JSON.stringify(co[k])!=JSON.stringify(cn[k]))L.push('Configuración · '+k+(typeof cn[k]!='object'?': '+co[k]+' → '+cn[k]:' modificada'))});
  if(JSON.stringify(o.vis)!=JSON.stringify(n.vis)||JSON.stringify(o.visCat)!=JSON.stringify(n.visCat))L.push('Visitas y entregas editadas');
  if(L.length)LOGQ.push({w:'',x:L})}catch(e){}}
-async function logSend(){if(!LOGQ.length)return;const q=LOGQ.splice(0),c=cfgGet();if(!c)return;const id=c.inv||c.id||'?';
+const logCutUrl=c=>c.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(c.key)+'_logcut.json';
+const NC={cache:'no-store'};
+/* marca de purga: hora hasta la cual el historial se considera borrado. Aunque un dispositivo con datos viejos reescriba entradas antiguas, nunca se muestran ni se vuelven a guardar */
+async function logCut(c){try{const r=await fetch(logCutUrl(c)+'?t='+Date.now(),NC);if(!r.ok)return 0;const v=await r.json();return +v||0}catch(e){return 0}}
+async function logSend(){if(!LOGQ.length)return;const q=LOGQ.splice(0),c=cfgGet();if(!c)return;const id=c.inv||c.id||'?',cut=await logCut(c);
  for(const e of q){const now=Date.now();let k,rec;
+  if(LASTLOG&&LASTLOG.rec.t<=cut)LASTLOG=null;/* ese registro ya fue purgado: no se reescribe */
   if(LASTLOG&&LASTLOG.w===e.w&&now-LASTLOG.at<120000){LASTLOG.rec.x=LASTLOG.rec.x.concat(e.x).slice(0,30);LASTLOG.rec.c+=e.x.length;LASTLOG.rec.t=now;LASTLOG.at=now;k=LASTLOG.k;rec=LASTLOG.rec}
   else{k=now.toString(36).padStart(9,'0')+rid().slice(0,3);rec={t:now,d:id,n:MYN||myUA(),w:e.w,m:MODE,x:e.x.slice(0,15),c:e.x.length};LASTLOG={k,rec,w:e.w,at:now}}
   try{await fetch(logBase(c)+'/'+k+'.json',{method:'PUT',body:JSON.stringify(rec)})}catch(_){}}}
 async function logRefresh(){const c=cfgGet();if(!c||c.inv)return;LOGT=Date.now();
- try{const r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&limitToLast=150');if(!r.ok)throw 0;const v=(await r.json())||{};LOGL=Object.keys(v).sort().reverse().map(k=>v[k])}catch(e){if(!LOGL)LOGL=[]}
+ try{const cut=await logCut(c);let r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&limitToLast=150&t='+Date.now(),NC);if(!r.ok)r=await fetch(logBase(c)+'.json?t='+Date.now(),NC);if(!r.ok)throw 0;const v=(await r.json())||{};
+  LOGL=Object.keys(v).sort().reverse().map(k=>v[k]).filter(e=>e&&typeof e=='object'&&(e.t||0)>cut)}catch(e){if(!LOGL)LOGL=[]}
  const el=$('#alog');if(el)el.innerHTML=logRows();logTrim()}
 let trimmed=false;
-async function logTrim(){if(trimmed)return;trimmed=true;await logDel(30)}
-/* borra entradas del historial más viejas que N días (0 = todo) en tandas de una sola petición */
-async function logDel(days){const c=cfgGet();if(!c||c.inv)return false;
- try{if(!days){const r=await fetch(logBase(c)+'.json',{method:'DELETE'});return r.ok}
-  const cut=(Date.now()-days*864e5).toString(36).padStart(9,'0');
-  for(let n=0;n<40;n++){const r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&endAt='+encodeURIComponent('"'+cut+'"')+'&limitToFirst=300');if(!r.ok)return false;const ks=Object.keys((await r.json())||{});if(!ks.length)break;
-   const w=await fetch(logBase(c)+'.json',{method:'PATCH',body:JSON.stringify(Object.fromEntries(ks.map(k=>[k,null])))});if(!w.ok)return false}
+async function logTrim(){if(trimmed)return;trimmed=true;await logDel(30,false)}
+/* borra entradas del historial más viejas que N días (0 = todo). mark=true deja la marca de purga para que nada viejo reaparezca */
+async function logDel(days,mark=true){const c=cfgGet();if(!c||c.inv)return false;
+ try{const cutMs=days?Date.now()-days*864e5:Date.now();
+  if(mark){const old=await logCut(c);const w=await fetch(logCutUrl(c),{method:'PUT',body:JSON.stringify(Math.max(old,cutMs))});if(!w.ok)return false}
+  if(!days){const r=await fetch(logBase(c)+'.json',{method:'DELETE'});if(!r.ok)return false;return true}
+  const cut=cutMs.toString(36).padStart(9,'0');
+  const r=await fetch(logBase(c)+'.json?shallow=true&t='+Date.now(),NC);if(!r.ok)return false;
+  const ks=Object.keys((await r.json())||{}).filter(k=>k.slice(0,9)<=cut);
+  for(let i=0;i<ks.length;i+=300){const w=await fetch(logBase(c)+'.json',{method:'PATCH',body:JSON.stringify(Object.fromEntries(ks.slice(i,i+300).map(k=>[k,null])))});if(!w.ok)return false}
   return true}catch(e){return false}}
 function purgeDlg(){devBox(`<h3>🧹 Purgar historial</h3><p><small>Borra entradas del historial de cambios de la nube para liberar espacio. No toca tus horarios, empleados ni accesos. Sin esto, el historial ya se limpia solo: borra lo de más de 30 días cada vez que abres Accesos.</small></p>
  <select id="pg1" style="width:100%"><option value="14">Más de 14 días</option><option value="7">Más de 7 días</option><option value="1">Más de 1 día</option><option value="0">Todo el historial</option></select>
