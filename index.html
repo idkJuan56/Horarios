@@ -98,6 +98,8 @@ body.vzo{overflow:hidden}
 @keyframes llin{from{opacity:0;transform:translateY(14px)}}
 body.ro td.c,body.ro .c{cursor:default!important}
 td.c.chg{outline:3px solid #2563eb;outline-offset:-3px}
+#hw.fs .fsb .hint{display:none}.fsw{display:flex;align-items:center;gap:8px}.fsw .b{margin:0;min-width:44px;min-height:40px}
+#hw.fs table{width:100%;height:100%}#hw.fs td.c{height:52px}#hw.fs .ub{flex-wrap:wrap;justify-content:flex-end}
 </style></head><body>
 <header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t1" onclick="tab('h')" title="Horario">📅<span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas">📍<span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración">⚙️<span class="tl"> Configuración</span></button><button id="t4" onclick="tab('a')" title="Accesos y dispositivos">🔐<span class="tl"> Accesos</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
 <main id="m"></main><div id="md"></div>
@@ -123,9 +125,9 @@ let S;try{S=Object.assign(DEF(),JSON.parse(localStorage.getItem(K)));S.cfg=Objec
 /* ===== Sincronización en la nube (base de datos de la página publicada). Lo local (semana abierta, pestaña, modo oscuro) NO se sincroniza. ===== */
 const LOCAL=['week','auto','tab','dk'];
 let CLOUD=null,cSaveT=null,cBusy=false,cAgain=false,lastMain='',lastWk={},lastWrite=0,rMS=null,rQS=null,rT=null;
-let lsT=null,LV=0,PT=0;/* LV = hora del último cambio local; PT = hora en que se pidió la copia de la nube */
+let lsT=null,LV=0,PT=0,SEENOK=false;/* LV = hora del último cambio local; PT = hora en que se pidió la copia de la nube */
 const lsNow=()=>{clearTimeout(lsT);lsT=null;try{localStorage.setItem(K,ser())}catch(e){}};
-const save=()=>{LV=Date.now();clearTimeout(lsT);lsT=setTimeout(lsNow,250);cloudQueue()};
+const save=()=>{if(SEENOK)seenOwn();LV=Date.now();clearTimeout(lsT);lsT=setTimeout(lsNow,250);cloudQueue()};
 addEventListener('pagehide',()=>{if(lsT)lsNow()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&lsT)lsNow()});
 /* migración: aplica turnos 7-15, 15-22, 22-7 una sola vez a datos ya guardados */
 if(!S.v4){const f={M:[420,900],T:[900,1320],N:[1320,1860]};S.pre.forEach(p=>{if(f[p.k]){p.s=f[p.k][0];p.f=f[p.k][1]}});S.sch={};S.msg='';S.v4=1;save()}
@@ -272,32 +274,55 @@ const statP=e=>{const a=S.prevSch[e.id]||[];return{d:a.filter(Boolean).length,h:
 const cmpCols=e=>{if(!hasPrevH())return'';const p=statP(e).h,n=stat(e).h,df=n-p,big=Math.abs(df)>=4;
  return `<td title="Semana anterior: ${p.toFixed(1)} h · ${statP(e).d} días">${p.toFixed(1)}</td><td class="${big?'wn':'rest'}" title="Esta semana menos la anterior">${df>0?'+':''}${df.toFixed(1)}</td>`};
 const stat=e=>{const a=S.sch[e.id]||[];return{d:a.filter(Boolean).length,h:a.reduce((t,c)=>t+hrs(c),0)}};
-let FS=false;function fsTog(){FS=!FS;render()}
+let FS=false;function hwFsTog(){FS=!FS;render()}
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&FS&&!$('#md').innerHTML.trim()&&!document.getElementById('viz'))hwFsTog()});
 async function modeSet(m){if(m==MODE)return;if(lsT)lsNow();clearTimeout(cSaveT);cSaveT=null;
  if(CLOUD){try{await cloudFlush();while(cBusy)await new Promise(r=>setTimeout(r,80))}catch(e){}}
  try{localStorage.setItem(MK,m)}catch(e){}location.reload()}
 function tab(t){if((t=='c'&&!can('cf'))||(t=='v'&&!can('vs')))t='h';S.tab=t;save();render()}
 /* ----- Vistas ----- */
 function render(){if((S.tab=='c'&&!can('cf'))||(S.tab=='v'&&!can('vs')))S.tab='h';document.body.classList.toggle('ro',isGuest()&&!canCell());const t2=$('#t2'),t3=$('#t3');if(t2)t2.style.display=can('cf')?'':'none';if(t3)t3.style.display=can('vs')?'':'none';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';
- $('#m').innerHTML=S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(isGuest()&&S.tab=='h')chgMark()}
+ const sc=$('#hw .hs'),pos=sc&&[sc.scrollLeft,sc.scrollTop];document.body.style.overflow=FS&&S.tab=='h'?'hidden':'';
+ $('#m').innerHTML=S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack()}
 
-/* ----- Aviso de cambios para invitados: se compara el horario de la semana con lo que el invitado vio la última vez (guardado solo en este dispositivo) ----- */
+/* ----- Aviso de cambios para invitados: se compara cada semana (la actual y las próximas) con lo que el invitado vio la última vez (guardado solo en este dispositivo) ----- */
 let CHG=[];
-const SEENK='oxxo_seen_v1',seenAll=()=>{try{return JSON.parse(localStorage.getItem(SEENK)||'{}')}catch(e){return{}}};
-const seenKey=()=>MODE+'|'+S.week;
-function seenSnap(){const c={};S.emp.filter(e=>!gEmp()||e.id===gEmp()).forEach(e=>{for(let d=0;d<7;d++){const x=cell(e.id,d),a=ausOf(e.id,d);c[e.id+'|'+d]=x?x.k+' '+m2t(x.s)+'-'+m2t(x.f):a?'aus:'+a:''}});return{c,ev:JSON.stringify(S.ev||[])}}
-function seenSave(sn){try{const a=seenAll();a[seenKey()]=sn;const ks=Object.keys(a);if(ks.length>40)ks.slice(0,ks.length-40).forEach(k=>delete a[k]);localStorage.setItem(SEENK,JSON.stringify(a))}catch(e){}}
-function guestNotice(){CHG=[];if(!isGuest()||isEditor()||!S.week)return '';const cur=seenSnap(),old=seenAll()[seenKey()],has=Object.values(cur.c).some(Boolean);
- if(!old){if(has)seenSave(cur);return ''}
- const by={};let evc=old.ev!==cur.ev;
- Object.keys(cur.c).forEach(k=>{if(cur.c[k]!==old.c[k]){const[e,d]=k.split('|');CHG.push([e,+d]);(by[e]=by[e]||[]).push(DAYS[+d])}});
- if(!CHG.length&&!evc)return '';
- const ids=Object.keys(by),det=ids.slice(0,4).map(e=>(gEmp()?'':'<b>'+esc(empName(e))+'</b>: ')+by[e].join(', ')).concat(ids.length>4?['y '+(ids.length-4)+' empleado(s) más']:[]).concat(evc?['📌 eventos del día']:[]);
- return `<div class="card np" style="border-left:5px solid #2563eb"><b>🔔 El horario cambió desde la última vez que lo viste</b><br><small>${det.join(' · ')}</small>${CHG.length?'<br><small>Los turnos que cambiaron están marcados con un borde azul.</small>':''}<div class="row" style="margin-top:6px"><button class="b" onclick="seenOk()">Entendido</button></div></div>`}
-function seenOk(){seenSave(seenSnap());CHG=[];render()}
+const SEENK='oxxo_seen_v2',seenAll=()=>{try{return JSON.parse(localStorage.getItem(SEENK)||'{}')}catch(e){return{}}};
+const EMPTYEV=JSON.stringify(Array.from({length:7},()=>[]));
+function seenSnap(wk){const cur=wk==S.week,W=S.weeks[wk]||{},sch=cur?S.sch:(W.sch||{}),aus=cur?(S.aus||{}):(W.aus||{}),ev=cur?S.ev:W.ev,c={};
+ S.emp.filter(e=>!gEmp()||e.id===gEmp()).forEach(e=>{for(let d=0;d<7;d++){const x=(sch[e.id]||[])[d],a=(aus[e.id]||[])[d]||'';c[e.id+'|'+d]=x?x.k+' '+m2t(x.s)+'-'+m2t(x.f):a?'aus:'+a:''}});
+ return{c,ev:JSON.stringify(Array.from({length:7},(_,i)=>(ev&&ev[i])||[]))}}
+const snHas=sn=>Object.values(sn.c).some(Boolean)||sn.ev!==EMPTYEV;
+function seenPut(o){try{const a=seenAll();Object.assign(a,o);const ks=Object.keys(a).filter(k=>!/\|init$/.test(k));if(ks.length>60)ks.sort().slice(0,ks.length-60).forEach(k=>delete a[k]);localStorage.setItem(SEENK,JSON.stringify(a))}catch(e){}}
+const seenWeeks=()=>{const t0=monday(iso(new Date()));return[...new Set([...Object.keys(S.weeks||{}),S.week])].filter(w=>w&&w>=t0).sort()};
+function guestNotice(){CHG=[];if(!isGuest()||!S.week)return '';
+ const all=seenAll(),ik=MODE+'|init',wks=seenWeeks(),sn={};wks.forEach(w=>sn[w]=seenSnap(w));
+ if(!all[ik]){if(wks.some(w=>snHas(sn[w]))){const o={};wks.forEach(w=>o[MODE+'|'+w]=sn[w]);o[ik]=1;seenPut(o)}return ''}
+ const items=[];
+ wks.forEach(w=>{const cur=sn[w],old=all[MODE+'|'+w];
+  if(!old){if(snHas(cur))items.push({w,nw:1});return}
+  const by={},evc=old.ev!==cur.ev;
+  Object.keys(cur.c).forEach(k=>{if(cur.c[k]!==old.c[k]){const[e,d]=k.split('|');if(w==S.week)CHG.push([e,+d]);(by[e]=by[e]||[]).push(DAYS[+d])}});
+  if(Object.keys(by).length||evc)items.push({w,by,evc})});
+ if(!items.length)return '';
+ const line=it=>{const ids=Object.keys(it.by||{}),det=it.nw?'se publicó el horario':ids.slice(0,3).map(e=>(gEmp()?'':'<b>'+esc(empName(e))+'</b>: ')+it.by[e].join(', ')).concat(ids.length>3?['y '+(ids.length-3)+' empleado(s) más']:[]).concat(it.evc?['📌 eventos']:[]).join(' · ');
+  return `<div style="margin-top:4px">📅 <b>${esc(rangeLabel(it.w))}</b>${it.w==S.week?' <small>(la que estás viendo)</small>':''}: <small>${det}</small>${it.w!=S.week?` <button class="b g" onclick="wkSet('${it.w}')">Ver</button>`:''}</div>`};
+ return `<div class="card np" style="border-left:5px solid #2563eb"><b>🔔 El horario cambió desde la última vez que lo viste</b>${items.slice(0,4).map(line).join('')}${items.length>4?'<div><small>y '+(items.length-4)+' semana(s) más</small></div>':''}${CHG.length?'<small>Los turnos que cambiaron están marcados con un borde azul.</small>':''}<div class="row" style="margin-top:6px"><button class="b" onclick="seenOk()">Entendido</button></div></div>`}
+let LASTR={};
+function seenTrack(){LASTR={};if(isEditor()&&S.week)seenWeeks().forEach(w=>LASTR[MODE+'|'+w]=seenSnap(w))}
+function seenOwn(){if(!isEditor()||!S.week)return;const all=seenAll(),o={};if(!all[MODE+'|init'])return;
+ seenWeeks().forEach(w=>{const key=MODE+'|'+w,was=LASTR[key],now=seenSnap(w),base=all[key];if(!was)return;
+  const diff=Object.keys(now.c).filter(k=>now.c[k]!==was.c[k]),evd=now.ev!==was.ev;if(!diff.length&&!evd)return;
+  const n=base||{c:{...was.c},ev:was.ev};diff.forEach(k=>n.c[k]=now.c[k]);if(evd)n.ev=now.ev;o[key]=n});
+ seenPut(o);seenTrack()}
+function seenOk(){const o={};seenWeeks().forEach(w=>o[MODE+'|'+w]=seenSnap(w));o[MODE+'|init']=1;seenPut(o);CHG=[];render()}
 function chgMark(){CHG.forEach(([e,d])=>{const td=document.querySelector('#hw td.c[data-e="'+e+'"][data-d="'+d+'"]');if(td)td.classList.add('chg')})}
+/* pantalla de «Realizando cambios…» cuando el administrador modifica el horario con la página del invitado abierta */
+function updOverlay(){let o=$('#updov');if(!o){o=document.createElement('div');o.id='updov';o.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(15,17,23,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:600 18px system-ui,sans-serif;gap:14px;text-align:center;padding:20px';document.body.appendChild(o)}
+ o.innerHTML='<div class="spin"></div><div>🔄 Realizando cambios en el horario…</div><div style="font-weight:400;font-size:14px;opacity:.85">Un momento, se está actualizando</div>';
+ clearTimeout(window._uo);window._uo=setTimeout(()=>{o.innerHTML='<div style="font-size:42px">✅</div><div>Horario actualizado</div>';window._uo=setTimeout(()=>{const x=$('#updov');if(x)x.remove()},1100)},1700)}
 function viewH(){
- return `<div class="card np">${isGuest()&&!(can('gn')||can('vc')||can('ed')||can('mv')||can('sh'))?'':`<div class="tb">
+ return `${isGuest()?guestNotice():''}<div class="card np">${isGuest()&&!(can('gn')||can('vc')||can('ed')||can('mv')||can('sh'))?'':`<div class="tb">
   ${can('gn')||can('vc')?`<div class="grp"><small>Generar</small><div class="btns">${can('gn')?`<button class="b pri" onclick="genAsk()" title="Reparte turnos respetando lo que tengas fijado 📌">✨ Generar horario</button><button class="b out" onclick="genGo()" title="Prueba otra distribución">🔄 Otra propuesta</button>`:''}${can('vc')?`<button class="b out r" onclick="vaciar()">🗑 Vaciar</button>`:''}</div></div>`:''}
   ${can('ed')||can('mv')?`<div class="grp"><small>Semana</small><div class="btns">${can('ed')?`<button class="b out" onclick="wkGo(1)" title="Guarda esta semana y abre la siguiente; esta pasa a ser la semana anterior">➡️ Siguiente semana</button>`:''}${can('mv')?`<button class="b out" onclick="mvOpen()" title="Pasar todo este horario a otra semana sin editarlo celda por celda">📤 Mover / copiar</button>`:''}</div></div>`:''}
   ${can('sh')||!isGuest()?`<div class="grp"><small>Compartir y guardar</small><div class="btns">${can('sh')?`<button class="b out" onclick="capHorario()">📷 Capturar</button><button class="b out" onclick="bkNow()">💾 Respaldo</button>`:''}${isGuest()?'':`<label class="b out">📥 Importar<input type="file" hidden accept=".json" onchange="impAsk(this)"></label><button class="b out" onclick="syncDlg()">☁ Sincronizar</button>`}</div></div>`:''}
@@ -305,10 +330,10 @@ function viewH(){
   ${isGuest()?'':bkBanner()}
   ${weekBar()}
   ${!can('ed')?'':`<details class="help"><summary><small>ℹ️ Cómo fijar turnos y descansos</small></summary><p><small>📌 Para fijar un turno: clic en la celda y marca «Turno fijo». Para fijar un descanso: clic en la celda y «Descanso fijo». Al generar, lo fijado no cambia y el resto se acomoda alrededor.</small></p><p><small>🏖️ Ausencias: clic en la celda y elige Vacaciones, Incapacidad, Permiso o Falta (puedes marcar varios días seguidos). El generador no asigna turnos en esos días.</small></p><p><small>📋 Copiar: haz doble clic (o doble toque) en un turno o ausencia; queda marcado con borde azul. Arrástralo a otra celda para copiarlo ahí; puedes soltarlo en varias. Esc o ✕ para dejar de copiar.</small></p></details>`}</div>
- ${isGuest()&&!isEditor()?guestNotice():summary()}
+ ${isGuest()&&!isEditor()?'':summary()}
  ${fairCard()}
  <div class="prt">${esc(S.store)} · ${weekLabel()}</div>
- <div id="hw" class="${FS?'fs':''}"><div class="fsb np"><small class="hint"><span class="mo">↔ Desliza: los nombres quedan fijos · </span>${CP?'📋 Copiado: arrastra la celda marcada a otra celda <button class="x" onclick="CP=null;render()" title="Dejar de copiar (Esc)">✕</button>':(isGuest()&&!can('ed'))?(gEmp()?'👁 Solo lectura · tu horario':'👁 Solo lectura'):'Doble clic en un turno para copiarlo y arrastrarlo a otra celda'}</small><span class="ub">${!can('ed')?'':`<button class="b out" onclick="undo()" ${UNDO.length?'':'disabled'} title="Deshacer (Ctrl+Z)">↩ Deshacer</button><button class="b out" onclick="redo()" ${REDO.length?'':'disabled'} title="Rehacer" aria-label="Rehacer">↪</button>`}<button class="b out" onclick="vizOpen()" title="Ver el horario como una captura, a pantalla completa">👁 Visualizar</button><button class="b out" onclick="fsTog()">${FS?'✕ Salir':'⛶ Pantalla completa'}</button></span></div>
+ <div id="hw" class="${FS?'fs':''}"><div class="fsb np">${FS?`<span class="fsw"><button class="b g" onclick="wkGo(-1)" title="Semana anterior">◀</button><b>${esc(rangeLabel(S.week))}</b><button class="b g" onclick="wkGo(1)" title="Semana siguiente">▶</button></span>`:''}<small class="hint"><span class="mo">↔ Desliza: los nombres quedan fijos · </span>${CP?'📋 Copiado: arrastra la celda marcada a otra celda <button class="x" onclick="CP=null;render()" title="Dejar de copiar (Esc)">✕</button>':(isGuest()&&!can('ed'))?(gEmp()?'👁 Solo lectura · tu horario':'👁 Solo lectura'):'Doble clic en un turno para copiarlo y arrastrarlo a otra celda'}</small><span class="ub">${!can('ed')?'':`<button class="b out" onclick="undo()" ${UNDO.length?'':'disabled'} title="Deshacer (Ctrl+Z)">↩ Deshacer</button><button class="b out" onclick="redo()" ${REDO.length?'':'disabled'} title="Rehacer" aria-label="Rehacer">↪</button>`}<button class="b out" onclick="vizOpen()" title="Ver el horario como una captura, a pantalla completa">👁 Visualizar</button><button class="b ${FS?'pri':'out'}" onclick="hwFsTog()">${FS?'✕ Salir':'⛶ Solo horario'}</button></span></div>
  <div class="card ov hs"><table><tr><th>Empleado</th>${DAYS.map((d,i)=>`<th>${d}<br><small>${dateStr(i)}</small>${visDay(i).map(v=>` <span title="${esc(visT(v,i))}" style="font-size:11px;opacity:.85;cursor:help">${esc(v.e)}</span>`).join('')}</th>`).join('')}<th>Días</th><th>Horas</th>${hasPrevH()?'<th title="Horas trabajadas la semana anterior">Sem. ant.</th><th title="Esta semana menos la anterior">Dif.</th>':''}</tr>
  ${(S.vis||[]).some(v=>v.d&&v.d.some(Boolean))?`<tr class="vrow"><td class="nm"><small>📍 Visitas</small> ${!can('vs')?'':`<button class="x np" onclick="tab('v')" title="Editar visitas y entregas">✏️</button>`}</td>${DAYS.map((_,d)=>`<td style="vertical-align:top;padding:3px">${visDay(d).map(v=>`<span class="vchip" title="${esc(visT(v,d))}" style="background:${v.c}22;border:1px solid ${v.c}">${esc(v.e)} ${esc(v.n)}${v.t?`<small> ${esc(v.t)}</small>`:''}${v.w=='noche'?' 🌙':''}</span>`).join('')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>`:''}
  <tr><td class="nm"><small>📌 Eventos</small></td>${DAYS.map((_,d)=>`<td ${!can('ev')?'':`onclick="evEdit(${d})"`} style="${!can('ev')?'':'cursor:pointer;'}font-size:12px;vertical-align:top">${evs(d).length?evs(d).map(x=>`<div class="evb">${esc(evT(x))}</div>`).join(''):(!can('ev')?'':'<span class="rest np">＋</span>')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>
@@ -754,7 +779,7 @@ function reconcile(){if(!CLOUD)return;if(LV>PT){rMS=rQS=null;return}if(!rMS&&!rQ
  if(_ms&&_ms.exists&&_ms.data().json!==lastMain){const j=_ms.data().json,keep={};LOCAL.forEach(k=>keep[k]=S[k]);commit();const wk=S.weeks;
   S=Object.assign(DEF(),JSON.parse(j),keep);S.cfg=Object.assign(DEF().cfg,S.cfg);S.prev={};S.prevSch={};S.weeks=wk;lastMain=j;ch=true}
  if(_qs)_qs.forEach(d=>{const j=d.data().json;if(lastWk[d.id]!==j){S.weeks[d.id]=JSON.parse(j);lastWk[d.id]=j;ch=true}});
- if(ch){const w=S.week;S.week='';loadWeek(w);render()}}
+ if(ch){const w=S.week;S.week='';loadWeek(w);render();if(isGuest())updOverlay()}}
 /* ===== Firebase Realtime Database por REST (sirve en GitHub Pages: sin servidor propio ni librerías) ===== */
 function fbDb(base){const rq=async(p,m,b)=>{const r=await fetch(base+'/'+p+'.json',{method:m,body:b==null?undefined:JSON.stringify(b)});if(!r.ok)throw new Error(r.status);return m=='GET'?r.json():null};
  return{doc:p=>({get:async()=>{const v=await rq(p,'GET');return{exists:v!=null,data:()=>v}},set:d=>rq(p,'PUT',d),delete:()=>rq(p,'DELETE')}),
@@ -1092,7 +1117,21 @@ function csv(){const r=[['Empleado','Puesto',...DAYS,'Días','Horas']];S.emp.for
 function imp(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(DEF(),JSON.parse(r.result));S.cfg=Object.assign(DEF().cfg,S.cfg);S.prev=S.prev||{};S.prevSch=S.prevSch||{};S.weeks=S.weeks||{};init();save();render()}catch(e){alert('Archivo inválido')}};r.readAsText(f)}
 document.addEventListener('keydown',ev=>{if(ev.key=='Escape'&&CP&&!$('#md').innerHTML.trim()){CP=null;render();return}
  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()=='z'&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')&&!$('#md').innerHTML.trim()){ev.preventDefault();ev.shiftKey?redo():undo()}});
-render();cloudInit();
+/* ----- Pantalla de bienvenida: solo en dispositivos conectados a la nube; se quita cuando terminan de cargar los horarios ----- */
+function splash(){if(!cfgGet())return null;
+ const css=document.createElement('style');css.textContent=`#splash{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#e30613;color:#fff;font-family:system-ui,sans-serif;transition:opacity .4s}
+ #splash.out{opacity:0;pointer-events:none}#splash .ic{font-size:64px;line-height:1}#splash h2{margin:0;font-size:32px}#splash .st{font-size:17px;font-weight:600;opacity:.9}
+ #splash .br{width:min(260px,70vw);height:8px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden;margin-top:14px}
+ #splash .br i{display:block;height:100%;width:40%;border-radius:99px;background:#ffc20e;animation:spbar 1.1s ease-in-out infinite}#splash.ok .br i{width:100%;animation:none}
+ #splash .tx{font-size:15px;min-height:20px}@keyframes spbar{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+ @media (prefers-reduced-motion:reduce){#splash .br i{animation:none;width:100%;opacity:.6}}`;document.head.appendChild(css);
+ const h=new Date().getHours(),o=document.createElement('div');o.id='splash';o.setAttribute('role','status');
+ o.innerHTML='<div class="ic">📅</div><h2>¡Bienvenido!</h2><div class="st">'+(h>=5&&h<12?'Buenos días':h>=12&&h<19?'Buenas tardes':'Buenas noches')+' · '+esc(S.store)+'</div><div class="br"><i></i></div><div class="tx">Cargando horarios…</div>';
+ document.body.appendChild(o);const t0=Date.now();let done=false;
+ const end=ok=>{if(done)return;done=true;setTimeout(()=>{o.classList.toggle('ok',ok);o.querySelector('.tx').textContent=ok?'✅ ¡Horarios listos!':'⚠ No se pudo conectar. Se muestra la última copia guardada.';
+  setTimeout(()=>{o.classList.add('out');setTimeout(()=>o.remove(),450)},ok?600:2000)},Math.max(0,1200-(Date.now()-t0)))};
+ setTimeout(()=>end(false),12000);return end}
+SEENOK=true;render();{const fin=splash();cloudInit().finally(()=>{if(!fin)return;if(kicked){const o=$('#splash');if(o)o.remove()}else fin(!!CLOUD)})}
 /* Pantalla completa: oculta la barra del navegador (PC y Android; en iPhone el navegador no lo permite, ahí se usa «Agregar a pantalla de inicio») */
 function fsTog(){const d=document,e=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}}catch(er){}}
 (function(){const e=document.documentElement,b=document.getElementById('fsb');if(b&&(e.requestFullscreen||e.webkitRequestFullscreen)&&document.fullscreenEnabled!==false)b.style.display='';
