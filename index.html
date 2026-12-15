@@ -96,6 +96,8 @@ body.vzo{overflow:hidden}
 #lfeed .ll:last-child{color:#fff;opacity:1}
 #lfeed .ll.out{opacity:0!important;transform:translateY(-10px)}
 @keyframes llin{from{opacity:0;transform:translateY(14px)}}
+body.ro td.c,body.ro .c{cursor:default!important}
+td.c.chg{outline:3px solid #2563eb;outline-offset:-3px}
 </style></head><body>
 <header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t1" onclick="tab('h')" title="Horario">📅<span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas">📍<span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración">⚙️<span class="tl"> Configuración</span></button><button id="t4" onclick="tab('a')" title="Accesos y dispositivos">🔐<span class="tl"> Accesos</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
 <main id="m"></main><div id="md"></div>
@@ -174,7 +176,7 @@ function init(){if(!S.v6){/* migración v6: lo que había (una sola semana) pasa
 const wkOk=w=>!isGuest()||w>=monday(iso(new Date()));
 function wkGo(n){const w=addDays(S.week,7*n);if(!wkOk(w))return alert('Tu acceso no incluye semanas anteriores.');S.auto=false;loadWeek(w);save();render()}
 function wkSet(v){if(!v)return;if(!wkOk(monday(v))){alert('Tu acceso no incluye semanas anteriores.');return render()}S.auto=false;loadWeek(monday(v));save();render()}
-function mvOpen(){const t=addDays(S.week,7);
+function mvOpen(){if(isGuest())return;const t=addDays(S.week,7);
  $('#md').innerHTML=`<div class="mb"><div class="mc"><h3>📤 Mover o copiar este horario</h3><p><small>Pasa todo el horario (y los eventos) de la <b>${weekLabel()}</b> a otra semana, tal cual, sin editar celda por celda.</small></p>
  <div class="row">A la semana de <input type="date" id="mvd" value="${t}" oninput="$('#mvl').textContent=this.value?weekRange(this.value):''"></div>
  <p id="mvl"><b>${rangeLabel(t)}</b></p>
@@ -246,8 +248,8 @@ const ausCell=(id,d)=>{const a=ausT(ausOf(id,d));return `<td class="c${cpc(id,d)
 const snapData=()=>JSON.stringify({sch:S.sch,rest:S.rest||{},ev:S.ev,aus:S.aus||{},prev:S.prevAuto?null:S.prevSch});
 function snap(){UNDO.push(snapData());if(UNDO.length>40)UNDO.shift();REDO=[]}
 function snapLoad(j){const o=JSON.parse(j);S.sch=o.sch;S.rest=o.rest;S.ev=o.ev;S.aus=o.aus;if(o.prev&&!S.prevAuto){S.prevSch=o.prev;S.prev=calcPrev(S.prevSch)}S.msg=''}
-function undo(){if(!UNDO.length)return;REDO.push(snapData());snapLoad(UNDO.pop());save();render()}
-function redo(){if(!REDO.length)return;UNDO.push(snapData());snapLoad(REDO.pop());save();render()}
+function undo(){if(isGuest())return;if(!UNDO.length)return;REDO.push(snapData());snapLoad(UNDO.pop());save();render()}
+function redo(){if(isGuest())return;if(!REDO.length)return;UNDO.push(snapData());snapLoad(REDO.pop());save();render()}
 const setCell=(e,d,v)=>{(S[TG][e]=S[TG][e]||Array(7).fill(null))[d]=v;if(TG=='prevSch')S.prev=calcPrev(S.prevSch);else S.msg='';save()};
 function calcPrev(sch){const pv={};S.emp.forEach(e=>{let b=null;(sch[e.id]||[]).forEach((c,d)=>{if(!c)return;const end=d*1440+c.f;if(!b||end>b.end)b={end,k:c.k}});if(b)pv[e.id]={e:b.end-10080,n:NK.includes(b.k),sun:((sch[e.id]||[])[6]||{}).k||''}});return pv}
 const hrs=c=>c?(c.f-c.s)/60:0;
@@ -274,29 +276,45 @@ let FS=false;function fsTog(){FS=!FS;render()}
 async function modeSet(m){if(m==MODE)return;if(lsT)lsNow();clearTimeout(cSaveT);cSaveT=null;
  if(CLOUD){try{await cloudFlush();while(cBusy)await new Promise(r=>setTimeout(r,80))}catch(e){}}
  try{localStorage.setItem(MK,m)}catch(e){}location.reload()}
-function tab(t){if(isGuest()&&t=='c')t='h';S.tab=t;save();render()}
+function tab(t){if(isGuest()&&(t=='c'||t=='v'))t='h';S.tab=t;save();render()}
 /* ----- Vistas ----- */
-function render(){if(isGuest()&&S.tab=='c')S.tab='h';const t2=$('#t2');if(t2)t2.style.display=isGuest()?'none':'';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';
- $('#m').innerHTML=S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC()}
+function render(){if(isGuest()&&(S.tab=='c'||S.tab=='v'))S.tab='h';document.body.classList.toggle('ro',isGuest());const t2=$('#t2'),t3=$('#t3');if(t2)t2.style.display=isGuest()?'none':'';if(t3)t3.style.display=isGuest()?'none':'';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';
+ $('#m').innerHTML=S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(isGuest()&&S.tab=='h')chgMark()}
+
+/* ----- Aviso de cambios para invitados: se compara el horario de la semana con lo que el invitado vio la última vez (guardado solo en este dispositivo) ----- */
+let CHG=[];
+const SEENK='oxxo_seen_v1',seenAll=()=>{try{return JSON.parse(localStorage.getItem(SEENK)||'{}')}catch(e){return{}}};
+const seenKey=()=>MODE+'|'+S.week;
+function seenSnap(){const c={};S.emp.filter(e=>!gEmp()||e.id===gEmp()).forEach(e=>{for(let d=0;d<7;d++){const x=cell(e.id,d),a=ausOf(e.id,d);c[e.id+'|'+d]=x?x.k+' '+m2t(x.s)+'-'+m2t(x.f):a?'aus:'+a:''}});return{c,ev:JSON.stringify(S.ev||[])}}
+function seenSave(sn){try{const a=seenAll();a[seenKey()]=sn;const ks=Object.keys(a);if(ks.length>40)ks.slice(0,ks.length-40).forEach(k=>delete a[k]);localStorage.setItem(SEENK,JSON.stringify(a))}catch(e){}}
+function guestNotice(){CHG=[];if(!isGuest()||!S.week)return '';const cur=seenSnap(),old=seenAll()[seenKey()],has=Object.values(cur.c).some(Boolean);
+ if(!old){if(has)seenSave(cur);return ''}
+ const by={};let evc=old.ev!==cur.ev;
+ Object.keys(cur.c).forEach(k=>{if(cur.c[k]!==old.c[k]){const[e,d]=k.split('|');CHG.push([e,+d]);(by[e]=by[e]||[]).push(DAYS[+d])}});
+ if(!CHG.length&&!evc)return '';
+ const ids=Object.keys(by),det=ids.slice(0,4).map(e=>(gEmp()?'':'<b>'+esc(empName(e))+'</b>: ')+by[e].join(', ')).concat(ids.length>4?['y '+(ids.length-4)+' empleado(s) más']:[]).concat(evc?['📌 eventos del día']:[]);
+ return `<div class="card np" style="border-left:5px solid #2563eb"><b>🔔 El horario cambió desde la última vez que lo viste</b><br><small>${det.join(' · ')}</small>${CHG.length?'<br><small>Los turnos que cambiaron están marcados con un borde azul.</small>':''}<div class="row" style="margin-top:6px"><button class="b" onclick="seenOk()">Entendido</button></div></div>`}
+function seenOk(){seenSave(seenSnap());CHG=[];render()}
+function chgMark(){CHG.forEach(([e,d])=>{const td=document.querySelector('#hw td.c[data-e="'+e+'"][data-d="'+d+'"]');if(td)td.classList.add('chg')})}
 function viewH(){
- return `<div class="card np"><div class="tb">
+ return `<div class="card np">${isGuest()?'':`<div class="tb">
   ${isGuest()?'':`<div class="grp"><small>Generar</small><div class="btns"><button class="b pri" onclick="genAsk()" title="Reparte turnos respetando lo que tengas fijado 📌">✨ Generar horario</button><button class="b out" onclick="genGo()" title="Prueba otra distribución">🔄 Otra propuesta</button><button class="b out r" onclick="vaciar()">🗑 Vaciar</button></div></div>`}
   <div class="grp"><small>Semana</small><div class="btns"><button class="b out" onclick="wkGo(1)" title="Guarda esta semana y abre la siguiente; esta pasa a ser la semana anterior">➡️ Siguiente semana</button>${isGuest()?'':`<button class="b out" onclick="mvOpen()" title="Pasar todo este horario a otra semana sin editarlo celda por celda">📤 Mover / copiar</button>`}</div></div>
   ${isGuest()?'':`<div class="grp"><small>Compartir y guardar</small><div class="btns"><button class="b out" onclick="capHorario()">📷 Capturar</button><button class="b out" onclick="bkNow()">💾 Respaldo</button><label class="b out">📥 Importar<input type="file" hidden accept=".json" onchange="impAsk(this)"></label><button class="b out" onclick="syncDlg()">☁ Sincronizar</button></div></div>`}
-  </div>
-  ${bkBanner()}
+  </div>`}
+  ${isGuest()?'':bkBanner()}
   ${weekBar()}
-  <details class="help"><summary><small>ℹ️ Cómo fijar turnos y descansos</small></summary><p><small>📌 Para fijar un turno: clic en la celda y marca «Turno fijo». Para fijar un descanso: clic en la celda y «Descanso fijo». Al generar, lo fijado no cambia y el resto se acomoda alrededor.</small></p><p><small>🏖️ Ausencias: clic en la celda y elige Vacaciones, Incapacidad, Permiso o Falta (puedes marcar varios días seguidos). El generador no asigna turnos en esos días.</small></p><p><small>📋 Copiar: haz doble clic (o doble toque) en un turno o ausencia; queda marcado con borde azul. Arrástralo a otra celda para copiarlo ahí; puedes soltarlo en varias. Esc o ✕ para dejar de copiar.</small></p></details></div>
- ${summary()}
+  ${isGuest()?'':`<details class="help"><summary><small>ℹ️ Cómo fijar turnos y descansos</small></summary><p><small>📌 Para fijar un turno: clic en la celda y marca «Turno fijo». Para fijar un descanso: clic en la celda y «Descanso fijo». Al generar, lo fijado no cambia y el resto se acomoda alrededor.</small></p><p><small>🏖️ Ausencias: clic en la celda y elige Vacaciones, Incapacidad, Permiso o Falta (puedes marcar varios días seguidos). El generador no asigna turnos en esos días.</small></p><p><small>📋 Copiar: haz doble clic (o doble toque) en un turno o ausencia; queda marcado con borde azul. Arrástralo a otra celda para copiarlo ahí; puedes soltarlo en varias. Esc o ✕ para dejar de copiar.</small></p></details>`}</div>
+ ${isGuest()?guestNotice():summary()}
  ${fairCard()}
  <div class="prt">${esc(S.store)} · ${weekLabel()}</div>
- <div id="hw" class="${FS?'fs':''}"><div class="fsb np"><small class="hint"><span class="mo">↔ Desliza: los nombres quedan fijos · </span>${CP?'📋 Copiado: arrastra la celda marcada a otra celda <button class="x" onclick="CP=null;render()" title="Dejar de copiar (Esc)">✕</button>':'Doble clic en un turno para copiarlo y arrastrarlo a otra celda'}</small><span class="ub"><button class="b out" onclick="undo()" ${UNDO.length?'':'disabled'} title="Deshacer (Ctrl+Z)">↩ Deshacer</button><button class="b out" onclick="redo()" ${REDO.length?'':'disabled'} title="Rehacer" aria-label="Rehacer">↪</button><button class="b out" onclick="vizOpen()" title="Ver el horario como una captura, a pantalla completa">👁 Visualizar</button><button class="b out" onclick="fsTog()">${FS?'✕ Salir':'⛶ Pantalla completa'}</button></span></div>
+ <div id="hw" class="${FS?'fs':''}"><div class="fsb np"><small class="hint"><span class="mo">↔ Desliza: los nombres quedan fijos · </span>${CP?'📋 Copiado: arrastra la celda marcada a otra celda <button class="x" onclick="CP=null;render()" title="Dejar de copiar (Esc)">✕</button>':isGuest()?(gEmp()?'👁 Solo lectura · tu horario':'👁 Solo lectura'):'Doble clic en un turno para copiarlo y arrastrarlo a otra celda'}</small><span class="ub">${isGuest()?'':`<button class="b out" onclick="undo()" ${UNDO.length?'':'disabled'} title="Deshacer (Ctrl+Z)">↩ Deshacer</button><button class="b out" onclick="redo()" ${REDO.length?'':'disabled'} title="Rehacer" aria-label="Rehacer">↪</button>`}<button class="b out" onclick="vizOpen()" title="Ver el horario como una captura, a pantalla completa">👁 Visualizar</button><button class="b out" onclick="fsTog()">${FS?'✕ Salir':'⛶ Pantalla completa'}</button></span></div>
  <div class="card ov hs"><table><tr><th>Empleado</th>${DAYS.map((d,i)=>`<th>${d}<br><small>${dateStr(i)}</small>${visDay(i).map(v=>` <span title="${esc(visT(v,i))}" style="font-size:11px;opacity:.85;cursor:help">${esc(v.e)}</span>`).join('')}</th>`).join('')}<th>Días</th><th>Horas</th>${hasPrevH()?'<th title="Horas trabajadas la semana anterior">Sem. ant.</th><th title="Esta semana menos la anterior">Dif.</th>':''}</tr>
- ${(S.vis||[]).some(v=>v.d&&v.d.some(Boolean))?`<tr class="vrow"><td class="nm"><small>📍 Visitas</small> <button class="x np" onclick="tab('v')" title="Editar visitas y entregas">✏️</button></td>${DAYS.map((_,d)=>`<td style="vertical-align:top;padding:3px">${visDay(d).map(v=>`<span class="vchip" title="${esc(visT(v,d))}" style="background:${v.c}22;border:1px solid ${v.c}">${esc(v.e)} ${esc(v.n)}${v.t?`<small> ${esc(v.t)}</small>`:''}${v.w=='noche'?' 🌙':''}</span>`).join('')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>`:''}
- <tr><td class="nm"><small>📌 Eventos</small></td>${DAYS.map((_,d)=>`<td onclick="evEdit(${d})" style="cursor:pointer;font-size:12px;vertical-align:top">${evs(d).length?evs(d).map(x=>`<div class="evb">${esc(evT(x))}</div>`).join(''):'<span class="rest np">＋</span>'}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>
- ${S.emp.map(e=>{const s=stat(e),aux=e.r=='Auxiliar',l=lim(e),okH=aux?(MODE=='43'?s.d<=5:s.d<=S.cfg.auxDays+1):nAus(e)?(s.h<=l.max&&s.d<=l.d):(s.h>=l.min&&s.h<=l.max&&s.d==l.d);
+ ${(S.vis||[]).some(v=>v.d&&v.d.some(Boolean))?`<tr class="vrow"><td class="nm"><small>📍 Visitas</small> ${isGuest()?'':`<button class="x np" onclick="tab('v')" title="Editar visitas y entregas">✏️</button>`}</td>${DAYS.map((_,d)=>`<td style="vertical-align:top;padding:3px">${visDay(d).map(v=>`<span class="vchip" title="${esc(visT(v,d))}" style="background:${v.c}22;border:1px solid ${v.c}">${esc(v.e)} ${esc(v.n)}${v.t?`<small> ${esc(v.t)}</small>`:''}${v.w=='noche'?' 🌙':''}</span>`).join('')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>`:''}
+ <tr><td class="nm"><small>📌 Eventos</small></td>${DAYS.map((_,d)=>`<td ${isGuest()?'':`onclick="evEdit(${d})"`} style="${isGuest()?'':'cursor:pointer;'}font-size:12px;vertical-align:top">${evs(d).length?evs(d).map(x=>`<div class="evb">${esc(evT(x))}</div>`).join(''):(isGuest()?'':'<span class="rest np">＋</span>')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>
+ ${S.emp.filter(e=>!gEmp()||e.id===gEmp()).map(e=>{const s=stat(e),aux=e.r=='Auxiliar',l=lim(e),okH=aux?(MODE=='43'?s.d<=5:s.d<=S.cfg.auxDays+1):nAus(e)?(s.h<=l.max&&s.d<=l.d):(s.h>=l.min&&s.h<=l.max&&s.d==l.d);
   return `<tr><td class="nm" style="border-left:6px solid ${e.c}"><b>${esc(e.n)}</b><br><small>${e.r}${aux?'':esq(e)}${nAus(e)?' · '+nAus(e)+' aus.':''}${nN(e)?' · 🌙'+nN(e):''}${MODE=='43'&&!aux?' · S/D '+wN(e):''}</small></td>${DAYS.map((_,d)=>{const c=cell(e.id,d),p=c&&P(c.k),w=c?restWarn(e,d):'';return c?`<td class="c${cpc(e.id,d)}" data-e="${e.id}" data-d="${d}" onclick="cellClk('${e.id}',${d})" ${w?`title="${esc(w)}"`:''} style="${w?'background:#facc15;color:#1a1d27;outline:2px solid #ca8a04;outline-offset:-2px':`background:${p?p.c:'#888'};color:${ink(p?p.c:'#888')}`}">${c.fx?'📌 ':''}${esc(p?p.n:c.n||'Turno')}${isN(c.k)&&visNight(d).length?` <span title="${esc(visNight(d).map(v=>v.n).join(', '))} esta noche" style="font-size:11px;opacity:.9">${visNight(d).map(v=>esc(v.e)).join('')}</span>`:''}<br>${m2t(c.s)}–${m2t(c.f)}<br>${hrs(c).toFixed(1)} h${w?`<br><small>⚠ ${esc(w)}</small>`:''}</td>`:ausOf(e.id,d)?ausCell(e.id,d):`<td class="c rest" data-e="${e.id}" data-d="${d}" onclick="cellClk('${e.id}',${d})" ${isFr(e.id,d)?'style="background:#9ca3af33;font-weight:700"':''}>${isFr(e.id,d)?'📌 ':''}Descanso</td>`}).join('')}
-  <td class="${okH?'ok':'bad'}">${s.d}${okH?'':' ⚠'}</td><td class="${okH?'ok':'bad'}">${s.h.toFixed(1)}</td>${cmpCols(e)}</tr>`}).join('')}${covRow()}</table>
+  <td class="${okH?'ok':'bad'}">${s.d}${okH?'':' ⚠'}</td><td class="${okH?'ok':'bad'}">${s.h.toFixed(1)}</td>${cmpCols(e)}</tr>`}).join('')}${gEmp()?'':covRow()}</table>
 </div></div>
 
  ${isGuest()?'':`<details class="card np" ${S.pOpen?'open':''} ontoggle="S.pOpen=this.open"><summary><b>📋 Semana anterior</b> <small>${S.prevAuto?(S.prevFrom?'(automática: tomada de la semana anterior de la sección '+(S.prevFrom=='43'?'4x3':'5x2')+')':'(automática: tomada del horario guardado de la semana anterior)'):Object.keys(S.prev).length?'(capturada a mano: se respeta al generar)':'(vacía: sin restricciones de la semana pasada)'}</small></summary>
@@ -307,7 +325,7 @@ function viewH(){
 /* ----- Eventos del día (solo informativos: no afectan al generador ni a las revisiones) ----- */
 const evs=d=>(S.ev&&S.ev[d])||[];
 const evT=x=>[x.t,x.h,x.n].filter(Boolean).join(' · ');
-function evEdit(d){$('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc"><h3>📌 Eventos · ${DAYS[d]} <small>${dateStr(d)}</small></h3>
+function evEdit(d){if(isGuest())return;$('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc"><h3>📌 Eventos · ${DAYS[d]} <small>${dateStr(d)}</small></h3>
  <p><small>Escribe un evento por línea, por ejemplo «10:00 Junta en oficinas».</small></p>
  <textarea id="evt" rows="4" style="width:100%" placeholder="Junta, posada, capacitación…">${esc(evs(d).map(evT).join('\n'))}</textarea>
  <div class="row"><button class="b" onclick="evSave(${d})">Guardar</button><button class="b g" onclick="cl()">Cancelar</button></div></div></div>`;setTimeout(()=>{const t=$('#evt');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}},30)}
@@ -461,18 +479,18 @@ function viewC(){const c=S.cfg;return `<div class="card"><h3>Tienda</h3><div cla
  <div class="card"><h3>Empleados</h3>${S.emp.map((e,i)=>`<div class="row"><input value="${esc(e.n)}" onchange="S.emp[${i}].n=this.value;save()"><select onchange="S.emp[${i}].r=this.value;save();render()">${['Encargado','Ayudante','Auxiliar'].map(r=>`<option ${r==e.r?'selected':''}>${r}</option>`).join('')}</select>${e.r=='Auxiliar'||MODE=='43'?'':`<select title="Esquema de trabajo" onchange="S.emp[${i}].dias=+this.value;save()"><option value="5" ${e.dias==6?'':'selected'}>5x2</option><option value="6" ${e.dias==6?'selected':''}>6x1</option></select>`}<input type="color" value="${e.c}" onchange="S.emp[${i}].c=this.value;save()"><button class="b r" onclick="ask('¿Eliminar?',()=>{delete S.sch[S.emp[${i}].id];S.emp.splice(${i},1);save();render()})">✕</button></div>`).join('')}
  <button class="b" onclick="S.emp.push({id:uid(),n:'Nuevo empleado',r:'Ayudante',c:'#64748b'});save();render()">➕ Agregar empleado</button></div>`}
 function ask(m,f,lab,danger){window._f=f;$('#md').innerHTML=`<div class="mb"><div class="mc"><p style="white-space:pre-line">${esc(m)}</p><button class="b${danger?' r':''}" onclick="cl();_f()">${esc(lab||'Aceptar')}</button><button class="b g" onclick="cl()">Cancelar</button></div></div>`}
-function vaciar(){const n=S.emp.reduce((t,e)=>t+(S.sch[e.id]||[]).filter(Boolean).length,0);
+function vaciar(){if(isGuest())return;const n=S.emp.reduce((t,e)=>t+(S.sch[e.id]||[]).filter(Boolean).length,0);
  ask(`¿Vaciar el horario de esta semana?\n\nSe borrarán ${n} turno${n==1?'':'s'} y los turnos y descansos fijos 📌. Las ausencias y los eventos se conservan. Podrás recuperarlo con «Deshacer».`,()=>{snap();S.sch={};S.rest={};S.msg='';save();render()},'Sí, vaciar',true)}
-function genAsk(){const has=S.emp.some(e=>(S.sch[e.id]||[]).some(c=>c&&!c.fx));
+function genAsk(){if(isGuest())return;const has=S.emp.some(e=>(S.sch[e.id]||[]).some(c=>c&&!c.fx));
  if(has)ask('Ya hay turnos en esta semana. Al generar se reemplazan los que no estén fijados con 📌 (lo fijado y las ausencias se respetan).\n\nPodrás recuperar el horario anterior con «Deshacer».',genGo,'Sí, generar');else genGo()}
-function genGo(){$('#md').innerHTML='<div class="mb"><div class="mc" style="text-align:center"><div class="spin"></div><p><b>Generando horario…</b></p><p><small>Probando distribuciones; como máximo unos 10 segundos. No cierres la página.</small></p></div></div>';
+function genGo(){if(isGuest())return;$('#md').innerHTML='<div class="mb"><div class="mc" style="text-align:center"><div class="spin"></div><p><b>Generando horario…</b></p><p><small>Probando distribuciones; como máximo unos 10 segundos. No cierres la página.</small></p></div></div>';
  requestAnimationFrame(()=>setTimeout(()=>{try{gen()}catch(er){S.msg='<span class="bad">Ocurrió un error al generar: '+esc(er.message)+'</span>';render()}finally{cl()}},40))}
-function impAsk(i){const f=i.files[0];i.value='';if(!f)return;ask('Importar reemplaza TODOS los horarios y la configuración de este dispositivo por los del archivo «'+f.name+'».\n\nEsto no se puede deshacer. ¿Continuar?',()=>imp({files:[f]}),'Sí, importar',true)}
+function impAsk(i){if(isGuest())return;const f=i.files[0];i.value='';if(!f)return;ask('Importar reemplaza TODOS los horarios y la configuración de este dispositivo por los del archivo «'+f.name+'».\n\nEsto no se puede deshacer. ¿Continuar?',()=>imp({files:[f]}),'Sí, importar',true)}
 function setVar(k,e,i,v){S.cfg.var=S.cfg.var||{};const o=S.cfg.var[k]=S.cfg.var[k]||{};const a=(o[e]||DEFV[k][e]).slice();a[i]=Math.max(-3,Math.min(3,Math.round(+v||0)));if(a[0]>a[1])a[1-i]=a[i];o[e]=a;save();render()}
 function pt(i,k,v){S.pre[i][k]=t2m(v);if(S.pre[i].f<=S.pre[i].s)S.pre[i].f+=1440;save()}
 /* ----- Copiar con doble clic y arrastrar ----- */
 const copyable=(e,d)=>!!cell(e,d)||!!ausOf(e,d);
-function cellClk(e,d){if(Date.now()<noClk)return;if(!copyable(e,d)){edit(e,d);return}const k=e+'|'+d;
+function cellClk(e,d){if(isGuest())return;if(Date.now()<noClk)return;if(!copyable(e,d)){edit(e,d);return}const k=e+'|'+d;
  if(CKT&&CKK==k){clearTimeout(CKT);CKT=null;CP={e,d};render();return}
  clearTimeout(CKT);CKK=k;CKT=setTimeout(()=>{CKT=null;edit(e,d)},320)}
 const tdAt=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY);return el&&el.closest?el.closest('td.c[data-e]'):null};
@@ -484,7 +502,7 @@ document.addEventListener('pointermove',ev=>{if(!DR)return;if(!DR.on){if(Math.hy
 const drEnd=(ev,ok)=>{if(!DR)return;const d=DR;DR=null;const g=$('#dg');if(g)g.remove();if(d.t)d.t.classList.remove('dp');if(!d.on)return;noClk=Date.now()+400;const t=ok&&tdAt(ev);if(t)paste(t.dataset.e,+t.dataset.d)};
 document.addEventListener('pointerup',ev=>drEnd(ev,true));document.addEventListener('pointercancel',ev=>drEnd(ev,false));
 /* ----- Editar celda ----- */
-function edit(e,d,t){TG=t||'sch';const c=cell(e,d,TG)||{k:S.pre[0].k,s:S.pre[0].s,f:S.pre[0].f,n:''};
+function edit(e,d,t){if(isGuest())return;TG=t||'sch';const c=cell(e,d,TG)||{k:S.pre[0].k,s:S.pre[0].s,f:S.pre[0].f,n:''};
  $('#md').innerHTML=`<div class="mb"><div class="mc"><h3>${esc(E(e).n)} · ${DAYS[d]}${TG=='prevSch'?' <small>(semana anterior)</small>':''}</h3>${S.pre.filter(p=>!p.aus).map(p=>`<button class="pb" style="background:${p.c};color:${ink(p.c)}" onclick="pick('${e}',${d},'${p.k}')">${esc(p.n)}<br><small>${m2t(p.s)}–${m2t(p.f)}</small></button>`).join('')}
  <button class="pb" style="background:#9ca3af" onclick="descanso('${e}',${d},0)">Descanso</button>${TG=='prevSch'?'':AUSL().map(a=>`<button class="pb" style="background:${a.c};color:${ink(a.c)}${ausOf(e,d)==a.k?';outline:3px solid #ffc20e':''}" onclick="ausSet('${e}',${d},'${a.k}')">${a.i||'•'} ${esc(a.n)}</button>`).join('')+(ausOf(e,d)?`<button class="pb" style="background:#9ca3af;color:#1a1d27" onclick="ausSet('${e}',${d},'')">Quitar ausencia</button>`:'')}${TG=='prevSch'?'':`<button class="pb" style="background:#6b7280;color:#fff${isFr(e,d)?';outline:3px solid #ffc20e':''}" onclick="descanso('${e}',${d},1)">📌 Descanso fijo</button>`}
  ${TG=='prevSch'?'':`<label class="row" style="cursor:pointer"><input type="checkbox" id="fx" ${c.fx?'checked':''} onchange="fxTog('${e}',${d},this.checked)"> 📌 <b>Turno fijo</b> <small>(el generador no lo cambia)</small></label>`}
@@ -691,9 +709,37 @@ const eN=encN?main.filter(e=>e.r=='Encargado').map(e=>({n:e.n,d:S.sch[e.id].map(
 function cStatus(t){let b=document.getElementById('cst');if(!b){b=document.createElement('div');b.id='cst';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:50;font:12px system-ui,sans-serif;padding:5px 11px;border-radius:999px;background:#1d2029;color:#fff;opacity:.9;cursor:pointer';b.onclick=syncDlg;document.body.appendChild(b)}
  b.textContent=t=='ok'?'☁ Guardado':t=='wr'?'☁ Guardando…':t=='cn'?'☁ Conectando…':t=='off'?'☁ Sin sincronizar · configurar':'⚠ Sin guardar en la nube · revisar';b.style.background=t=='err'?'#b91c1c':t=='off'?'#667085':'#1d2029'}
 function cloudParts(){const o=JSON.parse(ser());const wk=o.weeks||{};delete o.weeks;LOCAL.forEach(k=>delete o[k]);return{m:JSON.stringify(o),wk}}
-function cloudQueue(){if(!CLOUD)return;cStatus('wr');clearTimeout(cSaveT);cSaveT=setTimeout(()=>{cSaveT=null;cloudFlush()},700)}
-async function cloudFlush(){if(!CLOUD)return;if(cBusy){cAgain=true;return}cBusy=true;let ok=true;
- try{const p=cloudParts();
+function cloudQueue(){if(!CLOUD||isGuest())return;cStatus('wr');clearTimeout(cSaveT);cSaveT=setTimeout(()=>{cSaveT=null;cloudFlush()},700)}
+
+/* ----- Ediciones simultáneas de dos administradores: antes de escribir se compara con la nube y se combinan los cambios (por celda en las semanas; por sección en lo general). Si ambos tocaron exactamente lo mismo, gana el último en guardar. ----- */
+const J=JSON.stringify,nz=v=>!v||(Array.isArray(v)&&!v.length)?'n':J(v);
+function pick3(b,m,t,cf){const bj=nz(b),mj=nz(m),tj=nz(t);if(mj===bj)return t;if(tj===bj||tj===mj)return m;cf.n++;return m}
+function mergeWeek(b,m,t,cf){b=b||{};m=m||{};t=t||{};const o={};
+ new Set([...Object.keys(b),...Object.keys(m),...Object.keys(t)]).forEach(k=>{
+  if(k=='sch'||k=='rest'||k=='aus'){const r={},B=b[k]||{},M=m[k]||{},T=t[k]||{};
+   new Set([...Object.keys(B),...Object.keys(M),...Object.keys(T)]).forEach(e=>{const a=[];
+    for(let i=0;i<7;i++){const v=pick3((B[e]||[])[i],(M[e]||[])[i],(T[e]||[])[i],cf);a.push(v===undefined||v===''?(k=='sch'?null:k=='rest'?false:''):v)}
+    if(a.some(Boolean)||(k=='sch'&&(M[e]||T[e])))r[e]=a});
+   o[k]=r}
+  else if(k=='ev'){const a=[];for(let i=0;i<7;i++){const v=pick3((b.ev||[])[i],(m.ev||[])[i],(t.ev||[])[i],cf);a.push(v||[])}o.ev=a}
+  else{const v=pick3(b[k],m[k],t[k],cf);if(v!==undefined)o[k]=v}});
+ return o}
+function mergeMain(b,m,t,cf){const o={};new Set([...Object.keys(b),...Object.keys(m),...Object.keys(t)]).forEach(k=>{const v=pick3(b[k],m[k],t[k],cf);if(v!==undefined)o[k]=v});return o}
+function mergeNote(t){let b=$('#tst');if(!b){b=document.createElement('div');b.id='tst';document.body.appendChild(b)}b.innerHTML='<span>'+esc(t)+'</span>';clearTimeout(window._tt);window._tt=setTimeout(()=>{const x=document.getElementById('tst');if(x)x.remove()},7000)}
+async function cloudMerge(){const cf={n:0};let did=false,cur=false;
+ try{const p0=cloudParts();
+  if(lastMain&&p0.m!==lastMain){const r=await CLOUD.doc('app/main').get();
+   if(r.exists&&r.data().json!==lastMain){const rj=r.data().json,o=mergeMain(JSON.parse(lastMain),JSON.parse(p0.m),JSON.parse(rj),cf),keep={};
+    LOCAL.forEach(k=>keep[k]=S[k]);commit();const wk=S.weeks,w=S.week;S=Object.assign(DEF(),o,keep);S.cfg=Object.assign(DEF().cfg,S.cfg);S.prev={};S.prevSch={};S.weeks=wk;lastMain=rj;S.week='';loadWeek(w);did=true}}
+  const p=cloudParts();
+  for(const k of Object.keys(p.wk)){const mj=J(p.wk[k]);if(lastWk[k]===mj)continue;
+   const r=await CLOUD.doc('weeks/'+k).get();
+   if(r.exists){const rj=r.data().json;if(rj!==lastWk[k]&&rj!==mj){S.weeks[k]=mergeWeek(lastWk[k]?JSON.parse(lastWk[k]):null,p.wk[k],JSON.parse(rj),cf);lastWk[k]=rj;did=true;if(k==S.week)cur=true}}}
+  if(cur){const w=S.week;S.week='';loadWeek(w)}
+  if(did){render();mergeNote(cf.n?'⚠ Otro administrador editó a la vez. Se combinaron los cambios; en '+cf.n+' punto(s) tocaron lo mismo y se conservó lo tuyo.':'🔀 Se combinaron tus cambios con los de otro administrador.')}
+ }catch(e){}}
+async function cloudFlush(){if(!CLOUD||isGuest())return;if(cBusy){cAgain=true;return}cBusy=true;let ok=true;
+ try{await cloudMerge();const p=cloudParts();
   if(p.m!==lastMain){const prev=lastMain;lastMain=p.m;try{await CLOUD.doc('app/main').set({json:p.m});logMain(prev,p.m)}catch(e){lastMain=prev;throw e}}
   for(const k of Object.keys(p.wk)){const j=JSON.stringify(p.wk[k]);if(lastWk[k]!==j){const prev=lastWk[k];lastWk[k]=j;try{await CLOUD.doc('weeks/'+k).set({json:j});logWeek(k,prev,j)}catch(e){lastWk[k]=prev;throw e}}}
   for(const k of Object.keys(lastWk)){if(!(k in p.wk)){await CLOUD.doc('weeks/'+k).delete();logWeek(k,lastWk[k],null);delete lastWk[k]}}
@@ -717,6 +763,9 @@ const SYK='oxxo_sync';
 const cfgGet=()=>{try{return JSON.parse(localStorage.getItem(SYK)||'null')}catch(e){return null}};
 /* invitado = acceso limitado: sin generar, copiar semana, compartir, rotación, semana pasada ni configuración */
 function isGuest(){const c=cfgGet();return !!(c&&c.inv)}
+/* invitado «solo su fila»: devuelve el id del empleado (o '__' si no hay) */
+function gEmp(){const c=cfgGet();return c&&c.inv&&c.m=='e'?(c.emp||'__'):''}
+const empName=id=>(S.emp.find(e=>e.id===id)||{}).n||'empleado eliminado';
 const cfgSet=c=>{try{c?localStorage.setItem(SYK,JSON.stringify(c)):localStorage.removeItem(SYK)}catch(e){}};
 const genKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>(x%36).toString(36)).join('');
 /* enlace de configuración para abrir en otro dispositivo: #sync=... (se guarda y se borra de la barra) */
@@ -726,7 +775,7 @@ let LASTPOLL=0;async function cloudPoll(force){if(!force&&(document.hidden||Date
   if(cBusy||cSaveT||lastWrite>t0||LV>t0)return;rMS=ms;rQS=qs;PT=t0;remoteSched()}catch(e){}}
 async function cloudInit(){const cfg=cfgGet();if(!cfg){cStatus('off');return}
  if(cfg.inv&&cfg.x&&Date.now()>cfg.x){kickOut('Tu tiempo de acceso terminó. Los horarios se quitaron de este dispositivo.',true);return}
- try{cStatus('cn');DDB=fbDb(devBase(cfg));if(!await devJoin(cfg))return;const base=cfg.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(cfg.key)+(MODE=='43'?'_43':''),db=fbDb(base);
+ try{cStatus('cn');DDB=fbDb(devBase(cfg));if(!await devJoin(cfg))return;if(cfg.inv)render();const base=cfg.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(cfg.key)+(MODE=='43'?'_43':''),db=fbDb(base);
   const ms=await db.doc('app/main').get(),qs=await db.collection('weeks').get();
   let useCloud=ms.exists;
   if(ms.exists&&!cfg.ok&&Object.keys(S.weeks||{}).length)useCloud=confirm('La nube ya tiene horarios guardados.\n\nAceptar = usar los de la nube (reemplaza lo de este dispositivo).\nCancelar = reemplazar la nube con lo de este dispositivo.');
@@ -757,15 +806,15 @@ function kickOut(msg,wipe){if(kicked)return;kicked=true;CLOUD=null;clearTimeout(
  alert(msg);location.replace(location.pathname+location.search)}
 /* el administrador cambió el rol de este dispositivo desde «Editar acceso»: se ajusta la configuración local y se recarga */
 function roleSwap(c,d,id){kicked=true;CLOUD=null;clearTimeout(cSaveT);cSaveT=null;const n={...c};
- if(d.inv){delete n.id;delete n.reg;n.inv=id;n.did=d.j||'';n.x=d.x||0}else{delete n.inv;delete n.did;delete n.x;n.id=id;n.reg=1}
+ if(d.inv){delete n.id;delete n.reg;n.inv=id;n.did=d.j||'';n.x=d.x||0;n.m=d.m||'r';n.emp=d.emp||''}else{delete n.inv;delete n.did;delete n.x;delete n.m;delete n.emp;n.id=id;n.reg=1}
  cfgSet(n);alert(d.inv?'El administrador cambió este dispositivo a acceso de invitado'+(d.x?' con tiempo limitado.':'.'):'Este dispositivo ahora es administrador.');location.reload()}
 async function devJoin(cfg){const now=Date.now();
  if(cfg.inv){const r=await DDB.doc(cfg.inv).get(),d=r.data();
   if(!r.exists||(d.x&&now>d.x)){if(r.exists)DDB.doc(cfg.inv).delete().catch(()=>{});kickOut(cfg.did?'Tu acceso fue cancelado o venció. Los horarios se quitaron de este dispositivo.':'Este enlace ya no es válido (fue cancelado o venció). Pide uno nuevo.',!!cfg.did);return false}
   if(!d.inv){roleSwap(cfg,d,cfg.inv);return false}
   if(d.j&&d.j!==cfg.did){kickOut('Este enlace ya fue usado en otro dispositivo. Pide uno nuevo.',false);return false}
-  MYN=d.n||'';if(!d.j){const nd={...d};delete nd.p;nd.j=rid();nd.u=myUA();nd.s=now;nd.x=d.dur?now+d.dur:0;await DDB.doc(cfg.inv).set(nd);cfg.did=nd.j;cfg.x=nd.x;cfgSet(cfg)}
-  else{cfg.x=d.x||0;cfgSet(cfg)}
+  MYN=d.n||'';if(!d.j){const nd={...d};delete nd.p;nd.j=rid();nd.u=myUA();nd.s=now;nd.x=d.dur?now+d.dur:0;await DDB.doc(cfg.inv).set(nd);cfg.did=nd.j;cfg.x=nd.x;cfg.m=d.m||'r';cfg.emp=d.emp||'';cfgSet(cfg)}
+  else{cfg.x=d.x||0;cfg.m=d.m||'r';cfg.emp=d.emp||'';cfgSet(cfg)}
  }else{
   if(!cfg.id){cfg.id='a'+rid();cfgSet(cfg)}
   const r=await DDB.doc(cfg.id).get();if(r.exists&&r.data().inv){roleSwap(cfg,r.data(),cfg.id);return false}MYN=(r.data()||{}).n||myUA();
@@ -776,6 +825,7 @@ async function devPing(){if(!DDB||kicked)return;const c=cfgGet(),id=c&&(c.inv||c
  try{const r=await DDB.doc(id).get(),d=r.data(),now=Date.now();
   if(!r.exists){kickOut(c.inv?'Tu acceso fue cancelado. Los horarios se quitaron de este dispositivo.':'Este dispositivo fue desconectado desde otro dispositivo.',!!c.inv);return}
   if(!!c.inv!==!!d.inv){roleSwap(c,d,id);return}
+  if(c.inv&&((c.m||'r')!==(d.m||'r')||(c.emp||'')!==(d.emp||''))){kicked=true;cfgSet({...cfgGet(),m:d.m||'r',emp:d.emp||''});location.reload();return}
   if(c.inv&&d.x&&now>d.x){DDB.doc(id).delete().catch(()=>{});kickOut('Tu tiempo de acceso terminó. Los horarios se quitaron de este dispositivo.',true);return}
   if(c.inv&&(d.x||0)!=(c.x||0))cfgSet({...cfgGet(),x:d.x||0});
   MYN=d.n||MYN;if(now-(d.s||0)>60000)DDB.doc(id+'/s').set(now).catch(()=>{});
@@ -785,14 +835,16 @@ setInterval(()=>{const c=cfgGet();if(c&&c.inv&&c.x&&Date.now()>c.x)kickOut('Tu t
 const devBox=h=>$('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc">${h}</div></div>`;
 const durOpts=sel=>DURS.map((d,i)=>`<option value="${i}"${i==sel?' selected':''}>${d[0]}</option>`).join('');
 let ACC={list:null,t:0,link:'',ln:''};
-function accRows(){const c=cfgGet()||{},a=ACC.list;if(!a)return '<p><small>'+(DDB?'Cargando…':'Conectando…')+'</small></p>';const now=Date.now();
- return [...a].sort((x,y)=>(y[0]==c.id)-(x[0]==c.id)||(!!x[1].inv)-(!!y[1].inv)||(x[1].c||0)-(y[1].c||0)).map(([id,d])=>{const g=!!d.inv,self=id===c.id,on=d.s&&now-d.s<150000;
+function accRows(){const c=cfgGet()||{},a=ACC.list;if(!a)return '<p><small>'+(DDB?'Cargando…':'Conectando…')+'</small></p>';const now=Date.now(),np=a.filter(([i,d])=>d&&d.p).length;
+ return (np?`<div class="row" style="margin:4px 0"><button class="b g" onclick="accClean()">🧹 Limpiar enlaces sin abrir (${np})</button></div>`:'')+[...a].sort((x,y)=>(y[0]==c.id)-(x[0]==c.id)||(!!x[1].inv)-(!!y[1].inv)||(x[1].c||0)-(y[1].c||0)).map(([id,d])=>{const g=!!d.inv,self=id===c.id,on=d.s&&now-d.s<150000;
   const st=!d.s?'Aún no se conecta':on?'🟢 En línea':'Visto hace '+fmtDur(now-d.s);
   const ex=g?(d.p?(d.x>now?'⌛ Sin abrir · el enlace vence en '+fmtDur(d.x-now):'⌛ Enlace vencido sin usar'):d.x?(d.x>now?'⏱ Acceso termina en '+fmtDur(d.x-now):'⏱ Acceso vencido'):'♾ Sin límite de tiempo'):'♾ Sin límite de tiempo';
   const bt=`<button class="b g" onclick="devRen('${id}')">✏ Nombre</button>`+(self?'':`<button class="b g" onclick="devAcc('${id}')">🔧 Acceso</button><button class="b r" onclick="devDel('${id}')">⛔ Quitar</button>`);
-  return `<div style="border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px 10px;margin:6px 0"><b>${esc(d.n||'Sin nombre')}</b>${self?' <small>(este dispositivo)</small>':''}<br><small>${g?'👤 Invitado':'🛡 Administrador'} · ${esc(d.u||'')}<br>${st} · ${ex}</small><div class="row" style="margin-top:6px">${bt}</div></div>`}).join('')||'<p><small>No hay dispositivos registrados.</small></p>'}
+  return `<div style="border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px 10px;margin:6px 0"><b>${esc(d.n||'Sin nombre')}</b>${self?' <small>(este dispositivo)</small>':''}<br><small>${g?(d.m=='e'?'🧑 Invitado · solo lectura de '+esc(empName(d.emp)):'👁 Invitado · solo lectura'):'🛡 Administrador'} · ${esc(d.u||'')}<br>${st} · ${ex}</small><div class="row" style="margin-top:6px">${bt}</div></div>`}).join('')||'<p><small>No hay dispositivos registrados.</small></p>'}
 async function accRefresh(){const c=cfgGet();if(!c||c.inv||!DDB)return;ACC.t=Date.now();
- try{const r=await DDB.collection('').get(),a=[];r.forEach(d=>a.push([d.id,d.data()]));ACC.list=a;DEVL=Object.fromEntries(a);const el=$('#acl');if(el)el.innerHTML=accRows();const u=$('#aus');if(u)u.innerHTML=usageHtml()}
+ try{const r=await DDB.collection('').get();let a=[];r.forEach(d=>a.push([d.id,d.data()]));
+  const now=Date.now(),old=a.filter(([i,d])=>d&&d.p&&d.x&&d.x<now);if(old.length){await Promise.all(old.map(([i])=>DDB.doc(i).delete().catch(()=>{})));a=a.filter(x=>!old.includes(x))}
+  ACC.list=a;DEVL=Object.fromEntries(a);const el=$('#acl');if(el)el.innerHTML=accRows();const u=$('#aus');if(u)u.innerHTML=usageHtml()}
  catch(e){const el=$('#acl');if(el&&!ACC.list)el.innerHTML='<p>No se pudo leer la lista. Revisa tu conexión.</p>'}}
 setInterval(()=>{if(S.tab=='a'&&!document.hidden&&!$('#md').innerHTML.trim()){accRefresh();logRefresh();usageRefresh()}},60000);
 const connForm=c=>`<label>URL de la base de datos<br><input id="sy1" style="width:100%" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" value="${esc(c.url||'')}"></label>
@@ -800,14 +852,16 @@ const connForm=c=>`<label>URL de la base de datos<br><input id="sy1" style="widt
  <div class="row"><button class="b" onclick="syncSave()">Guardar y conectar</button><button class="b g" onclick="$('#sy2').value=genKey()">Generar clave</button></div>`;
 function viewA(){const c=cfgGet();
  if(!c)return `<div class="card"><h3>🔐 Accesos</h3><p><small>Este dispositivo no está sincronizado. Conéctalo a tu base de datos gratuita de Firebase para ver tus horarios igual en otros celulares o navegadores, y poder decidir quién los ve y por cuánto tiempo. Sin esto, los datos viven solo en este navegador.</small></p>${connForm({})}</div>`;
- if(c.inv)return `<div class="card"><h3>🔐 Tu acceso</h3><p>🔗 Estás conectado con un <b>acceso de invitado</b>${c.x?' que termina el '+esc(new Date(c.x).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})):' sin límite de tiempo'}.</p><small>Quien te invitó puede quitarte el acceso o cambiar el tiempo cuando quiera.</small><div class="row" style="margin-top:8px"><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button></div></div>`;
+ if(c.inv)return `<div class="card"><h3>🔐 Tu acceso</h3><p>🔗 Estás conectado con un <b>acceso de invitado de solo lectura</b>${c.m=='e'?' (solo tu horario)':''}${c.x?' que termina el '+esc(new Date(c.x).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})):' sin límite de tiempo'}.</p><small>Quien te invitó puede quitarte el acceso o cambiar el tiempo cuando quiera.</small><div class="row" style="margin-top:8px"><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button></div></div>`;
  if(Date.now()-ACC.t>5000)setTimeout(accRefresh,0);if(Date.now()-LOGT>5000)setTimeout(logRefresh,0);if(Date.now()-UG.t>30000)setTimeout(usageRefresh,0);
  return `<div class="card"><h3>🔐 Accesos <small>(quién puede ver tus horarios)</small></h3>
  <small>Cada persona recibe su propio enlace con un tiempo de acceso. Aquí ves quién está conectado y puedes quitar a cualquiera.</small></div>
  <div class="card"><h3>➕ Invitar un dispositivo</h3>
  <small>Crea un enlace de un solo uso. El tiempo de acceso empieza a contar cuando lo abren por primera vez; si nadie lo abre en 24 h, se cancela.</small>
  <div class="row">Nombre <input id="iv1" placeholder="Ej. Celular de Ana" maxlength="40"></div>
- <div class="row">Acceso por <select id="iv2">${durOpts(4)}</select> <button class="b" onclick="accMake()">Crear enlace</button></div>
+ <div class="row">Qué puede ver <select id="iv4" onchange="$('#iv5').style.display=this.value=='e'?'':'none'"><option value="r">👁 Todo el horario (solo lectura)</option><option value="e">🧑 Solo la fila de un empleado (solo lectura)</option></select></div>
+ <div class="row" id="iv5" style="display:none">Empleado <select id="iv6">${S.emp.map(e=>`<option value="${esc(e.id)}">${esc(e.n)}</option>`).join('')}</select></div>
+ <div class="row">Acceso por <select id="iv2">${durOpts(4)}</select> <button class="b" id="ivb" onclick="accMake()" ${MAKING?'disabled':''}>Crear enlace</button></div>
  ${ACC.link?`<div style="margin-top:8px"><small>✅ Enlace para «${esc(ACC.ln)}» (funciona en un solo dispositivo; mándalo por un medio privado):</small><input id="iv3" readonly style="width:100%;margin-top:4px" value="${esc(ACC.link)}" onclick="this.select()"><div class="row" style="margin-top:6px"><button class="b" onclick="devCopy()">📋 Copiar enlace</button><button class="b g" onclick="ACC.link='';render()">Ocultar</button></div></div>`:''}</div>
  <div class="card"><h3>📱 Dispositivos con acceso <button class="b g" onclick="accRefresh()" style="float:right">↻ Actualizar</button></h3>
  <small>«En línea» = abierto en los últimos minutos. Los dispositivos con una versión anterior de la página aparecerán cuando la abran de nuevo.</small>
@@ -822,19 +876,30 @@ function viewA(){const c=cfgGet();
  <small>El enlace de administrador da acceso total y no vence: úsalo solo para tus propios dispositivos.</small>
  <div class="row" style="margin-top:10px"><button class="b r" onclick="rotAsk()">🔑 Cortar todos los accesos (cambiar clave)</button></div>
  <small>Quitar a alguien lo desconecta desde la app; si quieres cortar el acceso por completo, cambia la clave.</small></div>`}
-async function accMake(){const c=cfgGet();if(!c||c.inv||!DDB)return alert('Aún se está conectando a la nube. Intenta en unos segundos.');const n=($('#iv1').value.trim()||'Invitado').slice(0,40),du=DURS[+$('#iv2').value][1],id=rid(),now=Date.now();
- try{await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1})}catch(e){alert('No se pudo crear el acceso. Revisa tu conexión.');return}
- ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh()}
+function accClean(){const l=(ACC.list||[]).filter(([i,d])=>d&&d.p);if(!l.length)return;
+ ask('Se cancelan '+l.length+' enlace'+(l.length>1?'s':'')+' de invitado que nadie ha abierto todavía. Los dispositivos que ya están conectados no se tocan.',async()=>{try{await Promise.all(l.map(([i])=>DDB.doc(i).delete()))}catch(e){alert('No se pudieron borrar todos. Intenta de nuevo.')}accRefresh()},'Sí, limpiar')}
+let MAKING=false;
+async function accMake(){const c=cfgGet();if(MAKING)return;if(!c||c.inv||!DDB)return alert('Aún se está conectando a la nube. Intenta en unos segundos.');
+ const m=$('#iv4').value,emp=m=='e'?$('#iv6').value:'';if(m=='e'&&!emp)return alert('Primero agrega empleados en Configuración para elegir uno.');
+ const en=emp?empName(emp):'',n=($('#iv1').value.trim()||(en?'Celular de '+en:'Invitado')).slice(0,40),du=DURS[+$('#iv2').value][1],now=Date.now();
+ MAKING=true;const b0=$('#ivb');if(b0)b0.disabled=true;
+ const dup=(ACC.list||[]).find(([i,d])=>d&&d.p&&d.x>now&&d.n===n&&(d.dur||0)===du&&(d.m||'r')===m&&(d.emp||'')===emp&&now-(d.c||0)<18e4);
+ let id=dup?dup[0]:rid();
+ try{if(!dup)await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1,m,emp})}
+ catch(e){MAKING=false;if(b0)b0.disabled=false;return alert('No se pudo crear el acceso. Revisa tu conexión.')}
+ ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh();
+ setTimeout(()=>{MAKING=false;const b=$('#ivb');if(b)b.disabled=false},3000)}
 function devCopy(){const i=$('#iv3');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>alert('Enlace copiado.'),()=>{try{document.execCommand('copy');alert('Enlace copiado.')}catch(e){}})}
 async function devRen(id){const d=DEVL[id]||{},n=prompt('Nombre del dispositivo:',d.n||'');if(n==null)return;const t=n.trim().slice(0,40);if(!t)return;try{await DDB.doc(id+'/n').set(t);if(id===(cfgGet()||{}).id)MYN=t}catch(e){alert('No se pudo guardar el nombre.')}accRefresh()}
 function devAcc(id){const d=DEVL[id]||{},g=!!d.inv;let di=DURS.findIndex(x=>x[1]==(d.dur||0));if(di<0||!d.dur)di=g?DURS.length-1:4;
- const rol=d.p?'':`<select id="ac1" style="width:100%" onchange="$('#ac2w').style.display=this.value=='g'?'':'none'"><option value="a"${g?'':' selected'}>🛡 Administrador (acceso total, puede invitar y quitar; no vence)</option><option value="g"${g?' selected':''}>👤 Invitado (sin acceso a «Accesos»; con tiempo límite)</option></select>`;
- devBox(`<h3>🔧 Editar acceso</h3><p><small>${esc(d.n||'')} · ahora: ${g?'invitado':'administrador'}. ${d.p?'Aún no abre el enlace; el tiempo empezará a contar cuando lo abra.':'Los cambios se aplican en cuanto ese dispositivo se conecte (normalmente en segundos). Si lo pasas a invitado, el tiempo cuenta desde ahora.'}</small></p>${rol}<div id="ac2w" style="margin-top:8px;${g||d.p?'':'display:none'}"><small>Tiempo de acceso</small><select id="ac2" style="width:100%">${durOpts(di)}</select></div><div class="row" style="margin-top:8px"><button class="b" onclick="devAccSet('${id}')">Aplicar</button><button class="b g" onclick="cl()">Volver</button></div>`)}
+ const rol=d.p?'':`<select id="ac1" style="width:100%" onchange="$('#ac2w').style.display=this.value=='g'?'':'none'"><option value="a"${g?'':' selected'}>🛡 Administrador (acceso total, puede invitar y quitar; no vence)</option><option value="g"${g?' selected':''}>👁 Invitado (solo lectura, con tiempo límite)</option></select>`;
+ const em=d.m=='e';
+ devBox(`<h3>🔧 Editar acceso</h3><p><small>${esc(d.n||'')} · ahora: ${g?'invitado':'administrador'}. ${d.p?'Aún no abre el enlace; el tiempo empezará a contar cuando lo abra.':'Los cambios se aplican en cuanto ese dispositivo se conecte (normalmente en segundos). Si cambias el tiempo, cuenta desde ahora.'}</small></p>${rol}<div id="ac2w" style="margin-top:8px;${g||d.p?'':'display:none'}"><small>Qué puede ver</small><select id="ac3" style="width:100%" onchange="$('#ac4w').style.display=this.value=='e'?'':'none'"><option value="r"${em?'':' selected'}>👁 Todo el horario (solo lectura)</option><option value="e"${em?' selected':''}>🧑 Solo la fila de un empleado (solo lectura)</option></select><div id="ac4w" style="margin-top:6px;${em?'':'display:none'}"><small>Empleado</small><select id="ac4" style="width:100%">${S.emp.map(e=>`<option value="${esc(e.id)}"${e.id===d.emp?' selected':''}>${esc(e.n)}</option>`).join('')}</select></div><div style="margin-top:6px"><small>Tiempo de acceso</small><select id="ac2" style="width:100%">${durOpts(di)}</select></div></div><div class="row" style="margin-top:8px"><button class="b" onclick="devAccSet('${id}')">Aplicar</button><button class="b g" onclick="cl()">Volver</button></div>`)}
 async function devAccSet(id){const d=DEVL[id];if(!d)return;const role=$('#ac1')?$('#ac1').value:'g',now=Date.now();
- try{if(role=='a'){if(d.inv){const n={...d};['inv','dur','x','p','j'].forEach(k=>delete n[k]);n.a=1;await DDB.doc(id).set(n)}}
-  else{const du=DURS[+$('#ac2').value][1];
-   if(d.inv){await DDB.doc(id+'/dur').set(du);if(!d.p)await DDB.doc(id+'/x').set(du?now+du:0)}
-   else{const n={...d};delete n.a;n.inv=1;n.dur=du;n.x=du?now+du:0;n.j=rid();await DDB.doc(id).set(n)}}
+ try{if(role=='a'){if(d.inv){const n={...d};['inv','dur','x','p','j','m','emp'].forEach(k=>delete n[k]);n.a=1;await DDB.doc(id).set(n)}}
+  else{const du=DURS[+$('#ac2').value][1],m=$('#ac3').value,emp=m=='e'?$('#ac4').value:'';if(m=='e'&&!emp)return alert('No hay empleados para elegir.');
+   if(d.inv){await DDB.doc(id+'/m').set(m);await DDB.doc(id+'/emp').set(emp);if(du!==(d.dur||0)){await DDB.doc(id+'/dur').set(du);if(!d.p)await DDB.doc(id+'/x').set(du?now+du:0)}}
+   else{const n={...d};delete n.a;n.inv=1;n.dur=du;n.x=du?now+du:0;n.j=rid();n.m=m;n.emp=emp;await DDB.doc(id).set(n)}}
  }catch(e){alert('No se pudo guardar. Intenta de nuevo.');return}cl();accRefresh()}
 function devTime(id){const d=DEVL[id]||{};devBox(`<h3>⏱ Tiempo de acceso</h3><p><small>${esc(d.n||'')}. ${d.p?'Aún no abre el enlace; el tiempo empezará a contar cuando lo abra.':'El nuevo tiempo cuenta desde ahora.'}</small></p><select id="tm1" style="width:100%">${durOpts(4)}</select><div class="row" style="margin-top:8px"><button class="b" onclick="devTimeSet('${id}')">Aplicar</button><button class="b g" onclick="cl()">Volver</button></div>`)}
 async function devTimeSet(id){const d=DEVL[id];if(!d)return;const du=DURS[+$('#tm1').value][1],now=Date.now();
