@@ -794,7 +794,7 @@ const auId=(p,b)=>auPost('https://identitytoolkit.googleapis.com/v1/'+p+'?key='+
 let auP=null;
 function auToken(force){if(!AU)return Promise.resolve(null);if(!force&&AU.exp-Date.now()>12e4)return Promise.resolve(AU.it);
  if(!auP)auP=auPost('https://securetoken.googleapis.com/v1/token?key='+FB_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(AU.rt)}).then(j=>{auSet(j);return AU.it}).catch(e=>{if(/INVALID_REFRESH_TOKEN|TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND/.test(e.message)){AU=null;auSave()}return AU?AU.it:null}).finally(()=>{auP=null});return auP}
-function auLogin(msg){return new Promise(res=>{const o=document.createElement('div');o.className='mb';o.style.zIndex=1000;
+function auLogin(msg){return new Promise(res=>{const o=document.createElement('div');o.className='mb';o.style.zIndex=3000;
  o.innerHTML='<div class="mc"><h3>🔐 Iniciar sesión</h3><p><small>Entra como administrador para sincronizar tus horarios.</small></p><input id="aue" type="email" autocomplete="username" placeholder="Correo" style="width:100%"><input id="aup" type="password" autocomplete="current-password" placeholder="Contraseña" style="width:100%;margin-top:6px"><p id="aum"><small></small></p><div class="row"><button class="b" id="auok">Entrar</button></div></div>';
  document.body.appendChild(o);const q=s=>o.querySelector(s);if(msg)q('#aum').textContent=msg;
  const go=async()=>{const e=q('#aue').value.trim(),p=q('#aup').value;if(!e||!p)return;q('#auok').disabled=true;
@@ -918,7 +918,7 @@ const connForm=c=>`<label>URL de la base de datos<br><input id="sy1" style="widt
  <div class="row"><button class="b" onclick="syncSave()">Guardar y conectar</button><button class="b g" onclick="$('#sy2').value=genKey()">Generar clave</button></div>`;
 function viewA(){const c=cfgGet();
  if(!c)return `<div class="card"><h3>🔐 Accesos</h3><p><small>Este dispositivo no está conectado. Pide un enlace para ver los horarios.</small></p></div>`;
- if(c.inv)return `<div class="card"><h3>🔐 Tu acceso</h3><p>🔗 Estás conectado con un <b>${c.m=='w'?'acceso de editor con permisos limitados':'acceso de invitado de solo lectura'}</b>${c.m=='e'?' (solo tu horario)':''}${c.x?' que termina el '+esc(new Date(c.x).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})):' sin límite de tiempo'}.</p><small>Quien te invitó puede quitarte el acceso o cambiar el tiempo cuando quiera.</small><div class="row" style="margin-top:8px"><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button></div></div>`;
+ if(c.inv)return `<div class="card"><h3>🔐 Tu acceso</h3><p>🔗 Estás conectado con un <b>${c.m=='w'?'acceso de editor con permisos limitados':'acceso de invitado de solo lectura'}</b>${c.m=='e'?' (solo tu horario)':''}${c.x?' que termina el '+esc(new Date(c.x).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})):' sin límite de tiempo'}.</p><small>Quien te invitó puede quitarte el acceso o cambiar el tiempo cuando quiera.</small><div class="row" style="margin-top:8px"><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button><button class="b g" onclick="adminSwitch()">🔐 Soy administrador</button></div></div>`;
  if(Date.now()-ACC.t>5000)setTimeout(accRefresh,0);if(Date.now()-LOGT>5000)setTimeout(logRefresh,0);if(Date.now()-UG.t>30000)setTimeout(usageRefresh,0);
  return `<div class="card"><h3>🔐 Accesos <small>(quién puede ver tus horarios)</small></h3>
  <small>Cada persona recibe su propio enlace con un tiempo de acceso. Aquí ves quién está conectado y puedes quitar a cualquiera.</small></div>
@@ -1153,11 +1153,20 @@ document.addEventListener('keydown',ev=>{if(ev.key=='Escape'&&CP&&!$('#md').inne
  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()=='z'&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')&&!$('#md').innerHTML.trim()){ev.preventDefault();ev.shiftKey?redo():undo()}});
 /* ----- Pantalla de bienvenida: solo en dispositivos conectados a la nube; se quita cuando terminan de cargar los horarios ----- */
 /* ----- Pantalla de bloqueo: sin enlace o sin sesión no se muestra nada más ----- */
-function gateShow(msg,btn){const g=document.getElementById('gate')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'gate'}));
+function gateShow(msg,btn,fn){const g=document.getElementById('gate')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'gate'}));
  g.style.cssText='position:fixed;inset:0;z-index:2000;background:#15171e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font:600 20px system-ui,sans-serif';
  g.textContent='';const m=document.createElement('div');m.textContent=msg;g.appendChild(m);
- if(btn){const b=document.createElement('button');b.className='b';b.textContent=btn;b.onclick=()=>location.reload();g.appendChild(b)}
+ if(btn){const b=document.createElement('button');b.className='b';b.textContent=btn;b.onclick=fn||(()=>location.reload());g.appendChild(b)}
  Array.from(document.body.children).forEach(e=>{if(e!==g&&e.tagName!='SCRIPT')e.style.display='none'})}
+/* recuperación: el administrador entra solo con correo y contraseña; la URL y la clave se encuentran solas */
+async function auRecover(){if(!await auLogin())return;
+ try{const aud=JSON.parse(atob(AU.it.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud;let url='https://'+aud+'-default-rtdb.firebaseio.com',ks=null;
+  while(!ks){try{const r=await RF(url+'/horarios.json?shallow=true&auth='+encodeURIComponent(AU.it));if(r.ok)ks=Object.keys((await r.json())||{})}catch(e){}
+   if(!ks){const u=prompt('No encontré tu base de datos. Pega su URL (empieza con https://):');if(!u)return location.reload();url=u.trim().replace(/\/+$/,'')}}
+  const k=ks.filter(x=>!/_(43|dev|log|logcut)$/.test(x))[0];if(!k){alert('No encontré tus horarios en esa base de datos.');return location.reload()}
+  cfgSet({url,key:k});AU.kind='admin';auSave();location.reload()
+ }catch(e){alert('No se pudo recuperar el acceso. Intenta de nuevo.');location.reload()}}
+function adminSwitch(){if(confirm('Este dispositivo dejará de ser invitado y te pedirá correo y contraseña de administrador.\n\nSi no eres el administrador, perderás el acceso y tendrás que pedir un enlace nuevo. ¿Continuar?')){const c=cfgGet();cfgSet({url:c.url,key:c.key});location.reload()}}
 function splash(){if(!cfgGet())return null;
  const css=document.createElement('style');css.textContent=`#splash{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#15171e;color:#fff;font-family:system-ui,sans-serif;transition:opacity .4s}
  #splash.out{opacity:0;pointer-events:none}#splash .ic{font-size:64px;line-height:1}#splash h2{margin:0;font-size:32px}#splash .st{font-size:17px;font-weight:600;opacity:.9}
@@ -1185,7 +1194,7 @@ function splash(){if(!cfgGet())return null;
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="260" height="170"><g transform="rotate(-24 130 85)" fill="#808080" fill-opacity=".22" font-family="sans-serif" font-size="14" font-weight="700" text-anchor="middle"><text x="130" y="80">${esc(who)}</text><text x="130" y="100">${esc(when)}</text></g></svg>`;
   wm.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'};
  paint();setInterval(paint,2000)})();
-if(!cfgGet()){gateShow('🔒 Pide un enlace para ver los horarios.')}else{SEENOK=true;render();{const fin=splash();cloudInit().finally(()=>{if(!fin)return;if(kicked){const o=$('#splash');if(o)o.remove()}else fin(!!CLOUD)})}}
+if(!cfgGet()){gateShow('🔒 Pide un enlace o inicia sesión.','Iniciar sesión',auRecover)}else{SEENOK=true;render();{const fin=splash();cloudInit().finally(()=>{if(!fin)return;if(kicked){const o=$('#splash');if(o)o.remove()}else fin(!!CLOUD)})}}
 /* Pantalla completa: oculta la barra del navegador (PC y Android; en iPhone el navegador no lo permite, ahí se usa «Agregar a pantalla de inicio») */
 function fsTog(){const d=document,e=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}}catch(er){}}
 (function(){const e=document.documentElement,b=document.getElementById('fsb');if(b&&(e.requestFullscreen||e.webkitRequestFullscreen)&&document.fullscreenEnabled!==false)b.style.display='';
