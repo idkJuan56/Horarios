@@ -397,9 +397,31 @@ function seenOwn(){if(!isEditor()||!S.week)return;const all=seenAll(),o={};if(!a
 function seenOk(){const o={};seenWeeks().forEach(w=>o[MODE+'|'+w]=seenSnap(w));o[MODE+'|init']=1;seenPut(o);CHG=[];render()}
 function chgMark(){CHG.forEach(([e,d])=>{const td=document.querySelector('#hw td.c[data-e="'+e+'"][data-d="'+d+'"]');if(td)td.classList.add('chg')})}
 /* pantalla de «Realizando cambios…» cuando el administrador modifica el horario con la página del invitado abierta */
-function updOverlay(){let o=$('#updov');if(!o){o=document.createElement('div');o.id='updov';o.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(15,17,23,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:600 18px system-ui,sans-serif;gap:14px;text-align:center;padding:20px';document.body.appendChild(o)}
- o.innerHTML='<div class="spin"></div><div>🔄 Realizando cambios en el horario…</div><div style="font-weight:400;font-size:14px;opacity:.85">Un momento, se está actualizando</div>';
- clearTimeout(window._uo);window._uo=setTimeout(()=>{o.innerHTML='<div style="font-size:42px">✅</div><div>Horario actualizado</div>';window._uo=setTimeout(()=>{const x=$('#updov');if(x)x.remove()},1100)},1700)}
+function updOverlay(){let o=$('#updov');
+ if(!document.getElementById('updcss')){const c=document.createElement('style');c.id='updcss';c.textContent=`#updov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,12,17,.62);-webkit-backdrop-filter:blur(10px) saturate(.8);backdrop-filter:blur(10px) saturate(.8);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:uoin .25s ease-out;transition:opacity .35s ease}
+ #updov.out{opacity:0;pointer-events:none}
+ #updov .uc{width:min(340px,100%);padding:28px 24px 24px;border-radius:20px;text-align:center;color:#fff;background:linear-gradient(180deg,#232733,#1a1d27);border:1px solid #ffffff1a;box-shadow:0 24px 60px #0008;animation:uocard .3s cubic-bezier(.2,.8,.2,1)}
+ #updov .ui{position:relative;width:64px;height:64px;margin:0 auto 18px}
+ #updov .ui svg{position:absolute;inset:0;width:64px;height:64px}
+ #updov .ur{fill:none;stroke:#ffffff1f;stroke-width:4}
+ #updov .ua{fill:none;stroke:var(--ac,#e30613);stroke-width:4;stroke-linecap:round;stroke-dasharray:60 140;transform-origin:50% 50%;animation:uosp 1s linear infinite}
+ #updov .ic2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+ #updov .ic2 svg{position:static;width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+ #updov .ut{font-size:18px;font-weight:700;letter-spacing:-.01em}
+ #updov .us{margin-top:6px;font-size:14px;color:#ffffffa6;line-height:1.4}
+ #updov .ub2{height:4px;border-radius:99px;background:#ffffff1f;overflow:hidden;margin-top:20px}
+ #updov .ub2 i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,transparent,var(--ac,#e30613));animation:uobar 1.2s ease-in-out infinite}
+ #updov.ok .ui .ur{stroke:#22c55e33}#updov .okc{fill:none;stroke:#22c55e;stroke-width:4;stroke-linecap:round;stroke-dasharray:176;stroke-dashoffset:176;transform:rotate(-90deg);transform-origin:50% 50%;animation:uodr .5s ease-out forwards}
+ #updov .okk{fill:none;stroke:#22c55e;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:uodr .35s .35s ease-out forwards}
+ #updov.ok .ut{color:#4ade80}
+ @keyframes uosp{to{transform:rotate(360deg)}}@keyframes uobar{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+ @keyframes uodr{to{stroke-dashoffset:0}}@keyframes uoin{from{opacity:0}}@keyframes uocard{from{opacity:0;transform:translateY(14px) scale(.96)}}
+ @media (prefers-reduced-motion:reduce){#updov *{animation-duration:.01s!important}}`;document.head.appendChild(c)}
+ if(!o){o=document.createElement('div');o.id='updov';o.setAttribute('role','status');o.setAttribute('aria-live','polite');document.body.appendChild(o)}
+ o.className='';
+ o.innerHTML='<div class="uc"><div class="ui"><svg viewBox="0 0 64 64"><circle class="ur" cx="32" cy="32" r="28"/><circle class="ua" cx="32" cy="32" r="28"/></svg><div class="ic2"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div></div><div class="ut">Actualizando el horario</div><div class="us">Se están aplicando cambios. Un momento, por favor.</div><div class="ub2"><i></i></div></div>';
+ clearTimeout(window._uo);window._uo=setTimeout(()=>{o.classList.add('ok');o.innerHTML='<div class="uc"><div class="ui"><svg viewBox="0 0 64 64"><circle class="ur" cx="32" cy="32" r="28"/><circle class="okc" cx="32" cy="32" r="28"/><path class="okk" d="M21 33l8 8 15-17"/></svg></div><div class="ut">Horario actualizado</div><div class="us">Ya estás viendo la versión más reciente.</div></div>';
+  window._uo=setTimeout(()=>{o.classList.add('out');window._uo=setTimeout(()=>{const x=$('#updov');if(x)x.remove()},400)},1200)},1700)}
 function viewH(){
  return `${isGuest()?guestNotice():''}<div class="card np">${isGuest()&&!(can('gn')||can('vc')||can('ed')||can('mv')||can('sh'))?'':(()=>{
  const gen=can('gn')?`<button class="b pri" onclick="genAsk()" title="Reparte turnos respetando lo que esté fijado 📌">Generar horario</button>`:'',
