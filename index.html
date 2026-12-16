@@ -1270,17 +1270,33 @@ async function auRecover(){if(!await auLogin())return;
  }catch(e){alert('No se pudo recuperar el acceso. Intenta de nuevo.');location.reload()}}
 function adminSwitch(){if(confirm('Este dispositivo dejará de ser invitado y te pedirá correo y contraseña de administrador.\n\nSi no eres el administrador, perderás el acceso y tendrás que pedir un enlace nuevo. ¿Continuar?')){const c=cfgGet();cfgSet({url:c.url,key:c.key});location.reload()}}
 function splash(){if(!cfgGet())return null;
- const css=document.createElement('style');css.textContent=`#splash{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#15171e;color:#fff;font-family:system-ui,sans-serif;transition:opacity .4s}
- #splash.out{opacity:0;pointer-events:none}#splash .ic{font-size:64px;line-height:1}#splash h2{margin:0;font-size:32px}#splash .st{font-size:17px;font-weight:600;opacity:.9}
- #splash .br{width:min(260px,70vw);height:8px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden;margin-top:14px}
- #splash .br i{display:block;height:100%;width:40%;border-radius:99px;background:#ffc20e;animation:spbar 1.1s ease-in-out infinite}#splash.ok .br i{width:100%;animation:none}
- #splash .tx{font-size:15px;min-height:20px}@keyframes spbar{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
- @media (prefers-reduced-motion:reduce){#splash .br i{animation:none;width:100%;opacity:.6}}`;document.head.appendChild(css);
- const h=new Date().getHours(),o=document.createElement('div');o.id='splash';o.setAttribute('role','status');
- o.innerHTML='<div class="ic">📅</div><h2>¡Bienvenido!</h2><div class="st">'+(h>=5&&h<12?'Buenos días':h>=12&&h<19?'Buenas tardes':'Buenas noches')+' · '+esc(S.store)+'</div><div class="br"><i></i></div><div class="tx">Cargando horarios…</div>';
+ const ac=MODE=='43'?'#7c3aed':'#e30613',acl=MODE=='43'?'#a78bfa':'#ff5a5f';
+ const css=document.createElement('style');css.textContent=`#splash{--sa:${ac};--sl:${acl};position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(ellipse 70% 50% at 50% 38%,color-mix(in srgb,var(--sa) 22%,transparent),transparent 70%),linear-gradient(180deg,#14161d,#0d0f14);transition:opacity .5s ease,transform .5s ease}
+ #splash.out{opacity:0;transform:scale(1.03);pointer-events:none}
+ #splash .lg{width:92px;height:92px;border-radius:26px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--sl),var(--sa));box-shadow:0 14px 40px color-mix(in srgb,var(--sa) 45%,transparent),inset 0 1px 0 #fff4;animation:spin .6s cubic-bezier(.2,.8,.2,1) both,spfl 3.2s ease-in-out .6s infinite}
+ #splash .lg svg{width:48px;height:48px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ #splash .nm{margin:26px 0 0;font-size:28px;font-weight:700;letter-spacing:-.01em;animation:spup .6s .12s both}
+ #splash .sb{margin-top:6px;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#ffffff99;animation:spup .6s .2s both}
+ #splash .gr{margin-top:4px;font-size:15px;color:#ffffffb3;animation:spup .6s .28s both}
+ #splash .br{width:min(240px,66vw);height:4px;border-radius:99px;background:#ffffff1f;overflow:hidden;margin-top:34px;animation:spup .6s .36s both}
+ #splash .br i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,transparent,var(--sl),var(--sa));animation:spbar 1.2s ease-in-out infinite}
+ #splash.ok .br i,#splash.er .br i{width:100%;animation:none;transition:width .35s ease}#splash.er .br i{background:#f59e0b}
+ #splash .tx{margin-top:14px;font-size:14px;min-height:20px;color:#ffffffa6;animation:spup .6s .44s both;transition:color .3s}
+ #splash.ok .tx{color:#4ade80}#splash.er .tx{color:#fbbf24;max-width:320px;line-height:1.4}
+ #splash .ft{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom,0px));font-size:12px;color:#ffffff59;letter-spacing:.04em}
+ @keyframes spbar{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+ @keyframes spup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+ @keyframes spin{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+ @keyframes spfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+ @media (prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash .br i{width:100%;opacity:.6}}`;document.head.appendChild(css);
+ const h=new Date().getHours(),o=document.createElement('div');o.id='splash';o.setAttribute('role','status');o.setAttribute('aria-live','polite');
+ o.innerHTML='<div class="lg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8.5 15.2l2.3 2.3 4.7-4.7"/></svg></div>'
+  +'<h2 class="nm">'+esc(S.store)+'</h2><div class="sb">Horarios'+(MODE=='43'?' · 4x3':'')+'</div>'
+  +'<div class="gr">'+(h>=5&&h<12?'Buenos días':h>=12&&h<19?'Buenas tardes':'Buenas noches')+'</div>'
+  +'<div class="br"><i></i></div><div class="tx">Sincronizando horarios…</div><div class="ft">Gestión de turnos</div>';
  document.body.appendChild(o);const t0=Date.now();let done=false;
- const end=ok=>{if(done)return;done=true;setTimeout(()=>{o.classList.toggle('ok',ok);o.querySelector('.tx').textContent=ok?'✅ ¡Horarios listos!':'⚠ No se pudo conectar. Se muestra la última copia guardada.';
-  setTimeout(()=>{o.classList.add('out');setTimeout(()=>o.remove(),450)},ok?600:2000)},Math.max(0,1200-(Date.now()-t0)))};
+ const end=ok=>{if(done)return;done=true;setTimeout(()=>{o.classList.add(ok?'ok':'er');o.querySelector('.tx').textContent=ok?'✓ Horarios actualizados':'Sin conexión · mostrando la última copia guardada';
+  setTimeout(()=>{o.classList.add('out');setTimeout(()=>o.remove(),550)},ok?550:1800)},Math.max(0,1400-(Date.now()-t0)))};
  setTimeout(()=>end(false),12000);return end}
 /* ----- Privacidad del invitado: cubierta al salir de la página y marca de agua. No impide las capturas (el navegador no lo permite), solo las dificulta ----- */
 (function(){const css=document.createElement('style');css.textContent=`#priv{position:fixed;inset:0;z-index:400;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#15171e;color:#fff;font:700 22px system-ui,sans-serif;text-align:center;padding:20px}
