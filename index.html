@@ -596,7 +596,33 @@ function viewV(){visEnsure();const nb=VIS_BASE.length,newId=S.visNew;S.visNew=nu
   <small>Lo que escribas aquí se guarda como botón para la próxima vez.</small></div>
  ${(S.vis||[]).length?'':'<div class="row"><small>Aún no hay visitas. Agrega la primera arriba.</small></div>'}
  ${(S.vis||[]).map(v=>`<div id="vr_${v.id}" class="row ${v.id==newId?'vflash':''}" style="flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid #8883;padding:8px 0"><input style="width:46px;text-align:center" value="${esc(v.e)}" title="Emoji" onchange="visSet('${v.id}','e',this.value)"><input data-n style="width:150px" value="${esc(v.n)}" onchange="visSet('${v.id}','n',this.value)"><input type="color" value="${v.c}" onchange="visSet('${v.id}','c',this.value)">${DAYS.map((d,i)=>`<button class="b ${v.d[i]?'':'out'}" style="padding:3px 7px" onclick="visTog('${v.id}',${i})">${d}</button>`).join('')}<button class="b out" style="padding:3px 6px" title="Lunes a viernes" onclick="visDays('${v.id}','lv')">L–V</button><button class="b out" style="padding:3px 6px" onclick="visDays('${v.id}','all')">Todos</button><button class="b out" style="padding:3px 6px" onclick="visDays('${v.id}','none')">Ninguno</button><input style="width:130px" placeholder="Hora (opcional)" value="${esc(v.t||'')}" onchange="visSet('${v.id}','t',this.value)"><label style="cursor:pointer"><input type="checkbox" ${v.w=='noche'?'checked':''} onchange="visSet('${v.id}','w',this.checked?'noche':'')"> pasa de noche 🌙</label><button class="b out" style="padding:3px 7px" title="Duplicar (por ejemplo, otro día con otra hora)" onclick="visDup('${v.id}')">⧉</button><button class="x" onclick="visDel('${v.id}')" title="Quitar">✕</button>${v.d.some(Boolean)?'':'<small style="color:#ca8a04;font-weight:700">⚠ elige los días para que salga en el horario</small>'}</div>`).join('')}</div>`}
-function viewC(){const c=S.cfg;return `<div class="card"><h3>Tienda</h3><div class="row">Nombre <input value="${esc(S.store)}" onchange="S.store=this.value;save();render()"></div></div>
+/* ----- Reglas editables (se guardan por separado en cada modo, dentro de S.cfg.rl) ----- */
+let RLOFF=false;
+const RL=()=>S.cfg.rl||(S.cfg.rl={encM:true,encD:true,encN:false,list:[]});
+const RLSH=()=>[['M','Mañana'],['T','Tarde'],['N','Noche']].concat(MODE=='43'?[]:[['R','Intermedio'],['D','Domingo (D)']]);
+const rlG=k=>k=='DV'?'T':k=='NS'||k=='FN'?'N':k;
+const rlFor=(r,e)=>r.w==e.id||r.w=='r:'+e.r;
+const rlOff=(e,d)=>!RLOFF&&RL().list.some(r=>r.t=='off'&&r.d==d&&rlFor(r,e));
+function rlBlock(e,d,k,flat,res,n,i){if(RLOFF)return false;const g=rlG(k);return RL().list.some(r=>{if(!rlFor(r,e))return false;if(r.t=='off')return r.d==d;if(r.k!=g)return false;if(r.t=='no')return r.d<0||r.d==d;
+ let c=0;for(let j=0;j<n;j++)if(res[j]==i&&rlG(flat[j].k)==g)c++;return c>=r.n})}
+function rlSet(k,v){if(!can('cf'))return;RL()[k]=v;save();render()}
+function rlDel(x){if(!can('cf'))return;RL().list.splice(x,1);save();render()}
+function rlAdd(){if(!can('cf'))return;const t=$('#rlt').value,r={t,w:$('#rlw').value};if(t!='off')r.k=$('#rlk').value;if(t!='max')r.d=+$('#rld').value;else r.n=Math.max(0,Math.min(7,Math.round(+$('#rln').value||0)));
+ if(t=='off'&&r.d<0){alert('Elige el día.');return}RL().list.push(r);save();render()}
+function rlUi(){const t=$('#rlt').value;$('#rlk').hidden=t=='off';$('#rld').hidden=t=='max';$('#rln').hidden=t!='max'}
+function rlText(r){const e=S.emp.find(x=>x.id==r.w),w=r.w.startsWith('r:')?'Todo '+r.w.slice(2):e?e.n:'(empleado eliminado)',k=(RLSH().find(x=>x[0]==r.k)||[])[1];
+ return r.t=='off'?`${w} no trabaja: ${DAYS[r.d]}`:r.t=='no'?`${w} no hace ${k}${r.d<0?'':' el '+DAYS[r.d]}`:`${w}: máximo ${r.n} de ${k} por semana`}
+function rlCard(){const R=RL(),chk=(k,t)=>`<label class="row" style="cursor:pointer"><input type="checkbox" ${R[k]?'checked':''} onchange="rlSet('${k}',this.checked)"> ${t}</label>`;
+ return `<div class="card"><h3>⚙️ Reglas del generador (${MODE=='43'?'4x3':'5x2'})</h3><small>Solo aplican a este modo. Los turnos fijos 📌 tienen prioridad sobre las reglas.</small>
+ ${chk('encM','Exigir encargado en la mañana')}${chk('encD','Exigir al menos un encargado cada día, de lunes a sábado')}${chk('encN','Permitir encargados en las noches (se sigue prefiriendo a ayudantes)')}
+ <h4 style="margin:12px 0 4px">Mis reglas</h4>${R.list.map((r,x)=>`<div class="row" style="justify-content:space-between"><span>${esc(rlText(r))}</span><button class="b g" onclick="rlDel(${x})">Quitar</button></div>`).join('')||'<small>Todavía no agregas ninguna.</small>'}
+ <div class="row" style="margin-top:10px;flex-wrap:wrap"><select id="rlw"><option value="r:Encargado">Todo Encargado</option><option value="r:Ayudante">Todo Ayudante</option>${S.emp.filter(e=>e.r!='Auxiliar').map(e=>`<option value="${esc(e.id)}">${esc(e.n)}</option>`).join('')}</select>
+ <select id="rlt" onchange="rlUi()"><option value="no">no hace el turno</option><option value="off">no trabaja el día</option><option value="max">máximo por semana</option></select>
+ <select id="rlk">${RLSH().map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select>
+ <select id="rld"><option value="-1">cualquier día</option>${DAYS.map((x,k)=>`<option value="${k}">${x}</option>`).join('')}</select>
+ <input id="rln" type="number" min="0" max="7" value="2" style="width:70px" hidden>
+ <button class="b" onclick="rlAdd()">Agregar regla</button></div></div>`}
+function viewC(){const c=S.cfg;return `${rlCard()}<div class="card"><h3>Tienda</h3><div class="row">Nombre <input value="${esc(S.store)}" onchange="S.store=this.value;save();render()"></div></div>
  <div class="card"><h3>Jornada y reglas</h3><div class="row">${MODE=='43'?'Sección 4x3: todo el equipo trabaja 4 días y descansa 3. Cada día hay mañana (8–18), tarde (12–22) y noche (22–08). Sin turnos de 12 h, intermedio ni CEDIS.':'Jornada por defecto: 5 días de trabajo y 2 de descanso (5x2). A quien quieras en 6x1 (6 días de trabajo y 1 de descanso, hasta 48 h) cámbialo en «Empleados».'}</div>
  <div class="row">Horas semanales: mínimo <input type="number" style="width:70px" value="${c.min}" onchange="S.cfg.min=+this.value;save()"> máximo <input type="number" style="width:70px" value="${c.max}" onchange="S.cfg.max=+this.value;save()"></div>
  <div class="row">Descanso mínimo entre jornadas (h) <input type="number" style="width:70px" value="${c.rest}" onchange="S.cfg.rest=+this.value;save()"></div>
@@ -676,9 +702,9 @@ function solve(flat,main,D,rest,seed,pv,restN,fD,lo,nb){/* nb = {hi,lo}: máximo
  const nxt=(i,d,s)=>{const f=fxAt[d+1][i];return !f||(d+1)*1440+f.s-(d*1440+s.f)>=(isN(s.k)?(isN(f.k)?0:restN):rest)*60};
  const go=k=>{if(k==flat.length)return cnt.every((c,i)=>c>=lo[i]&&c<=D[i])&&(!nb||(ng.every((g,i)=>g>=nb.lo[i])&&(!nb.wh||wk.every((g,i)=>g>=nb.wl[i]))));if(nodes%256==0&&(TIMEUP||Date.now()>TLIM)){TIMEUP=TOUT=true;return false}if(++nodes>NODELIM)return false;const s=flat[k],d=s.d,fx=s.fixed!==undefined;
   if((k==0||flat[k-1].d!=d)&&cnt.some((c,i)=>c+(7-d)<lo[i]))return false;
-  let c=fx?[s.fixed]:[...Array(n).keys()].filter(i=>cnt[i]<D[i]&&!used[d][i]&&(!s.enc||main[i].r=='Encargado')&&(!s.noenc||main[i].r!='Encargado')&&(!s.ay||main[i].r=='Ayudante')&&d*1440+s.s-last[i]>=(ln[i]?(isN(s.k)?0:restN):rest)*60&&nxt(i,d,s)&&!(AVTM&&s.k=='M'&&tm[i]==d-1)&&!(s.k=='D'&&((pv[i]&&pv[i].sun=='D')||(fD>=0&&i!=fD)))&&!(s.k=='N'&&d==6&&ns[i])&&!(MODE=='43'&&isN(s.k)&&main[i].r=='Encargado'&&ng[i]>=1)&&!(nb&&isN(s.k)&&ng[i]>=nb.hi[i])&&!(nb&&nb.wh&&d>=5&&wk[i]>=nb.wh[i])).map(i=>[i,cnt[i]+rnd()*1.5+(isN(s.k)&&main[i].r=='Encargado'?10:0)+(nb&&isN(s.k)?ng[i]*1.2:0)+(nb&&nb.wh&&d>=5?wk[i]*1.2:0)]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+  let c=fx?[s.fixed]:[...Array(n).keys()].filter(i=>cnt[i]<D[i]&&!used[d][i]&&(!s.enc||main[i].r=='Encargado')&&(!s.noenc||main[i].r!='Encargado')&&(!s.ay||main[i].r=='Ayudante')&&d*1440+s.s-last[i]>=(ln[i]?(isN(s.k)?0:restN):rest)*60&&nxt(i,d,s)&&!(AVTM&&s.k=='M'&&tm[i]==d-1)&&!(s.k=='D'&&((pv[i]&&pv[i].sun=='D')||(fD>=0&&i!=fD)))&&!(s.k=='N'&&d==6&&ns[i])&&!(MODE=='43'&&!RL().encN&&isN(s.k)&&main[i].r=='Encargado'&&ng[i]>=1)&&!rlBlock(main[i],d,s.k,flat,res,k,i)&&!(nb&&isN(s.k)&&ng[i]>=nb.hi[i])&&!(nb&&nb.wh&&d>=5&&wk[i]>=nb.wh[i])).map(i=>[i,cnt[i]+rnd()*1.5+(isN(s.k)&&main[i].r=='Encargado'?10:0)+(nb&&isN(s.k)?ng[i]*1.2:0)+(nb&&nb.wh&&d>=5?wk[i]*1.2:0)]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
   for(const i of c){const pl=last[i],pn=ln[i],pns=ns[i],en=main[i].r=='Encargado',ptm=tm[i];cnt[i]++;if(isN(s.k))ng[i]++;if(d>=5)wk[i]++;if(!fx)used[d][i]=true;last[i]=d*1440+s.f;if(s.k=='T')tm[i]=d;ln[i]=s.k=='N'||s.k=='NS';if(s.k=='NS')ns[i]=true;if(en)dE[d]++;res[k]=i;
-   const end=k+1==flat.length||flat[k+1].d!=d;if((!end||nE<2||d==6||dE[d]>0)&&go(k+1))return true;
+   const end=k+1==flat.length||flat[k+1].d!=d;if((!end||!RL().encD||nE<2||d==6||dE[d]>0)&&go(k+1))return true;
    cnt[i]--;if(isN(s.k))ng[i]--;if(d>=5)wk[i]--;if(!fx)used[d][i]=false;last[i]=pl;tm[i]=ptm;ln[i]=pn;ns[i]=pns;if(en)dE[d]--}return false};
  return go(0)?res.slice():null}
 function gen(){snap();S.cfg.days=5;TIMEUP=TOUT=false;TLIM=Date.now()+GEN_MS;const TEND=TLIM;const main=S.emp.filter(e=>e.r!='Auxiliar'),aux=S.emp.filter(e=>e.r=='Auxiliar'),nR=e=>((S.rest||{})[e.id]||[]).filter(Boolean).length;
@@ -688,16 +714,16 @@ function gen(){snap();S.cfg.days=5;TIMEUP=TOUT=false;TLIM=Date.now()+GEN_MS;cons
     useFx=false ignora turnos y descansos fijos (solo para diagnosticar por qué no hay solución) */
  const AUXPICK=[0,1,2,3,4].sort(()=>Math.random()-.5);
  const build=(useFx,encN)=>{const sl=[...Array(7)].map(()=>[]);
-  if(MODE=='43'){for(let d=0;d<5;d++)sl[d].push({k:'M',enc:NOENCM?0:1},{k:'T'},{k:'N',noenc:encN?0:1});for(let d=5;d<7;d++)sl[d].push({k:'M'},{k:'T'},{k:'N',noenc:encN?0:1})/* sáb y dom: mañana y tarde las puede hacer cualquier ayudante */}
-  else{for(let d=0;d<6;d++){sl[d].push({k:'M',enc:NOENCM?0:1},{k:'T'},{k:d==5?'NS':'N',noenc:encN?0:1})}for(let d=0;d<6;d++)sl[d].push({k:'R'});sl[6].push({k:'D'},{k:'R'},{k:'N',noenc:encN?0:1})}
+  if(MODE=='43'){for(let d=0;d<5;d++)sl[d].push({k:'M',enc:NOENCM||!RL().encM?0:1},{k:'T'},{k:'N',noenc:encN||RL().encN?0:1});for(let d=5;d<7;d++)sl[d].push({k:'M'},{k:'T'},{k:'N',noenc:encN||RL().encN?0:1})/* sáb y dom: mañana y tarde las puede hacer cualquier ayudante */}
+  else{for(let d=0;d<6;d++){sl[d].push({k:'M',enc:NOENCM||!RL().encM?0:1},{k:'T'},{k:d==5?'NS':'N',noenc:encN||RL().encN?0:1})}for(let d=0;d<6;d++)sl[d].push({k:'R'});sl[6].push({k:'D'},{k:'R'},{k:'N',noenc:encN||RL().encN?0:1})}
   const fxs=[];if(useFx)S.emp.forEach(e=>(S.sch[e.id]||[]).forEach((c,d)=>{if(c&&c.fx&&d<7)fxs.push({e,d,c})}));
   fxs.forEach(f=>{const i=sl[f.d].findIndex(s=>grp(s.k)==grp(f.c.k));if(i>=0)sl[f.d].splice(i,1)});
-  const fxMain=fxs.filter(f=>f.e.r!='Auxiliar').map(f=>({...f,i:main.indexOf(f.e)})),Dv=main.map(e=>{const a=nAus(e),r=useFx?nR(e):0;return Math.max(0,Math.min(lim(e).d,7-r-a-(a&&!r?1:0)))});
+  const fxMain=fxs.filter(f=>f.e.r!='Auxiliar').map(f=>({...f,i:main.indexOf(f.e)})),Dv=main.map(e=>{const a=nAus(e),r=useFx?nR(e):0;return Math.max(0,Math.min(lim(e).d,7-r-a-(a&&!r?1:0),7-[0,1,2,3,4,5,6].filter(d=>rlOff(e,d)||ausOf(e.id,d)||(useFx&&((S.rest||{})[e.id]||[])[d])).length))});
   /* 4x3: si el equipo principal no alcanza, el auxiliar cubre solo las tardes entre semana que falten, sin noches ni fin de semana; el resto lo reparte el generador */
   const auxA=[];if(MODE=='43'&&useFx&&aux.length){const a0=aux[0],free=d=>!(((S.sch[a0.id]||[])[d]||{}).fx)&&!ausOf(a0.id,d)&&!(((S.rest||{})[a0.id]||[])[d]);
    let ex=Math.max(0,sl.reduce((t,a)=>t+a.length,0)+fxMain.length-Dv.reduce((a,b)=>a+b,0));
    for(const d of AUXPICK){if(ex<=0)break;const i=sl[d].findIndex(x=>x.k=='T');if(i>=0&&free(d)){sl[d].splice(i,1);auxA.push(d);ex--}}}
-  return{sl,fxs,fxMain,Dv,useFx,auxA,encN,req:sl.reduce((t,a)=>t+a.length,0)+fxMain.length,cap:Dv.reduce((a,b)=>a+b,0)}};
+  return{sl,fxs,fxMain,Dv,useFx,auxA,encN:encN||RL().encN,req:sl.reduce((t,a)=>t+a.length,0)+fxMain.length,cap:Dv.reduce((a,b)=>a+b,0)}};
  /* ---- 4x3: descansos juntos ----
     restBlocks: cuántos «bloques» de descanso tiene alguien en la semana (t = días de descanso con que terminó la semana pasada; si empieza la semana descansando, eso continúa el bloque anterior y no cuenta como bloque nuevo) */
  const restBlocks=(R,t)=>{const runs=[];R.forEach(d=>{const l=runs[runs.length-1];if(l&&l[l.length-1]==d-1)l.push(d);else runs.push([d])});const lead=runs.length>0&&runs[0][0]==0,u=t==null;let good;
@@ -708,11 +734,11 @@ function gen(){snap();S.cfg.days=5;TIMEUP=TOUT=false;TLIM=Date.now()+GEN_MS;cons
  const winCombos=(B,nb)=>{const{sl,fxMain,Dv}=B,nM=main.length,slots=Array(7).fill(0);sl.forEach((a,d)=>slots[d]=a.length);fxMain.forEach(f=>slots[f.d]++);
   const capD=slots.map(x=>nM-x);if(capD.some(x=>x<0))return[];const exact=B.cap==B.req,J21=MODE=='43'&&RPAT()=='j21';
   const encI=main.map((e,i)=>i).filter(i=>main[i].r=='Encargado'),ayI=main.map((e,i)=>i).filter(i=>main[i].r=='Ayudante'),nE=encI.length,nA=ayI.length;
-  const encLim=slots.map((_,d)=>(sl[d].some(x=>x.enc)||(nE>=2&&d<6))?nE-1:nE),ayLim=slots.map((_,d)=>(!B.encN&&sl[d].some(x=>isN(x.k)&&x.noenc))?nA-1:nA);
+  const encLim=slots.map((_,d)=>(sl[d].some(x=>x.enc)||(RL().encD&&nE>=2&&d<6))?nE-1:nE),ayLim=slots.map((_,d)=>(!B.encN&&sl[d].some(x=>isN(x.k)&&x.noenc))?nA-1:nA);
   const tr=main.map(prevTrail),recW=main.map(e=>{let c=0;for(let w=1;w<=FAIRN;w++){const x=S.weeks[addDays(S.week,-7*w)];if(x)((x.sch||{})[e.id]||[]).forEach((q,d)=>{if(q&&d>=5)c++})}return c});
   const opts=[];
   for(let i=0;i<nM;i++){const e=main[i],L=7-Dv[i];if(L<=0){opts.push([{R:[],c:0,sc:0,w:0}]);continue}if(L>5)return[];
-   let Wm=0,Fm=0;fxMain.forEach(f=>{if(f.i==i)Wm|=1<<f.d});for(let d=0;d<7;d++)if(((B.useFx&&((S.rest||{})[e.id]||[])[d]))||ausOf(e.id,d))Fm|=1<<d;
+   let Wm=0,Fm=0;fxMain.forEach(f=>{if(f.i==i)Wm|=1<<f.d});for(let d=0;d<7;d++)if(((B.useFx&&((S.rest||{})[e.id]||[])[d]))||ausOf(e.id,d)||rlOff(e,d))Fm|=1<<d;
    if(Wm&Fm)return[];const all=[];
    for(let m=0;m<128;m++){let pc=0;for(let d=0;d<7;d++)if(m>>d&1)pc++;if(pc!=L||(m&Wm)||(m&Fm)!=Fm)continue;
     const R=[];for(let d=0;d<7;d++)if(m>>d&1)R.push(d);const b=restBlocks(R,tr[i]);let c=Math.max(0,b.blocks-1)*10,t='3';
@@ -823,6 +849,7 @@ function gen(){snap();S.cfg.days=5;TIMEUP=TOUT=false;TLIM=Date.now()+GEN_MS;cons
    S.cfg.rest=rest0;
    if(Object.values(S.aus||{}).some(a=>a&&a.some(Boolean))&&tryT(()=>{S.aus={};return search(build(true,true),true,S.cfg.restN,t)}))why.push('las ausencias (vacaciones, incapacidades, permisos o faltas) de esta semana');
    S.aus=aus0;
+   if(RL().list.length&&tryT(()=>{RLOFF=true;try{return search(build(true,true),true,S.cfg.restN,t)}finally{RLOFF=false}}))why.push('alguna de tus reglas personalizadas (quítala o cámbiala en Configuración)');
    if(tryT(()=>{NOENCM=true;return search(build(true,true),true,S.cfg.restN,t)}))why.push('exigir encargado en la mañana todos los días');
   }finally{S.cfg.rest=rest0;S.aus=aus0;NOENCM=false}
   let diag=why.length?'Lo que más estorba: '+why.join('; ')+'.':'Ninguna regla suelta lo explica: son varias juntas o falta personal.';
