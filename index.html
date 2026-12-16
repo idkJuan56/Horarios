@@ -137,6 +137,13 @@ header .tl{margin-left:5px}
 .tips p{margin:10px 0 0}
 main{padding-bottom:80px}
 @media(max-width:640px){header .tl{margin:2px 0 0}main{padding-bottom:80px}}
+.ug-st{display:inline-flex;align-items:center;gap:7px;padding:3px 11px;border-radius:99px;border:1px solid var(--c);font-size:13px;font-weight:600;margin:4px 0 10px}.ug-st i,.ug-leg i{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block}
+.ug-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}.ug-box{display:flex;gap:14px;align-items:center;border:1px solid var(--bd);border-radius:10px;padding:12px}
+.ug-ring{flex:none;width:82px;height:82px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,var(--cd) 76%,transparent 78%),conic-gradient(var(--c) calc(var(--p)*1%),#8883 0)}
+.ug-t{font-weight:600}.ug-v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.ug-v small,.ug-box>div>small,.ug-fine{color:var(--mu);font-weight:400}
+.ug-h{margin:16px 0 6px}.ug-stack{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden}.ug-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 16px;margin-top:8px}.ug-leg div{display:flex;align-items:center;gap:7px}.ug-leg b{margin-left:auto}
+.ug-d{margin-top:14px;border-top:1px solid var(--bd);padding-top:10px}.ug-d summary{cursor:pointer;font-weight:600}.ug-dev{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin-top:8px}.ug-dev div{grid-column:1/-1;height:5px;border-radius:3px;background:#8883}.ug-dev div i{display:block;height:100%;border-radius:3px;background:var(--ac)}
+.ug-fine,.ug-note{font-size:13px;margin:10px 0 0}
 </style></head><body>
 <header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t5" onclick="tab('t')" title="Hoy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="tl"> Hoy</span></button><button id="t1" onclick="tab('h')" title="Horario"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="tl"> Configuración</span></button><button id="t4" onclick="tab('a')" title="Accesos y dispositivos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span class="tl"> Accesos</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
 <main id="m"></main><div id="md"></div>
@@ -397,31 +404,9 @@ function seenOwn(){if(!isEditor()||!S.week)return;const all=seenAll(),o={};if(!a
 function seenOk(){const o={};seenWeeks().forEach(w=>o[MODE+'|'+w]=seenSnap(w));o[MODE+'|init']=1;seenPut(o);CHG=[];render()}
 function chgMark(){CHG.forEach(([e,d])=>{const td=document.querySelector('#hw td.c[data-e="'+e+'"][data-d="'+d+'"]');if(td)td.classList.add('chg')})}
 /* pantalla de «Realizando cambios…» cuando el administrador modifica el horario con la página del invitado abierta */
-function updOverlay(){let o=$('#updov');
- if(!document.getElementById('updcss')){const c=document.createElement('style');c.id='updcss';c.textContent=`#updov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,12,17,.62);-webkit-backdrop-filter:blur(10px) saturate(.8);backdrop-filter:blur(10px) saturate(.8);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:uoin .25s ease-out;transition:opacity .35s ease}
- #updov.out{opacity:0;pointer-events:none}
- #updov .uc{width:min(340px,100%);padding:28px 24px 24px;border-radius:20px;text-align:center;color:#fff;background:linear-gradient(180deg,#232733,#1a1d27);border:1px solid #ffffff1a;box-shadow:0 24px 60px #0008;animation:uocard .3s cubic-bezier(.2,.8,.2,1)}
- #updov .ui{position:relative;width:64px;height:64px;margin:0 auto 18px}
- #updov .ui svg{position:absolute;inset:0;width:64px;height:64px}
- #updov .ur{fill:none;stroke:#ffffff1f;stroke-width:4}
- #updov .ua{fill:none;stroke:var(--ac,#e30613);stroke-width:4;stroke-linecap:round;stroke-dasharray:60 140;transform-origin:50% 50%;animation:uosp 1s linear infinite}
- #updov .ic2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
- #updov .ic2 svg{position:static;width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
- #updov .ut{font-size:18px;font-weight:700;letter-spacing:-.01em}
- #updov .us{margin-top:6px;font-size:14px;color:#ffffffa6;line-height:1.4}
- #updov .ub2{height:4px;border-radius:99px;background:#ffffff1f;overflow:hidden;margin-top:20px}
- #updov .ub2 i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,transparent,var(--ac,#e30613));animation:uobar 1.2s ease-in-out infinite}
- #updov.ok .ui .ur{stroke:#22c55e33}#updov .okc{fill:none;stroke:#22c55e;stroke-width:4;stroke-linecap:round;stroke-dasharray:176;stroke-dashoffset:176;transform:rotate(-90deg);transform-origin:50% 50%;animation:uodr .5s ease-out forwards}
- #updov .okk{fill:none;stroke:#22c55e;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:uodr .35s .35s ease-out forwards}
- #updov.ok .ut{color:#4ade80}
- @keyframes uosp{to{transform:rotate(360deg)}}@keyframes uobar{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
- @keyframes uodr{to{stroke-dashoffset:0}}@keyframes uoin{from{opacity:0}}@keyframes uocard{from{opacity:0;transform:translateY(14px) scale(.96)}}
- @media (prefers-reduced-motion:reduce){#updov *{animation-duration:.01s!important}}`;document.head.appendChild(c)}
- if(!o){o=document.createElement('div');o.id='updov';o.setAttribute('role','status');o.setAttribute('aria-live','polite');document.body.appendChild(o)}
- o.className='';
- o.innerHTML='<div class="uc"><div class="ui"><svg viewBox="0 0 64 64"><circle class="ur" cx="32" cy="32" r="28"/><circle class="ua" cx="32" cy="32" r="28"/></svg><div class="ic2"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div></div><div class="ut">Actualizando el horario</div><div class="us">Se están aplicando cambios. Un momento, por favor.</div><div class="ub2"><i></i></div></div>';
- clearTimeout(window._uo);window._uo=setTimeout(()=>{o.classList.add('ok');o.innerHTML='<div class="uc"><div class="ui"><svg viewBox="0 0 64 64"><circle class="ur" cx="32" cy="32" r="28"/><circle class="okc" cx="32" cy="32" r="28"/><path class="okk" d="M21 33l8 8 15-17"/></svg></div><div class="ut">Horario actualizado</div><div class="us">Ya estás viendo la versión más reciente.</div></div>';
-  window._uo=setTimeout(()=>{o.classList.add('out');window._uo=setTimeout(()=>{const x=$('#updov');if(x)x.remove()},400)},1200)},1700)}
+function updOverlay(){let o=$('#updov');if(!o){o=document.createElement('div');o.id='updov';o.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(15,17,23,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:600 18px system-ui,sans-serif;gap:14px;text-align:center;padding:20px';document.body.appendChild(o)}
+ o.innerHTML='<div class="spin"></div><div>🔄 Realizando cambios en el horario…</div><div style="font-weight:400;font-size:14px;opacity:.85">Un momento, se está actualizando</div>';
+ clearTimeout(window._uo);window._uo=setTimeout(()=>{o.innerHTML='<div style="font-size:42px">✅</div><div>Horario actualizado</div>';window._uo=setTimeout(()=>{const x=$('#updov');if(x)x.remove()},1100)},1700)}
 function viewH(){
  return `${isGuest()?guestNotice():''}<div class="card np">${isGuest()&&!(can('gn')||can('vc')||can('ed')||can('mv')||can('sh'))?'':(()=>{
  const gen=can('gn')?`<button class="b pri" onclick="genAsk()" title="Reparte turnos respetando lo que esté fijado 📌">Generar horario</button>`:'',
@@ -1170,15 +1155,31 @@ async function usageRefresh(force){const c=cfgGet();if(!c||c.inv||(!force&&Date.
  try{const r=await fetch(logBase(c)+'.json?shallow=true&t='+Date.now(),NC);if(r.ok)UG.logN=Object.keys((await r.json())||{}).length}catch(e){}
  const el=$('#aus');if(el)el.innerHTML=usageHtml()}
 function usageHtml(){const c=cfgGet();if(!c||c.inv)return '';
- const bar=(p,l)=>`<div style="height:10px;border-radius:6px;background:#8883;overflow:hidden;margin:4px 0"><div style="height:100%;width:${Math.min(100,Math.max(p>0?1:0,p))}%;background:${p>=90?'#dc2626':p>=70?'#d97706':'#16a34a'}"></div></div>`;
+ const MAXD=360*1048576,MAXS=1073741824,day=dlDay();
  const avg=LOGL&&LOGL.length?LOGL.reduce((t,e)=>t+encL(e),0)/LOGL.length+60:450,logB=(UG.logN==null?(LOGL||[]).length:UG.logN)*avg,
-  cfgB=encL(lastMain||'')+30,wkB=Object.values(lastWk).reduce((t,j)=>t+encL(j)+30,0),devB=encL(ACC.list||[]),tot=cfgB+wkB+devB+logB,sp=tot/1073741824*100;
- const day=dlDay(),now=Date.now();let dl=0,n=0,me=c.id;(ACC.list||[]).forEach(([id,d])=>{if(id==me)return;if(d.dl&&d.dl.d==day){dl+=+d.dl.b||0;n++}});dl+=DLB;const dp=dl/(360*1048576)*100;
- return `<p style="margin:2px 0"><b>⬇ Descargas de hoy: ≈ ${fmtB(dl)}</b> de 360 MB <span class="${dp>=90?'bad':dp>=70?'wn':'ok'}">(${dp<1?'<1':Math.round(dp)}% · quedan ≈ ${fmtB(Math.max(0,360*1048576-dl))})</span></p>${bar(dp)}
- <small>Este dispositivo: ${fmtB(DLB)}${n?' · otros '+n+' dispositivo'+(n>1?'s':'')+': '+fmtB(dl-DLB):''}. Es una estimación (no incluye el cifrado de la conexión y los dispositivos con una versión anterior de la página no reportan). El contador de Firebase se reinicia a medianoche, hora del Pacífico de EE. UU.</small>
- <p style="margin:10px 0 2px"><b>💾 Guardado: ≈ ${fmtB(tot)}</b> de 1 GB <span class="ok">(${sp<0.01?'<0.01':sp.toFixed(2)}%)</span></p>${bar(sp)}
- <small>Horarios ${fmtB(wkB)} · configuración ${fmtB(cfgB)} · historial ${fmtB(logB)}${UG.logN!=null?' ('+UG.logN+' entradas)':''} · dispositivos ${fmtB(devB)}.</small>
- ${dp>=70?'<p class="wn">⚠ Estás cerca del límite diario de descargas. Cierra la página en dispositivos que no uses y evita dejar muchas pestañas abiertas.</p>':''}`}
+  cfgB=encL(lastMain||'')+30,wkB=Object.values(lastWk).reduce((t,j)=>t+encL(j)+30,0),devB=encL(ACC.list||[]),tot=cfgB+wkB+devB+logB;
+ const devs=[[(MYN||'Este dispositivo')+' (este)',DLB]];(ACC.list||[]).forEach(([id,d])=>{if(id!=c.id&&d.dl&&d.dl.d==day&&+d.dl.b)devs.push([d.n||'Dispositivo',+d.dl.b])});
+ devs.sort((x,y)=>y[1]-x[1]);
+ const dl=devs.reduce((t,x)=>t+x[1],0),dp=dl/MAXD*100,sp=tot/MAXS*100,worst=Math.max(dp,sp);
+ /* reinicio del contador y proyección del día (hora del Pacífico) */
+ const [h,m]=new Date().toLocaleTimeString('en-GB',{timeZone:'America/Los_Angeles'}).split(':').map(Number),min=h%24*60+m,left=1440-min,
+  proj=min>=120?dl/min*1440:null;
+ const col=p=>p>=90?'#dc2626':p>=70?'#d97706':'#16a34a',pct=p=>p<=0?'0':p<0.1?'<0.1':p<10?p.toFixed(1):Math.round(p);
+ const est=worst>=90?'Límite casi alcanzado':worst>=70?'Atención':'Todo en orden';
+ const gauge=(t,used,max,p,foot)=>`<div class="ug-box"><div class="ug-ring" style="--p:${Math.min(100,p>0?Math.max(1,p):0)};--c:${col(p)}" role="img" aria-label="${t}: ${pct(p)}% usado"><b>${pct(p)}%</b></div>
+  <div><div class="ug-t">${t}</div><div class="ug-v">${fmtB(used)} <small>de ${max}</small></div><small>${foot}</small></div></div>`;
+ const parts=[['Horarios',wkB,'#2563eb'],['Historial',logB,'#9333ea'],['Configuración',cfgB,'#0d9488'],['Dispositivos',devB,'#db2777']];
+ return `<div class="ug-st" style="--c:${col(worst)}"><i></i>${est}</div>
+ <div class="ug-grid">${gauge('Descargas de hoy',dl,'360 MB',dp,`Quedan ${fmtB(Math.max(0,MAXD-dl))}. Se reinicia en ${Math.floor(left/60)} h ${left%60} min`)}
+ ${gauge('Espacio guardado',tot,'1 GB',sp,`Libres ${fmtB(Math.max(0,MAXS-tot))}`)}</div>
+ ${proj==null?'':`<p class="ug-note">A este ritmo, hoy cerrarías en ≈ <b>${fmtB(proj)}</b> (${pct(proj/MAXD*100)}% del límite diario).</p>`}
+ ${worst>=70?`<p class="wn">⚠ ${dp>=70?'Cierra la página en los dispositivos que no uses y evita tener varias pestañas abiertas.':'Purga el historial de cambios para liberar espacio.'}</p>`:''}
+ <h4 class="ug-h">En qué se usa el espacio</h4>
+ <div class="ug-stack">${parts.map(([n,v,k])=>`<span style="flex:${v} 1 0;background:${k}" title="${n}: ${fmtB(v)}"></span>`).join('')}</div>
+ <div class="ug-leg">${parts.map(([n,v,k])=>`<div><i style="background:${k}"></i>${n}${n=='Historial'&&UG.logN!=null?' ('+UG.logN+')':''}<b>${fmtB(v)}</b></div>`).join('')}</div>
+ <details class="ug-d" ${UG.open?'open':''} ontoggle="UG.open=this.open"><summary>Descargas por dispositivo (${devs.length})</summary>
+ ${devs.map(([n,v])=>`<div class="ug-dev"><span>${esc(n)}</span><b>${fmtB(v)}</b><div><i style="width:${dl?v/dl*100:0}%"></i></div></div>`).join('')}</details>
+ <p class="ug-fine">Cifras aproximadas: no incluyen el cifrado de la conexión ni los dispositivos con una versión anterior de la página.</p>`}
 function purgeDlg(){devBox(`<h3>🧹 Purgar historial</h3><p><small>Borra entradas del historial de cambios de la nube para liberar espacio. No toca tus horarios, empleados ni accesos. Sin esto, el historial ya se limpia solo: borra lo de más de 14 días y guarda como máximo 200 entradas.</small></p>
  <select id="pg1" style="width:100%"><option value="14">Más de 14 días</option><option value="7">Más de 7 días</option><option value="1">Más de 1 día</option><option value="0">Todo el historial</option></select>
  <div class="row" style="margin-top:8px"><button class="b r" onclick="logPurge(+$('#pg1').value)">Purgar</button><button class="b g" onclick="cl()">Cancelar</button></div>`)}
