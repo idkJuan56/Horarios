@@ -105,8 +105,13 @@ body.ro td.c,body.ro .c{cursor:default!important}
 td.c.chg{outline:3px solid #2563eb;outline-offset:-3px}
 #hw.fs .fsb .hint{display:none}.fsw{display:flex;align-items:center;gap:8px}.fsw .b{margin:0;min-width:44px;min-height:40px}
 #hw.fs table{width:100%;height:100%}#hw.fs td.c{height:52px}#hw.fs .ub{flex-wrap:wrap;justify-content:flex-end}
+.hoy .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.hoy .clk{font-size:38px;font-weight:800;line-height:1}
+.hoy h3{margin:14px 0 6px;font-size:15px}.hoy h3 small{color:var(--mu);font-weight:600}
+.tr{display:flex;align-items:center;gap:10px;background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:6px 0}.tr.dn{opacity:.55}
+.tdot{width:12px;height:12px;border-radius:50%;flex:none}.tn{flex:1;min-width:0;display:flex;flex-direction:column}.tn small,.tt small{color:var(--mu)}
+.tt{text-align:right;display:flex;flex-direction:column;white-space:nowrap}.tt b{font-size:16px}
 </style></head><body>
-<header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t1" onclick="tab('h')" title="Horario">📅<span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas">📍<span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración">⚙️<span class="tl"> Configuración</span></button><button id="t4" onclick="tab('a')" title="Accesos y dispositivos">🔐<span class="tl"> Accesos</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
+<header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t5" onclick="tab('t')" title="Hoy">🕐<span class="tl"> Hoy</span></button><button id="t1" onclick="tab('h')" title="Horario">📅<span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas">📍<span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración">⚙️<span class="tl"> Configuración</span></button><button id="t4" onclick="tab('a')" title="Accesos y dispositivos">🔐<span class="tl"> Accesos</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
 <main id="m"></main><div id="md"></div>
 <script>
 const MK='oxxo_mode',MODE=(()=>{try{return localStorage.getItem(MK)=='43'?'43':'52'}catch(e){return'52'}})(),K='oxxo_simple_v3'+(MODE=='43'?'_43':''),NK=MODE=='43'?['N']:['N','NS'],DAYS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],$=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,8);
@@ -286,11 +291,51 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape'&&FS&&!$('#md').innerH
 async function modeSet(m){if(m==MODE)return;if(lsT)lsNow();clearTimeout(cSaveT);cSaveT=null;
  if(CLOUD){try{await cloudFlush();while(cBusy)await new Promise(r=>setTimeout(r,80))}catch(e){}}
  try{localStorage.setItem(MK,m)}catch(e){}location.reload()}
-function tab(t){if((t=='c'&&!can('cf'))||(t=='v'&&!can('vs')))t='h';S.tab=t;save();render()}
+function tab(t){if((t=='c'&&!can('cf'))||(t=='v'&&!can('vs')))t='h';if(t=='t')TDO=0;S.tab=t;save();render()}
+/* ----- Vista «Hoy»: quién trabaja hoy, quién entra y quién sale (se actualiza sola cada medio minuto) ----- */
+let TDO=0;/* desplazamiento en días respecto a hoy (0 = hoy) */
+if(/[?&]hoy\b/.test(location.search))S.tab='t';/* atajo: index.html?hoy abre directo esta vista */
+const tdInfo=off=>{const t=new Date();t.setHours(12,0,0,0);t.setDate(t.getDate()+off);return{s:iso(t),w:monday(iso(t)),d:(t.getDay()+6)%7,t}};
+function tdWeek(w){if(S.week==w)return{sch:S.sch||{},aus:S.aus||{},ev:S.ev||[],draft:!!(S.draft&&S.draft[w])};const x=S.weeks&&S.weeks[w];return x?{sch:x.sch||{},aus:x.aus||{},ev:x.ev||[],draft:!!(S.draft&&S.draft[w])}:null}
+const tdDur=m=>{m=Math.max(0,Math.round(m));const h=m/60|0,r=m%60;return h?h+' h'+(r?' '+r+' min':''):r+' min'};
+function tdGo(n){TDO=n==0?0:TDO+n;render()}
+function viewT(){
+ const I=tdInfo(TDO),Pv=tdInfo(TDO-1),live=TDO==0,now=new Date(),nowM=now.getHours()*60+now.getMinutes();
+ const nav=`<div class="row np" style="justify-content:space-between"><button class="b out" onclick="tdGo(-1)">◀ ${TDO==1?'Hoy':'Antes'}</button>${live?'':'<button class="b" onclick="tdGo(0)">Hoy</button>'}<button class="b out" onclick="tdGo(1)">${TDO==-1?'Hoy':'Después'} ▶</button></div>`;
+ let ttl=I.t.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});ttl=ttl.charAt(0).toUpperCase()+ttl.slice(1);
+ if(!wkOk(I.w))return `<div class="hoy">${nav}<div class="card"><h3>${esc(ttl)}</h3><p>Tu acceso no incluye semanas anteriores.</p></div></div>`;
+ const W=tdWeek(I.w),PW=tdWeek(Pv.w),g=gEmp(),emps=S.emp.filter(e=>!g||e.id==g),fer=ferOf(I.s);
+ const work=[],rest=[],aus=[];
+ emps.forEach(e=>{
+  const c=W&&(W.sch[e.id]||[])[I.d],a=W&&(W.aus[e.id]||[])[I.d],pc=PW&&(PW.sch[e.id]||[])[Pv.d];let n=0;
+  if(pc&&pc.f>1440){n++;const f=pc.f-1440;work.push({e,k:pc.k,s:0,f,carry:1,st:live?(nowM<f?'now':'done'):'day',left:f-nowM})}
+  if(c){n++;const st=!live?'day':nowM<c.s?'soon':(c.f>1440||nowM<c.f)?'now':'done';work.push({e,k:c.k,s:c.s,f:c.f,st,left:c.f-nowM,in:c.s-nowM})}
+  if(a){n++;aus.push({e,a:ausT(a)})}
+  else if(!n)rest.push(e);
+ });
+ const row=x=>{const p=P(x.k)||{},col=p.c||'#888',tm=x.carry?'↩ hasta '+m2t(x.f):m2t(x.s)+' – '+m2t(x.f)+(x.f>1440?' <small>(+1)</small>':'');
+  const ex=x.st=='now'?'sale en '+tdDur(x.left):x.st=='soon'?'entra en '+tdDur(x.in):x.st=='done'?'ya salió':x.carry?'viene de anoche':'';
+  return `<div class="tr${x.st=='done'?' dn':''}" style="border-left:6px solid ${esc(col)}"><span class="tdot" style="background:${esc(x.e.c||'#888')}"></span><div class="tn"><b>${esc(x.e.n)}</b><small>${esc(x.e.r||'')}${p.n?' · '+esc(p.n):''}</small></div><div class="tt"><b>${tm}</b><small>${ex}</small></div></div>`};
+ const by=(st,f)=>work.filter(x=>x.st==st).sort(f);
+ const sec=(t,a,r)=>a.length?`<h3>${t} <small>(${a.length})</small></h3>${a.map(r).join('')}`:'';
+ let body='';
+ if(live){
+  const nw=by('now',(a,b)=>a.f-b.f),enc=nw.filter(x=>x.e.r=='Encargado').map(x=>x.e.n);
+  body+=`<div class="card"><div class="hd"><div><div style="font-size:13px;color:var(--mu)">Ahora</div><div class="clk">${m2t(nowM)}</div></div><div style="text-align:right"><div style="font-size:26px;font-weight:800">${nw.length} <small style="font-size:13px;font-weight:600">en tienda</small></div>${enc.length?`<small style="color:var(--mu)">Encargado: ${esc(enc.join(', '))}</small>`:nw.length?'<small class="wn">Sin encargado en este momento</small>':''}</div></div></div>`;
+  body+=sec('🟢 En turno ahora',nw,row)+sec('⏳ Todavía entran hoy',by('soon',(a,b)=>a.s-b.s),row)+sec('✅ Ya salieron',by('done',(a,b)=>b.f-a.f),row);
+ }else body+=sec('👥 Trabajan este día',work.slice().sort((a,b)=>a.s-b.s),row);
+ body+=sec('😴 Descansan',rest,e=>`<div class="tr"><span class="tdot" style="background:${esc(e.c||'#888')}"></span><div class="tn"><b>${esc(e.n)}</b><small>${esc(e.r||'')}</small></div></div>`)
+  +sec('🏖️ Ausentes',aus,x=>`<div class="tr" style="border-left:6px solid ${esc(x.a.c)}"><span class="tdot" style="background:${esc(x.e.c||'#888')}"></span><div class="tn"><b>${esc(x.e.n)}</b><small>${esc(x.e.r||'')}</small></div><div class="tt"><b>${x.a.i} ${esc(x.a.n)}</b></div></div>`);
+ if(!work.length&&!aus.length&&!rest.length||!W&&!work.length)body=`<div class="card"><p>Todavía no hay horario cargado para esta semana.</p></div>`;
+ const ev=W?(W.ev[I.d]||[]):[],vs=can('vs')&&Array.isArray(S.vis)?S.vis.filter(v=>v.d&&v.d[I.d]):[];
+ if(ev.length||vs.length)body+=`<h3>📌 Eventos y visitas</h3><div class="card">${ev.map(x=>`<div>📌 ${esc(evT(x))}</div>`).join('')}${vs.map(v=>`<div>${esc(v.e||'📦')} ${esc(v.n)}${v.t?' · '+esc(v.t):''}${v.w=='noche'?' 🌙':''}</div>`).join('')}</div>`;
+ return `<div class="hoy">${W&&W.draft?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial.</span></div>':''}${nav}<div class="card"><h3 style="margin:0">${esc(ttl)}${fer?` <small>· 🎉 ${esc(fer)}</small>`:''}</h3></div>${body}</div>`}
+setInterval(()=>{if(S.tab=='t'&&TDO==0&&!document.hidden&&!$('#md').innerHTML.trim()){const m=$('#m');if(m)m.innerHTML=viewT()}},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab=='t'&&TDO==0&&!$('#md').innerHTML.trim())$('#m').innerHTML=viewT()});
 /* ----- Vistas ----- */
-function render(){if((S.tab=='c'&&!can('cf'))||(S.tab=='v'&&!can('vs')))S.tab='h';document.body.classList.toggle('ro',isGuest()&&!canCell());const t2=$('#t2'),t3=$('#t3');if(t2)t2.style.display=can('cf')?'':'none';if(t3)t3.style.display=can('vs')?'':'none';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';
+function render(){if((S.tab=='c'&&!can('cf'))||(S.tab=='v'&&!can('vs')))S.tab='h';document.body.classList.toggle('ro',isGuest()&&!canCell());const t2=$('#t2'),t3=$('#t3');if(t2)t2.style.display=can('cf')?'':'none';if(t3)t3.style.display=can('vs')?'':'none';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';$('#t5').className=S.tab=='t'?'on':'';
  const sc=$('#hw .hs'),pos=sc&&[sc.scrollLeft,sc.scrollTop];document.body.style.overflow=FS&&S.tab=='h'?'hidden':'';
- $('#m').innerHTML=S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(S.tab=='h')ferMark();if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack()}
+ $('#m').innerHTML=S.tab=='t'?viewT():S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(S.tab=='h')ferMark();if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack()}
 
 /* ----- Aviso de cambios para invitados: se compara cada semana (la actual y las próximas) con lo que el invitado vio la última vez (guardado solo en este dispositivo) ----- */
 let CHG=[];
