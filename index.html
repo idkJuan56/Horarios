@@ -828,7 +828,7 @@ const eN=encN?main.filter(e=>e.r=='Encargado').map(e=>({n:e.n,d:S.sch[e.id].map(
   S.msg=gw.length?'\u0001'+JSON.stringify(gw):''}
  save();render()}
 /* ----- Exportar ----- */
-function cStatus(t){let b=document.getElementById('cst');if(!b){b=document.createElement('div');b.id='cst';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:50;font:12px system-ui,sans-serif;padding:5px 11px;border-radius:999px;background:#1d2029;color:#fff;opacity:.9;cursor:pointer';b.onclick=syncDlg;document.body.appendChild(b)}
+function cStatus(t){let b=document.getElementById('cst');if(!b){b=document.createElement('div');b.id='cst';b.style.cssText='position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:50;font:12px system-ui,sans-serif;padding:5px 11px;border-radius:999px;background:#1d2029;color:#fff;opacity:.9;cursor:pointer';b.onclick=syncDlg;document.body.appendChild(b)}
  b.textContent=t=='ok'?'☁ Guardado':t=='wr'?'☁ Guardando…':t=='cn'?'☁ Conectando…':t=='off'?'☁ Sin sincronizar · configurar':'⚠ Sin guardar en la nube · revisar';b.style.background=t=='err'?'#b91c1c':t=='off'?'#667085':'#1d2029'}
 function cloudParts(){const o=JSON.parse(ser());const wk=o.weeks||{};delete o.weeks;LOCAL.forEach(k=>delete o[k]);return{m:JSON.stringify(o),wk}}
 function cloudQueue(){if(!CLOUD||!canWrite())return;cStatus('wr');clearTimeout(cSaveT);cSaveT=setTimeout(()=>{cSaveT=null;cloudFlush()},700)}
