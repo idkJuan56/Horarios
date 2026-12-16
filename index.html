@@ -64,6 +64,11 @@ input[type=color]{padding:0;width:36px;height:30px}.row{display:flex;gap:6px;ali
 .ck.off{opacity:.45}.ck input{width:20px;height:20px;margin:0}.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 .pl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:2px;margin:6px 0}.rp{border-top:1px solid var(--bd);margin-top:10px;padding-top:8px}
 .hs th small.dd{color:#e30613;font-weight:700}
+.hs th.fe{background:#fde2e4;color:#1a1d27}body.dk .hs th.fe{background:#4a1d22;color:#eceef4}
+.hs td.fc{background-color:#fde2e4;box-shadow:inset 2px 0 0 #e3061455,inset -2px 0 0 #e3061455}.hs td.c.fc{background-image:linear-gradient(#e3061433,#e3061433)!important}body.dk .hs td.fc{background-color:#3a1a1f}
+.hs.dr{border:3px dashed #d97706}.hs.dr th{background:#fef3c7;color:#1a1d27}body.dk .hs.dr th{background:#4a3a12;color:#eceef4}
+#viz.dr .vb{background:#d97706!important;color:#fff!important}#viz.dr .vp{position:relative}#viz.dr .vp::after{content:"PRUEBA";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 120px system-ui,sans-serif;color:#d9770633;transform:rotate(-20deg);pointer-events:none}
+.fer{display:block;margin:3px auto 0;padding:2px 5px;border-radius:8px;background:#e30613;color:#fff;font-size:11px;font-weight:700;line-height:1.25;cursor:help;max-width:104px}
 td.c{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}td.c.cp{outline:3px dashed #2563eb;outline-offset:-3px;touch-action:none;cursor:grab}td.c.dp{outline:3px solid #16a34a;outline-offset:-3px;filter:brightness(1.15)}
 #dg{position:fixed;z-index:70;pointer-events:none;transform:translate(-50%,-130%);background:#1d2029;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;box-shadow:0 4px 14px #0006;white-space:nowrap}
 .evb{background:#fde68a;color:#78350f;border-left:4px solid #f59e0b;border-radius:6px;padding:4px 6px;margin:3px 0;text-align:left;font-size:13px;font-weight:700}
@@ -194,10 +199,12 @@ function mvDo(mode,tg){const from=S.week,cp=o=>JSON.parse(JSON.stringify(o));
  S.auto=false;loadWeek(tg);S.msg=(mode=='move'?'Horario movido':'Horario copiado')+' desde la '+'semana del '+rangeLabel(from)+'.';save();render()}
 function wkAuto(){S.auto=true;loadWeek(autoWeek());save();render()}
 const rangeLabel=i=>{const a=new Date(i+'T12:00'),b=new Date(addDays(i,6)+'T12:00');return a.toLocaleDateString('es-MX',{day:'numeric',month:'short'})+' – '+b.toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})};
-const weekLabel=()=>'Semana del '+rangeLabel(S.week);
+const isDraft=()=>!!(S.draft&&S.draft[S.week]);
+const weekLabel=()=>'Semana del '+rangeLabel(S.week)+(isDraft()?' · 🧪 PRUEBA':'');
+function draftTog(){if(!can('ed'))return;S.draft=S.draft||{};if(S.draft[S.week])delete S.draft[S.week];else S.draft[S.week]=1;save();render()}
 function weekBar(){const n=Math.round((new Date(S.week+'T12:00')-new Date(monday(iso(new Date()))+'T12:00'))/6048e5),
   rel=n==0?'Semana en curso':n==1?'Próxima semana':n==-1?'Semana pasada':n>1?'Dentro de '+n+' semanas':'Hace '+(-n)+' semanas';
- return `<div class="row"><button class="b g" onclick="wkGo(-1)" title="Semana anterior">◀</button><b>${weekLabel()}</b><button class="b g" onclick="wkGo(1)" title="Semana siguiente">▶</button><input type="date" value="${S.week}" onchange="wkSet(this.value)" title="Elegir cualquier fecha"><span style="color:var(--mu)">${rel}</span></div>
+ return `${isDraft()?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f;font-size:16px"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial, no lo tomes en cuenta.</span></div>':''}<div class="row"><button class="b g" onclick="wkGo(-1)" title="Semana anterior">◀</button><b>${weekLabel()}</b><button class="b g" onclick="wkGo(1)" title="Semana siguiente">▶</button><input type="date" value="${S.week}" onchange="wkSet(this.value)" title="Elegir cualquier fecha"><span style="color:var(--mu)">${rel}</span></div>
  <div class="row"><button class="b${S.auto?'':' g'}" onclick="wkAuto()">${S.auto?'🎯 Automática':'🎯 Volver a la semana que toca'}</button><small>${S.auto?'Se abre sola en la semana a planear ('+rangeLabel(autoWeek())+'). Con ◀ ▶ o la fecha editas cualquier otra semana (pasa a manual).':'Modo manual: estás editando la semana que elegiste.'}</small></div>`}
 /* ===== Visitas y entregas (valores, CEDIS, proveedores…): se repiten cada semana y se comparten entre 5x2 y 4x3 en este navegador ===== */
 function visKey(){return 'oxxo_visitas_v1'}
@@ -283,7 +290,7 @@ function tab(t){if((t=='c'&&!can('cf'))||(t=='v'&&!can('vs')))t='h';S.tab=t;save
 /* ----- Vistas ----- */
 function render(){if((S.tab=='c'&&!can('cf'))||(S.tab=='v'&&!can('vs')))S.tab='h';document.body.classList.toggle('ro',isGuest()&&!canCell());const t2=$('#t2'),t3=$('#t3');if(t2)t2.style.display=can('cf')?'':'none';if(t3)t3.style.display=can('vs')?'':'none';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';
  const sc=$('#hw .hs'),pos=sc&&[sc.scrollLeft,sc.scrollTop];document.body.style.overflow=FS&&S.tab=='h'?'hidden':'';
- $('#m').innerHTML=S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack()}
+ $('#m').innerHTML=S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(S.tab=='h')ferMark();if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack()}
 
 /* ----- Aviso de cambios para invitados: se compara cada semana (la actual y las próximas) con lo que el invitado vio la última vez (guardado solo en este dispositivo) ----- */
 let CHG=[];
@@ -324,7 +331,7 @@ function updOverlay(){let o=$('#updov');if(!o){o=document.createElement('div');o
 function viewH(){
  return `${isGuest()?guestNotice():''}<div class="card np">${isGuest()&&!(can('gn')||can('vc')||can('ed')||can('mv')||can('sh'))?'':`<div class="tb">
   ${can('gn')||can('vc')?`<div class="grp"><small>Generar</small><div class="btns">${can('gn')?`<button class="b pri" onclick="genAsk()" title="Reparte turnos respetando lo que tengas fijado 📌">✨ Generar horario</button><button class="b out" onclick="genGo()" title="Prueba otra distribución">🔄 Otra propuesta</button>`:''}${can('vc')?`<button class="b out r" onclick="vaciar()">🗑 Vaciar</button>`:''}</div></div>`:''}
-  ${can('ed')||can('mv')?`<div class="grp"><small>Semana</small><div class="btns">${can('ed')?`<button class="b out" onclick="wkGo(1)" title="Guarda esta semana y abre la siguiente; esta pasa a ser la semana anterior">➡️ Siguiente semana</button>`:''}${can('mv')?`<button class="b out" onclick="mvOpen()" title="Pasar todo este horario a otra semana sin editarlo celda por celda">📤 Mover / copiar</button>`:''}</div></div>`:''}
+  ${can('ed')||can('mv')?`<div class="grp"><small>Semana</small><div class="btns">${can('ed')?`<button class="b out" onclick="wkGo(1)" title="Guarda esta semana y abre la siguiente; esta pasa a ser la semana anterior">➡️ Siguiente semana</button><button class="b out" onclick="draftTog()" title="Marca esta semana como borrador: se ve un aviso, la tabla con borde punteado y la captura sale con marca de agua PRUEBA">${isDraft()?'✅ Marcar como oficial':'🧪 Marcar como prueba'}</button>`:''}${can('mv')?`<button class="b out" onclick="mvOpen()" title="Pasar todo este horario a otra semana sin editarlo celda por celda">📤 Mover / copiar</button>`:''}</div></div>`:''}
   ${can('sh')||!isGuest()?`<div class="grp"><small>Compartir y guardar</small><div class="btns">${can('sh')?`<button class="b out" onclick="capHorario()">📷 Capturar</button><button class="b out" onclick="bkNow()">💾 Respaldo</button>`:''}${isGuest()?'':`<label class="b out">📥 Importar<input type="file" hidden accept=".json" onchange="impAsk(this)"></label><button class="b out" onclick="syncDlg()">☁ Sincronizar</button>`}</div></div>`:''}
   </div>`}
   ${isGuest()?'':bkBanner()}
@@ -334,7 +341,7 @@ function viewH(){
  ${fairCard()}
  <div class="prt">${esc(S.store)} · ${weekLabel()}</div>
  <div id="hw" class="${FS?'fs':''}"><div class="fsb np">${FS?`<span class="fsw"><button class="b g" onclick="wkGo(-1)" title="Semana anterior">◀</button><b>${esc(rangeLabel(S.week))}</b><button class="b g" onclick="wkGo(1)" title="Semana siguiente">▶</button></span>`:''}<small class="hint"><span class="mo">↔ Desliza: los nombres quedan fijos · </span>${CP?'📋 Copiado: arrastra la celda marcada a otra celda <button class="x" onclick="CP=null;render()" title="Dejar de copiar (Esc)">✕</button>':(isGuest()&&!can('ed'))?(gEmp()?'👁 Solo lectura · tu horario':'👁 Solo lectura'):'Doble clic en un turno para copiarlo y arrastrarlo a otra celda'}</small><span class="ub">${!can('ed')?'':`<button class="b out" onclick="undo()" ${UNDO.length?'':'disabled'} title="Deshacer (Ctrl+Z)">↩ Deshacer</button><button class="b out" onclick="redo()" ${REDO.length?'':'disabled'} title="Rehacer" aria-label="Rehacer">↪</button>`}<button class="b out" onclick="vizOpen()" title="Ver el horario como una captura, a pantalla completa">👁 Visualizar</button><button class="b ${FS?'pri':'out'}" onclick="hwFsTog()">${FS?'✕ Salir':'⛶ Solo horario'}</button></span></div>
- <div class="card ov hs"><table><tr><th>Empleado</th>${DAYS.map((d,i)=>`<th>${d}<br><small>${dateStr(i)}</small>${visDay(i).map(v=>` <span title="${esc(visT(v,i))}" style="font-size:11px;opacity:.85;cursor:help">${esc(v.e)}</span>`).join('')}</th>`).join('')}<th>Días</th><th>Horas</th>${hasPrevH()?'<th title="Horas trabajadas la semana anterior">Sem. ant.</th><th title="Esta semana menos la anterior">Dif.</th>':''}</tr>
+ <div class="card ov hs${isDraft()?' dr':''}"><table><tr><th>Empleado</th>${DAYS.map((d,i)=>`<th class="${feriado(i)?'fe':''}">${d}<br><small>${dateStr(i)}</small>${feriado(i)?`<span class="fer" title="${esc(feriado(i))}">🎉 ${esc(feriado(i))}</span>`:''}${visDay(i).map(v=>` <span title="${esc(visT(v,i))}" style="font-size:11px;opacity:.85;cursor:help">${esc(v.e)}</span>`).join('')}</th>`).join('')}<th>Días</th><th>Horas</th>${hasPrevH()?'<th title="Horas trabajadas la semana anterior">Sem. ant.</th><th title="Esta semana menos la anterior">Dif.</th>':''}</tr>
  ${(S.vis||[]).some(v=>v.d&&v.d.some(Boolean))?`<tr class="vrow"><td class="nm"><small>📍 Visitas</small> ${!can('vs')?'':`<button class="x np" onclick="tab('v')" title="Editar visitas y entregas">✏️</button>`}</td>${DAYS.map((_,d)=>`<td style="vertical-align:top;padding:3px">${visDay(d).map(v=>`<span class="vchip" title="${esc(visT(v,d))}" style="background:${v.c}22;border:1px solid ${v.c}">${esc(v.e)} ${esc(v.n)}${v.t?`<small> ${esc(v.t)}</small>`:''}${v.w=='noche'?' 🌙':''}</span>`).join('')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>`:''}
  <tr><td class="nm"><small>📌 Eventos</small></td>${DAYS.map((_,d)=>`<td ${!can('ev')?'':`onclick="evEdit(${d})"`} style="${!can('ev')?'':'cursor:pointer;'}font-size:12px;vertical-align:top">${evs(d).length?evs(d).map(x=>`<div class="evb">${esc(evT(x))}</div>`).join(''):(!can('ev')?'':'<span class="rest np">＋</span>')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>
  ${S.emp.filter(e=>!gEmp()||e.id===gEmp()).map(e=>{const s=stat(e),aux=e.r=='Auxiliar',l=lim(e),okH=aux?(MODE=='43'?s.d<=5:s.d<=S.cfg.auxDays+1):nAus(e)?(s.h<=l.max&&s.d<=l.d):(s.h>=l.min&&s.h<=l.max&&s.d==l.d);
@@ -347,6 +354,20 @@ function viewH(){
   <div class="ov hs"><table><tr><th>Empleado</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr>
   ${S.emp.map(e=>`<tr><td class="nm" style="border-left:6px solid ${e.c}"><b>${esc(e.n)}</b></td>${DAYS.map((_,d)=>{const c=cell(e.id,d,'prevSch'),p=c&&P(c.k),oc=S.prevAuto?'':`onclick="edit('${e.id}',${d},'prevSch')"`;return c?`<td class="c" ${oc} style="background:${p?p.c:'#888'};color:${ink(p?p.c:'#888')};height:44px${S.prevAuto?';cursor:default':''}">${c.k}<br>${m2t(c.s)}–${m2t(c.f)}</td>`:`<td class="c rest" style="height:44px${S.prevAuto?';cursor:default':''}" ${oc}>—</td>`}).join('')}</tr>`).join('')}</table></div>
   ${S.prevAuto?(S.prevFrom?'':`<button class="b g" onclick="wkGo(-1)">Ir a esa semana</button>`):`<button class="b g" onclick="ask('¿Vaciar la semana anterior?',()=>{snap();S.prevSch={};S.prev={};save();render()})">Vaciar semana anterior</button>`}</details>`}`}
+/* ----- Días festivos oficiales de México (Ley Federal del Trabajo, art. 74): descanso obligatorio; quien trabaje cobra pago doble extra (art. 75) ----- */
+function nthMon(y,m,n){const d=new Date(y,m,1);return new Date(y,m,1+(1-d.getDay()+7)%7+(n-1)*7)}
+function ferOf(s){const y=+s.slice(0,4),md=s.slice(5);
+ if(md=='01-01')return'Año Nuevo';
+ if(md=='05-01')return'Día del Trabajo';
+ if(md=='09-16')return'Independencia';
+ if(md=='12-25')return'Navidad';
+ if(md=='10-01'&&y>=2024&&(y-2024)%6==0)return'Cambio de gobierno';
+ if(s==iso(nthMon(y,1,1)))return'Día de la Constitución';
+ if(s==iso(nthMon(y,2,3)))return'Natalicio de Benito Juárez';
+ if(s==iso(nthMon(y,10,3)))return'Revolución Mexicana';
+ return''}
+const feriado=i=>S.week?ferOf(addDays(S.week,i)):'';
+function ferMark(){DAYS.forEach((_,i)=>{if(!feriado(i))return;document.querySelectorAll('#hw table tr').forEach(r=>{const c=r.children[i+1];if(c)c.classList.add('fc')})})}
 /* ----- Eventos del día (solo informativos: no afectan al generador ni a las revisiones) ----- */
 const evs=d=>(S.ev&&S.ev[d])||[];
 const evT=x=>[x.t,x.h,x.n].filter(Boolean).join(' · ');
@@ -1104,23 +1125,26 @@ async function saveFile(name,data,type){try{if(typeof claude!=='undefined'){cons
  const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 /* Captura del horario como imagen PNG (solo tabla: empleados, días y totales; sin eventos ni cobertura). Se dibuja en un canvas, sin librerías, y funciona sin internet. En el celular abre «Compartir/Guardar»; en la PC descarga el archivo. */
 function capHorario(){if(!can('sh'))return;
- const E=S.emp,W=2,pad=14,nw=170,dw=128,sw=58,hw=66,rh=70,hh=54,top=48,F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+ const E=S.emp,W=2,pad=14,nw=170,dw=128,sw=58,hw=66,rh=70,hh=54+(DAYS.some((_,i)=>feriado(i))?16:0),top=48,F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
  const wT=pad*2+nw+dw*7+sw+hw,mx=document.createElement('canvas').getContext('2d');
  const wrapT=(t,m,font)=>{mx.font=font;const o=[];let l='';String(t).split(/\s+/).filter(Boolean).forEach(w=>{const tt=l?l+' '+w:w;if(!l||mx.measureText(tt).width<=m)l=tt;else{o.push(l);l=w}});if(l)o.push(l);return o};
  /* eventos de cada día: bloques con título, hora y nota, con salto de línea; la fila crece según el día con más texto */
  const EVF=['700 13px '+F],LH=17,evD=DAYS.map((_,d)=>evs(d).map(v=>{const ls=wrapT(evT(v),dw-24,EVF[0]).map(l=>[l,0]);return{ls,h:ls.length*LH+10}})),
   evH=evD.some(a=>a.length)?Math.max(rh,Math.max(...evD.map(a=>a.reduce((t,b)=>t+b.h+4,0)))+8):0,
   vD=DAYS.map(()=>[]),vH=0, /* las visitas son solo para el administrador: no salen en la captura */
-  hT=top+hh+vH+evH+rh*E.length+pad;
+  hT=top+hh+vH+evH+rh*E.length+pad+24;
  const cv=document.createElement('canvas');cv.width=wT*W;cv.height=hT*W;const x=cv.getContext('2d');x.scale(W,W);
  const fit=(t,m)=>{if(x.measureText(t).width<=m)return t;while(t.length>1&&x.measureText(t+'…').width>m)t=t.slice(0,-1);return t+'…'};
  const tx=(t,cx,cy,font,col,al='center',m=0)=>{x.font=font;x.fillStyle=col;x.textAlign=al;x.fillText(m?fit(t,m):t,cx,cy)};
  x.textBaseline='middle';x.fillStyle='#fff';x.fillRect(0,0,wT,hT);
- tx((S.store||'Horarios')+(MODE=='43'?' · 4x3':'')+' · '+weekLabel(),pad,top/2+4,'700 19px '+F,'#1a1d27','left',wT-pad*2);
+ const dft=isDraft(),BC=dft?'#d97706':MODE=='43'?'#5b21b6':'#e30613',MD=MODE=='43'?'4x3':'5x2',stamp=new Date().toLocaleString('es-MX',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ x.fillStyle=BC;x.fillRect(0,0,wT,top-6);
+ tx((S.store||'Horarios')+' · '+MD+' · '+weekLabel(),pad,(top-6)/2,'700 20px '+F,'#fff','left',wT-pad*2-230);
+ tx('🕒 '+stamp,wT-pad,(top-6)/2,'12px '+F,'#fff','right');
  const cx=[pad];[nw,...Array(7).fill(dw),sw,hw].forEach(w=>cx.push(cx[cx.length-1]+w));
  x.fillStyle='#f4f5f8';x.fillRect(pad,top,wT-pad*2,hh);
  tx('Empleado',cx[0]+nw/2,top+hh/2,'700 14px '+F,'#1a1d27');
- DAYS.forEach((d,i)=>{const m=cx[i+1]+dw/2;tx(d,m,top+hh/2-9,'700 15px '+F,'#1a1d27');tx(dateStr(i),m,top+hh/2+10,'12px '+F,'#667085')});
+ DAYS.forEach((d,i)=>{const m=cx[i+1]+dw/2;if(feriado(i)){x.fillStyle='#fde2e4';x.fillRect(cx[i+1],top,dw,hT-top-pad-24)}tx(d,m,top+hh/2-9,'700 15px '+F,'#1a1d27');tx(dateStr(i),m,top+hh/2+10,'12px '+F,'#667085');if(feriado(i))tx('🎉 '+feriado(i),m,top+hh/2+25,'700 10px '+F,'#e30613','center',dw-8)});
  tx('Días',cx[8]+sw/2,top+hh/2,'700 14px '+F,'#1a1d27');tx('Horas',cx[9]+hw/2,top+hh/2,'700 14px '+F,'#1a1d27');
  if(vH){tx('📍 Visitas',cx[0]+14,top+hh+vH/2,'700 14px '+F,'#1a1d27','left',nw-20);
   vD.forEach((a,d)=>a.forEach((v,k)=>{const px=cx[d+1]+4,py=top+hh+6+k*22;x.fillStyle=v.c+'33';x.fillRect(px,py,dw-8,19);x.fillStyle=v.c;x.fillRect(px,py,4,19);tx(v.e+' '+v.n+(v.t?' '+v.t:'')+(v.w=='noche'?' 🌙':''),px+9,py+10,'700 11px '+F,'#1a1d27','left',dw-22)}))}
@@ -1140,8 +1164,10 @@ function capHorario(){if(!can('sh'))return;
   tx(String(s.d),cx[8]+sw/2,y+rh/2,'700 15px '+F,'#1a1d27');tx(s.h.toFixed(1),cx[9]+hw/2,y+rh/2,'700 15px '+F,'#1a1d27')});
  x.strokeStyle='#dfe3ea';x.lineWidth=1;
  for(let r=0;r<=E.length+2;r++){const y=top+(r==0?0:r==1?hh:hh+vH+evH+(r-2)*rh)+.5;x.beginPath();x.moveTo(pad,y);x.lineTo(wT-pad,y);x.stroke()}
- cx.forEach(c=>{x.beginPath();x.moveTo(c+.5,top);x.lineTo(c+.5,hT-pad);x.stroke()});
- const nm='horarios-'+S.week+'.png';
+ cx.forEach(c=>{x.beginPath();x.moveTo(c+.5,top);x.lineTo(c+.5,hT-pad-24);x.stroke()});
+ tx('Capturado el '+stamp+' · '+(S.store||'')+' · '+MD+(dft?' · PRUEBA, NO OFICIAL':''),pad,hT-pad-10,(dft?'700 ':'')+'11px '+F,dft?'#b45309':'#667085','left',wT-pad*2);
+ if(dft){x.save();x.translate(wT/2,hT/2);x.rotate(-.38);x.fillStyle='rgba(217,119,6,.17)';x.font='800 84px '+F;x.textAlign='center';for(let k=-3;k<=3;k++)x.fillText('PRUEBA · NO OFICIAL',0,k*210);x.restore()}
+ const nm='horarios-'+S.week+'-'+MD+(dft?'-PRUEBA':'')+'.png';
  cv.toBlob(async b=>{const f=new File([b],nm,{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nm});return}catch(er){if(er&&er.name=='AbortError')return}}
   saveFile(nm,b,'image/png')},'image/png')}
@@ -1222,7 +1248,7 @@ function vizOpen(){
  v.innerHTML='<div class="vb"><b>'+esc(S.store||'')+'</b><span>'+esc(weekLabel())+'</span><button class="b pri vx" type="button" aria-label="Salir del visualizador">✕ Salir</button></div><div class="vs"><div class="vp"></div></div>';
  v.querySelector('.vp').appendChild(t);
  v.querySelector('.vx').onclick=vizClose;
- document.body.appendChild(v);document.body.classList.add('vzo');
+ v.classList.toggle('dr',isDraft());document.body.appendChild(v);document.body.classList.add('vzo');
  vizFit();
  try{const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(f){const p=f.call(e);if(p&&p.catch)p.catch(()=>{})}}catch(er){}
  try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(er){}
