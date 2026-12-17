@@ -419,7 +419,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab=='t
 /* ----- Vistas ----- */
 function render(){if((S.tab=='c'&&!can('cf'))||(S.tab=='v'&&!can('vs')))S.tab='h';document.body.classList.toggle('ro',isGuest()&&!canCell());const t2=$('#t2'),t3=$('#t3');{const sw=$('#sw52');if(sw&&sw.parentNode)sw.parentNode.style.display=isGuest()?'none':''}if(t2)t2.style.display=can('cf')?'':'none';if(t3)t3.style.display=can('vs')?'':'none';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';$('#t5').className=S.tab=='t'?'on':'';
  const sc=$('#hw .hs'),pos=sc&&[sc.scrollLeft,sc.scrollTop];document.body.style.overflow=FS&&S.tab=='h'?'hidden':'';
- $('#m').innerHTML=S.tab=='t'?viewT():S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(S.tab=='h')ferMark();if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack()}
+ $('#m').innerHTML=S.tab=='t'?viewT():S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(S.tab=='h')ferMark();if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack();if(document.getElementById('viz'))vizRefresh()}
 
 /* ----- Aviso de cambios para invitados: se compara cada semana (la actual y las próximas) con lo que el invitado vio la última vez (guardado solo en este dispositivo) ----- */
 let CHG=[];
@@ -454,9 +454,10 @@ function seenOwn(){if(!isEditor()||!S.week)return;const all=seenAll(),o={};if(!a
 function seenOk(){const o={};seenWeeks().forEach(w=>o[MODE+'|'+w]=seenSnap(w));o[MODE+'|init']=1;seenPut(o);CHG=[];render()}
 function chgMark(){CHG.forEach(([e,d])=>{const td=document.querySelector('#hw td.c[data-e="'+e+'"][data-d="'+d+'"]');if(td)td.classList.add('chg')})}
 /* pantalla de «Realizando cambios…» cuando el administrador modifica el horario con la página del invitado abierta */
-function updOverlay(){let o=$('#updov');if(!o){o=document.createElement('div');o.id='updov';o.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(15,17,23,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:600 18px system-ui,sans-serif;gap:14px;text-align:center;padding:20px';document.body.appendChild(o)}
- o.innerHTML='<div class="spin"></div><div>🔄 Realizando cambios en el horario…</div><div style="font-weight:400;font-size:14px;opacity:.85">Un momento, se está actualizando</div>';
- clearTimeout(window._uo);window._uo=setTimeout(()=>{o.innerHTML='<div style="font-size:42px">✅</div><div>Horario actualizado</div>';window._uo=setTimeout(()=>{const x=$('#updov');if(x)x.remove()},1100)},1700)}
+function updOverlay(){gateCss();let o=$('#updov');if(!o){o=document.createElement('div');o.id='updov';o.className='gt';o.style.cssText='z-index:200;background:rgba(13,15,20,.84);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)';document.body.appendChild(o)}
+ const ft='<div class="gf"><i></i>OXXO · Horarios</div>';
+ o.innerHTML='<div class="gc wt2"><div class="gi"><div class="gsp" style="width:32px;height:32px;border-width:3px;border-color:#ffc20e55;border-top-color:#ffc20e"></div></div><h2>Actualizando el horario</h2><p>Se hicieron cambios. Un momento…</p><div class="pbar"><i></i></div>'+ft+'</div>';
+ clearTimeout(window._uo);window._uo=setTimeout(()=>{o.innerHTML='<div class="gc wt2"><div class="gi" style="border-color:#16a34a66;box-shadow:0 10px 30px -8px #16a34a88,0 0 0 8px #16a34a14"><svg viewBox="0 0 24 24" style="stroke:#4ade80;filter:drop-shadow(0 2px 6px #4ade8055)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>Horario actualizado</h2><p>Ya ves la versión más reciente.</p><div class="pbar"><i style="width:100%;animation:none;background:#4ade80"></i></div>'+ft+'</div>';window._uo=setTimeout(()=>{const x=$('#updov');if(x)x.remove()},1100)},1700)}
 function viewH(){
  return `${isGuest()?guestNotice():''}<div class="card np">${isGuest()&&!(can('gn')||can('vc')||can('ed')||can('mv')||can('sh'))?'':(()=>{
  const gen=can('gn')?`<button class="b pri" onclick="genAsk()" title="Reparte turnos respetando lo que esté fijado 📌">Generar horario</button>`:'',
@@ -1509,6 +1510,9 @@ background:linear-gradient(180deg,#f0121f,#c40511);box-shadow:0 10px 24px -8px #
 @keyframes gsp{to{transform:rotate(360deg)}}
 .gt .gb.g2{margin-top:10px;background:transparent;box-shadow:none;border:1px solid #363c4e;color:#eceef4}.gt .gb.g2:hover{background:#ffffff0d;box-shadow:none}
 .gt .fl textarea{width:100%;padding:14px;border-radius:12px;border:1px solid #2c3140;background:#0f1117;color:#eceef4;font:16px system-ui,-apple-system,sans-serif;outline:0;resize:none}.gt .fl textarea:focus{border-color:#e30613;box-shadow:0 0 0 4px #e3061326}.gt .fl textarea::placeholder{color:#6b7387}.gt .ok{color:#16a34a}
+.gt .gc.wt2{width:min(340px,100%);padding:30px 24px 20px}.gt .gc.wt2 .gf{margin-top:20px}
+.gt .pbar{height:4px;border-radius:99px;background:#ffffff1f;overflow:hidden;margin-top:22px}.gt .pbar i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,transparent,#ffc20e,#e30613);animation:ubar 1.2s ease-in-out infinite}
+@keyframes ubar{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
 .gt .gc.wt{width:min(620px,100%);padding:26px 28px 20px}.gt .gc.wt .gi{width:52px;height:52px;margin-bottom:12px}.gt .gc.wt h2{font-size:19px}.gt .gc.wt .gb{margin-top:10px;padding:11px 14px;font-size:14px}.gt .gc.wt canvas{cursor:pointer}
 .gt .shake{animation:gsh .35s}
 @keyframes gsh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
@@ -1708,6 +1712,18 @@ function vizOpen(){
  try{const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(f){const p=f.call(e);if(p&&p.catch)p.catch(()=>{})}}catch(er){}
  try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(er){}
 }
+function vizClone(){const src=document.querySelector('#hw table');if(!src)return null;
+ const t=src.cloneNode(true);
+ t.querySelectorAll('.np').forEach(x=>x.remove());
+ t.querySelectorAll('tr').forEach(r=>{const n=r.querySelector('td.nm');if(!n)return;const x=n.textContent.trim();
+  if(/^Cobertura/.test(x)||(/^📌\s*Eventos$/.test(x)&&!r.querySelector('.evb')))r.remove()});
+ t.querySelectorAll('*').forEach(x=>{['onclick','title','data-e','data-d'].forEach(a=>x.removeAttribute(a));x.classList.remove('cp','dp')});
+ return t}
+/* el visualizador se actualiza solo cuando el horario cambia (por ejemplo, el administrador hace cambios) */
+function vizRefresh(){const v=document.getElementById('viz');if(!v)return;const t=vizClone();if(!t)return;
+ const p=v.querySelector('.vp');p.innerHTML='';p.appendChild(t);
+ const b=v.querySelector('.vb b'),w=v.querySelector('.vb span');if(b)b.textContent=S.store||'';if(w)w.textContent=weekLabel();
+ v.classList.toggle('dr',isDraft());vizFit()}
 function vizFit(){
  const v=document.getElementById('viz');if(!v)return;
  const s=v.querySelector('.vs'),p=v.querySelector('.vp');p.style.transform='none';
