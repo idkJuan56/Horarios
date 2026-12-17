@@ -1527,7 +1527,7 @@ function gateShow(msg,btn,fn,req){
  Array.from(document.body.children).forEach(e=>{if(e!==g&&e.tagName!='SCRIPT')e.style.display='none'})}
 
 /* ----- Solicitar acceso: el invitado deja su nombre y al administrador le llega el aviso (nube: /solicitudes/<uid>) ----- */
-const IC=p=>`<svg viewBox="0 0 24 24">${p}</svg>`,DONE=`<div class="gi"><div class="gsp" style="width:34px;height:34px;border-width:3px;border-color:#ffc20e55;border-top-color:#ffc20e"></div></div><h2>Esperando aprobación</h2><p>Tu encargado ya recibió el aviso. En cuanto te apruebe, este dispositivo entrará solo; puedes dejar esta pantalla abierta.</p>`,SENDI='<path d="M4 12l16-8-6 16-3-7z"/>';
+const IC=p=>`<svg viewBox="0 0 24 24">${p}</svg>`,DONE=`<div class="gi"><div class="gsp" style="width:34px;height:34px;border-width:3px;border-color:#ffc20e55;border-top-color:#ffc20e"></div></div><h2>Esperando aprobación</h2><p>Tu encargado ya recibió el aviso. En cuanto te apruebe, este dispositivo entrará solo; puedes dejar esta pantalla abierta.</p><canvas id="rqg" width="320" height="110" aria-label="Juego: toca para saltar" style="display:block;width:100%;max-width:320px;height:auto;margin:18px auto 0;border-radius:12px;background:#0f1117;border:1px solid #2c3140;touch-action:manipulation;cursor:pointer"></canvas><small style="display:block;margin-top:6px;color:#6b7387">Toca o pulsa espacio para saltar</small><button class="gb g2" id="rqc" type="button"><span>Cancelar solicitud</span></button>`,SENDI='<path d="M4 12l16-8-6 16-3-7z"/>';
 async function reqSend(d){const j=await auId('accounts:signUp',{returnSecureToken:true});
  const aud=JSON.parse(atob(j.idToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud;
  const url='https://'+aud+'-default-rtdb.firebaseio.com',r=await RF(url+'/solicitudes/'+j.localId+'.json?auth='+encodeURIComponent(j.idToken),{method:'PUT',body:JSON.stringify(d)});
@@ -1538,6 +1538,23 @@ async function rqWatch(){let w=null;try{w=JSON.parse(localStorage.getItem('oxxo_
   const u=w.url+'/solicitudes/'+w.uid+'.json?auth='+encodeURIComponent(j.id_token),r=await RF(u);if(!r.ok)return;const d=await r.json();
   if(d&&d.g&&d.g.inv){try{localStorage.removeItem('oxxo_rqs')}catch(e){}cfgSet({url:d.g.url,key:d.g.key,inv:d.g.inv});RF(u,{method:'DELETE'}).catch(()=>{}).finally(()=>location.reload())}
   else if(!d){try{localStorage.removeItem('oxxo_rqs')}catch(e){}const g=document.getElementById('gate-req');if(g)g.remove()}}catch(e){}}
+function rqGame(){const c=document.getElementById('rqg');if(!c)return;
+ const k=document.getElementById('rqc');if(k)k.onclick=()=>{try{localStorage.removeItem('oxxo_rqs');localStorage.removeItem('oxxo_rq')}catch(e){}const g=document.getElementById('gate-req');if(g)g.remove()};const x=c.getContext('2d'),W=320,G=90;
+ let y=0,v=0,ob=[],sp=3.2,t=0,sc=0,dead=false,hi=0;
+ const jump=()=>{if(dead){y=0;v=0;ob=[];sp=3.2;t=0;sc=0;dead=false}else if(y==0)v=7.5};
+ c.onpointerdown=e=>{e.preventDefault();jump()};
+ const kd=e=>{if(!c.isConnected){removeEventListener('keydown',kd);return}if(e.code=='Space'||e.key=='ArrowUp'){e.preventDefault();jump()}};addEventListener('keydown',kd);
+ (function f(){if(!c.isConnected)return;
+  if(!dead){t++;sc+=.1;sp=3.2+sc/40;v-=.5;y=Math.max(0,y+v);if(y==0)v=0;
+   if(t%Math.max(45,95-(sc/3|0))==0)ob.push({x:W,w:12+(Math.random()*10|0),h:18+(Math.random()*14|0)});
+   ob.forEach(o=>o.x-=sp);ob=ob.filter(o=>o.x>-30);
+   if(ob.some(o=>o.x<52&&o.x+o.w>30&&y<o.h-2)){dead=true;hi=Math.max(hi,sc|0)}}
+  x.clearRect(0,0,W,110);x.fillStyle='#363c4e';x.fillRect(0,G,W,2);
+  x.fillStyle='#9aa2b5';ob.forEach(o=>x.fillRect(o.x,G-o.h,o.w,o.h));
+  const py=G-22-y;x.fillStyle='#e30613';x.fillRect(30,py,22,22);x.fillStyle='#ffc20e';x.fillRect(30,py+9,22,5);
+  x.fillStyle='#9aa2b5';x.font='12px system-ui,sans-serif';x.textAlign='right';x.fillText((dead?'Mejor '+hi+' · ':'')+(sc|0),W-10,18);
+  if(dead){x.textAlign='center';x.fillStyle='#fff';x.font='700 14px system-ui,sans-serif';x.fillText('Toca para reintentar',W/2,55)}
+  requestAnimationFrame(f)})()}
 function reqOpen(){gateCss();const o=document.createElement('div');o.className='gt';o.id='gate-req';o.style.zIndex=3000;
  const btn=IC(SENDI)+'<span>Enviar solicitud</span>';
  o.innerHTML=`<div class="gc"><div class="gi">${IC('<circle cx="10" cy="8" r="4"/><path d="M3 20c0-4 3.1-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/>')}</div><h2>Solicitar acceso</h2><p>Déjale tus datos a tu encargado: le llegará un aviso y te enviará tu enlace.</p>
@@ -1548,13 +1565,13 @@ function reqOpen(){gateCss();const o=document.createElement('div');o.className='
 <div class="gf"><i></i>OXXO · Horarios</div></div>`;
  document.body.appendChild(o);const q=s=>o.querySelector(s),e=t=>{q('#rqe').textContent=t||''};
  q('#rqb').onclick=()=>o.remove();
- if(localStorage.getItem('oxxo_rqs')){q('.gc').innerHTML=DONE+'<button class="gb g2" id="rqd" type="button"><span>Cerrar</span></button><div class="gf"><i></i>OXXO · Horarios</div>';q('#rqd').onclick=()=>o.remove();return}
+ if(localStorage.getItem('oxxo_rqs')){q('.gc').innerHTML=DONE+'<button class="gb g2" id="rqd" type="button"><span>Cerrar</span></button><div class="gf"><i></i>OXXO · Horarios</div>';q('#rqd').onclick=()=>o.remove();rqGame();return}
  q('form').onsubmit=async ev=>{ev.preventDefault();const n=q('#rqn').value.trim();if(!n){e('Escribe tu nombre.');return}
   let last=0;try{last=+localStorage.getItem('oxxo_rq')||0}catch(x){}
-  if(Date.now()-last<6e5){e('Ya enviaste una solicitud hace poco. Espera a que tu encargado la revise.');return}
+  if(Date.now()-last<6e5){e('Ya enviaste una solicitud hace poco. Espera a que tu encargado la revise.');const em=q('#rqe'),x2=document.createElement('button');x2.type='button';x2.className='gb g2';x2.style.cssText='margin-top:8px;padding:9px 14px;font-size:13px';x2.textContent='Borrar espera';x2.onclick=()=>{try{localStorage.removeItem('oxxo_rq');localStorage.removeItem('oxxo_rqs')}catch(z){}em.textContent='Listo: ya puedes enviar otra solicitud.'};em.appendChild(x2);return}
   const b=q('#rqs');b.disabled=true;b.innerHTML='<span class="gsp"></span><span>Enviando…</span>';e('');
   try{await reqSend({n,t:q('#rqt').value.trim(),m:q('#rqm').value.trim(),c:Date.now(),ua:myUA()});try{localStorage.setItem('oxxo_rq',Date.now())}catch(x){}
-   q('.gc').innerHTML=DONE+`<button class="gb g2" id="rqd" type="button"><span>Cerrar</span></button><div class="gf"><i></i>OXXO · Horarios</div>`;q('#rqd').onclick=()=>o.remove()}
+   q('.gc').innerHTML=DONE+`<button class="gb g2" id="rqd" type="button"><span>Cerrar</span></button><div class="gf"><i></i>OXXO · Horarios</div>`;q('#rqd').onclick=()=>o.remove();rqGame()}
   catch(x){b.disabled=false;b.innerHTML=btn;e('No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.')}};
  setTimeout(()=>{try{q('#rqn').focus()}catch(x){}},60)}
 /* administrador: revisa las solicitudes, avisa (insignia, aviso en pantalla y notificación del navegador) y crea el enlace */
