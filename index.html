@@ -1505,6 +1505,7 @@ background:linear-gradient(180deg,#f0121f,#c40511);box-shadow:0 10px 24px -8px #
 @keyframes gsp{to{transform:rotate(360deg)}}
 .gt .gb.g2{margin-top:10px;background:transparent;box-shadow:none;border:1px solid #363c4e;color:#eceef4}.gt .gb.g2:hover{background:#ffffff0d;box-shadow:none}
 .gt .fl textarea{width:100%;padding:14px;border-radius:12px;border:1px solid #2c3140;background:#0f1117;color:#eceef4;font:16px system-ui,-apple-system,sans-serif;outline:0;resize:none}.gt .fl textarea:focus{border-color:#e30613;box-shadow:0 0 0 4px #e3061326}.gt .fl textarea::placeholder{color:#6b7387}.gt .ok{color:#16a34a}
+.gt .gc.wt{width:min(620px,100%);padding:26px 28px 20px}.gt .gc.wt .gi{width:52px;height:52px;margin-bottom:12px}.gt .gc.wt h2{font-size:19px}.gt .gc.wt .gb{margin-top:10px;padding:11px 14px;font-size:14px}.gt .gc.wt canvas{cursor:pointer}
 .gt .shake{animation:gsh .35s}
 @keyframes gsh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @media(prefers-reduced-motion:reduce){.gt .shake,.gt .gsp{animation:none}}`;document.head.appendChild(st)}
@@ -1527,7 +1528,7 @@ function gateShow(msg,btn,fn,req){
  Array.from(document.body.children).forEach(e=>{if(e!==g&&e.tagName!='SCRIPT')e.style.display='none'})}
 
 /* ----- Solicitar acceso: el invitado deja su nombre y al administrador le llega el aviso (nube: /solicitudes/<uid>) ----- */
-const IC=p=>`<svg viewBox="0 0 24 24">${p}</svg>`,DONE=`<div class="gi"><div class="gsp" style="width:34px;height:34px;border-width:3px;border-color:#ffc20e55;border-top-color:#ffc20e"></div></div><h2>Esperando aprobación</h2><p>Tu encargado ya recibió el aviso. En cuanto te apruebe, este dispositivo entrará solo; puedes dejar esta pantalla abierta.</p><canvas id="rqg" width="320" height="110" aria-label="Juego: toca para saltar" style="display:block;width:100%;max-width:320px;height:auto;margin:18px auto 0;border-radius:12px;background:#0f1117;border:1px solid #2c3140;touch-action:manipulation;cursor:pointer"></canvas><small style="display:block;margin-top:6px;color:#6b7387">Toca o pulsa espacio para saltar</small><button class="gb g2" id="rqc" type="button"><span>Cancelar solicitud</span></button>`,SENDI='<path d="M4 12l16-8-6 16-3-7z"/>';
+const IC=p=>`<svg viewBox="0 0 24 24">${p}</svg>`,DONE=`<div class="gi"><div class="gsp" style="width:34px;height:34px;border-width:3px;border-color:#ffc20e55;border-top-color:#ffc20e"></div></div><h2>Esperando aprobación</h2><p>Tu encargado ya recibió el aviso. En cuanto te apruebe, este dispositivo entrará solo; puedes dejar esta pantalla abierta.</p><canvas id="rqg" aria-label="Juego: toca para saltar" style="display:block;margin:16px auto 0;border-radius:12px;background:#0f1117;border:1px solid #2c3140;touch-action:manipulation"></canvas><small style="display:block;margin-top:6px;color:#6b7387">Toca en cualquier parte o pulsa espacio para saltar</small><button class="gb g2" id="rqc" type="button"><span>Cancelar solicitud</span></button>`,SENDI='<path d="M4 12l16-8-6 16-3-7z"/>';
 async function reqSend(d){const j=await auId('accounts:signUp',{returnSecureToken:true});
  const aud=JSON.parse(atob(j.idToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud;
  const url='https://'+aud+'-default-rtdb.firebaseio.com',r=await RF(url+'/solicitudes/'+j.localId+'.json?auth='+encodeURIComponent(j.idToken),{method:'PUT',body:JSON.stringify(d)});
@@ -1539,21 +1540,25 @@ async function rqWatch(){let w=null;try{w=JSON.parse(localStorage.getItem('oxxo_
   if(d&&d.g&&d.g.inv){try{localStorage.removeItem('oxxo_rqs')}catch(e){}cfgSet({url:d.g.url,key:d.g.key,inv:d.g.inv});RF(u,{method:'DELETE'}).catch(()=>{}).finally(()=>location.reload())}
   else if(!d){try{localStorage.removeItem('oxxo_rqs')}catch(e){}const g=document.getElementById('gate-req');if(g)g.remove()}}catch(e){}}
 function rqGame(){const c=document.getElementById('rqg');if(!c)return;
- const k=document.getElementById('rqc');if(k)k.onclick=()=>{try{localStorage.removeItem('oxxo_rqs');localStorage.removeItem('oxxo_rq')}catch(e){}const g=document.getElementById('gate-req');if(g)g.remove()};const x=c.getContext('2d'),W=320,G=90;
+ const o=document.getElementById('gate-req'),cd=c.parentNode;cd.classList.add('wt');
+ const k=document.getElementById('rqc');if(k)k.onclick=()=>{try{localStorage.removeItem('oxxo_rqs');localStorage.removeItem('oxxo_rq')}catch(e){}if(o)o.remove()};
+ const W=320,H=140,G=118,cw=Math.max(240,Math.min(cd.clientWidth-56,560)),r=cw/W,dp=window.devicePixelRatio||1;
+ c.width=Math.round(cw*dp);c.height=Math.round(H*r*dp);c.style.width=cw+'px';c.style.height=H*r+'px';
+ const x=c.getContext('2d');x.setTransform(r*dp,0,0,r*dp,0,0);
  let y=0,v=0,ob=[],sp=3.2,t=0,sc=0,dead=false,hi=0;
  const jump=()=>{if(dead){y=0;v=0;ob=[];sp=3.2;t=0;sc=0;dead=false}else if(y==0)v=7.5};
- c.onpointerdown=e=>{e.preventDefault();jump()};
- const kd=e=>{if(!c.isConnected){removeEventListener('keydown',kd);return}if(e.code=='Space'||e.key=='ArrowUp'){e.preventDefault();jump()}};addEventListener('keydown',kd);
+ if(o){o.style.touchAction='manipulation';o.style.userSelect='none';o.style.webkitUserSelect='none';o.onpointerdown=e=>{if(e.target.closest('button'))return;e.preventDefault();jump()}}
+ const kd=e=>{if(!c.isConnected){removeEventListener('keydown',kd);return}if(e.code=='Space'||e.key=='ArrowUp'){e.preventDefault();const a=document.activeElement;if(a&&a.tagName=='BUTTON')a.blur();jump()}};addEventListener('keydown',kd);
  (function f(){if(!c.isConnected)return;
   if(!dead){t++;sc+=.1;sp=3.2+sc/40;v-=.5;y=Math.max(0,y+v);if(y==0)v=0;
    if(t%Math.max(45,95-(sc/3|0))==0)ob.push({x:W,w:12+(Math.random()*10|0),h:18+(Math.random()*14|0)});
-   ob.forEach(o=>o.x-=sp);ob=ob.filter(o=>o.x>-30);
-   if(ob.some(o=>o.x<52&&o.x+o.w>30&&y<o.h-2)){dead=true;hi=Math.max(hi,sc|0)}}
-  x.clearRect(0,0,W,110);x.fillStyle='#363c4e';x.fillRect(0,G,W,2);
-  x.fillStyle='#9aa2b5';ob.forEach(o=>x.fillRect(o.x,G-o.h,o.w,o.h));
+   ob.forEach(q=>q.x-=sp);ob=ob.filter(q=>q.x>-30);
+   if(ob.some(q=>q.x<52&&q.x+q.w>30&&y<q.h-2)){dead=true;hi=Math.max(hi,sc|0)}}
+  x.clearRect(0,0,W,H);x.fillStyle='#363c4e';x.fillRect(0,G,W,2);
+  x.fillStyle='#9aa2b5';ob.forEach(q=>x.fillRect(q.x,G-q.h,q.w,q.h));
   const py=G-22-y;x.fillStyle='#e30613';x.fillRect(30,py,22,22);x.fillStyle='#ffc20e';x.fillRect(30,py+9,22,5);
   x.fillStyle='#9aa2b5';x.font='12px system-ui,sans-serif';x.textAlign='right';x.fillText((dead?'Mejor '+hi+' · ':'')+(sc|0),W-10,18);
-  if(dead){x.textAlign='center';x.fillStyle='#fff';x.font='700 14px system-ui,sans-serif';x.fillText('Toca para reintentar',W/2,55)}
+  if(dead){x.textAlign='center';x.fillStyle='#fff';x.font='700 14px system-ui,sans-serif';x.fillText('Toca para reintentar',W/2,64)}
   requestAnimationFrame(f)})()}
 function reqOpen(){gateCss();const o=document.createElement('div');o.className='gt';o.id='gate-req';o.style.zIndex=3000;
  const btn=IC(SENDI)+'<span>Enviar solicitud</span>';
@@ -1650,7 +1655,7 @@ function splash(){if(!cfgGet())return null;
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="260" height="170"><g transform="rotate(-24 130 85)" fill="#808080" fill-opacity=".22" font-family="sans-serif" font-size="14" font-weight="700" text-anchor="middle"><text x="130" y="80">${esc(who)}</text><text x="130" y="100">${esc(when)}</text></g></svg>`;
   wm.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'};
  paint();setInterval(paint,2000)})();
-if(!cfgGet()){gateShow('🔒 Pide un enlace o inicia sesión.','Iniciar sesión',auRecover,true)}else{SEENOK=true;render();{const fin=splash();cloudInit().finally(()=>{if(!fin)return;if(kicked){const o=$('#splash');if(o)o.remove()}else fin(!!CLOUD)})}}
+if(!cfgGet()){gateShow('🔒 Pide un enlace o inicia sesión.','Iniciar sesión',auRecover,true);try{if(localStorage.getItem('oxxo_rqs'))reqOpen()}catch(e){}}else{SEENOK=true;render();{const fin=splash();cloudInit().finally(()=>{if(!fin)return;if(kicked){const o=$('#splash');if(o)o.remove()}else fin(!!CLOUD)})}}
 /* Pantalla completa: oculta la barra del navegador (PC y Android; en iPhone el navegador no lo permite, ahí se usa «Agregar a pantalla de inicio») */
 function fsTog(){const d=document,e=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}}catch(er){}}
 (function(){const e=document.documentElement,b=document.getElementById('fsb');if(b&&(e.requestFullscreen||e.webkitRequestFullscreen)&&document.fullscreenEnabled!==false)b.style.display='';
