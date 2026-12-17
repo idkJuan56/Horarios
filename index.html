@@ -11,7 +11,7 @@ main{padding:14px;max-width:1200px;margin:auto}.card{background:var(--cd);border
 .ov{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--bd);padding:4px;text-align:center}th{background:var(--bg)}
 td.c{cursor:pointer;min-width:92px;height:52px;font-size:12px;font-weight:600}td.c:hover{outline:2px solid #e30613}
 .rest{color:var(--mu);font-weight:400}.nm{text-align:left;min-width:120px}
-input,select,textarea{padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);colaor:var(--tx);font:inherit;max-width:100%}
+input,select,textarea{padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;max-width:100%}
 input[type=color]{padding:0;width:36px;height:30px}.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}
 .ok{color:#16a34a;font-weight:700}.bad{color:#dc2626;font-weight:700}.wn{color:#d97706;font-weight:700}
 .mb{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:9}.mc{position:relative;background:var(--cd);padding:16px;border-radius:12px;width:min(420px,94vw);max-height:92vh;overflow:auto}
@@ -373,6 +373,7 @@ let FS=false;function hwFsTog(){FS=!FS;render()}
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&FS&&!$('#md').innerHTML.trim()&&!document.getElementById('viz'))hwFsTog()});
 async function modeSet(m){if(m==MODE)return;if(lsT)lsNow();clearTimeout(cSaveT);cSaveT=null;
  if(CLOUD){try{await cloudFlush();while(cBusy)await new Promise(r=>setTimeout(r,80))}catch(e){}}
+ try{const c=cfgGet();if(c&&!c.inv&&DDB){const r=await DDB.collection('').get(),ps=[];r.forEach(x=>{const d=x.data();if(d&&d.inv)ps.push(DDB.doc(x.id+'/sec').set(m).catch(()=>{}))});await Promise.all(ps)}}catch(e){}
  try{localStorage.setItem(MK,m)}catch(e){}location.reload()}
 function tab(t){if((t=='c'&&!can('cf'))||(t=='v'&&!can('vs')))t='h';if(t=='t')TDO=0;S.tab=t;save();render()}
 /* ----- Vista «Hoy»: quién trabaja hoy, quién entra y quién sale (se actualiza sola cada medio minuto) ----- */
@@ -1126,7 +1127,7 @@ const empName=id=>(S.emp.find(e=>e.id===id)||{}).n||'empleado eliminado';
 const cfgSet=c=>{try{c?localStorage.setItem(SYK,JSON.stringify(c)):(localStorage.removeItem(SYK),localStorage.removeItem(AUK),AU=null)}catch(e){}};
 const genKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>(x%36).toString(36)).join('');
 /* enlace de configuración para abrir en otro dispositivo: #sync=... (se guarda y se borra de la barra) */
-(function(){if(location.hash.startsWith('#sync=')){try{const c=JSON.parse(atob(location.hash.slice(6)));if(c.url&&c.key){const o=cfgGet(),same=o&&o.url==c.url&&o.key==c.key;if(!(same&&(o.inv||'')==(c.inv||'')))cfgSet(c.inv?{url:c.url,key:c.key,inv:c.inv}:{url:c.url,key:c.key})}}catch(e){}history.replaceState(null,'',location.pathname+location.search)}})();
+(function(){if(location.hash.startsWith('#sync=')){try{const c=JSON.parse(atob(location.hash.slice(6)));if(c.url&&c.key){const o=cfgGet(),same=o&&o.url==c.url&&o.key==c.key;if(!(same&&(o.inv||'')==(c.inv||'')))cfgSet(c.inv?{url:c.url,key:c.key,inv:c.inv,store:c.store}:{url:c.url,key:c.key})}}catch(e){}history.replaceState(null,'',location.pathname+location.search)}})();
 let LASTPOLL=0;async function cloudPoll(force){if(!force&&(document.hidden||Date.now()-LASTPOLL<15000))return;LASTPOLL=Date.now();devPing();if(!CLOUD||cBusy||cSaveT)return;const t0=Date.now();
  try{const[ms,qs]=await Promise.all([CLOUD.doc('app/main').get(),CLOUD.collection('weeks').get()]);
   if(cBusy||cSaveT||lastWrite>t0||LV>t0)return;rMS=ms;rQS=qs;PT=t0;remoteSched()}catch(e){}}
@@ -1170,6 +1171,7 @@ async function devJoin(cfg){const now=Date.now();
   if(!r.exists||(d.x&&now>d.x)){if(r.exists)DDB.doc(cfg.inv).delete().catch(()=>{});kickOut(cfg.did?'Tu acceso fue cancelado o venció. Los horarios se quitaron de este dispositivo.':'Este enlace ya no es válido (fue cancelado o venció). Pide uno nuevo.',!!cfg.did);return false}
   if(!d.inv){roleSwap(cfg,d,cfg.inv);return false}
   if(d.j&&d.j!==cfg.did){kickOut('Este enlace ya fue usado en otro dispositivo. Pide uno nuevo.',false);return false}
+  if(d.sec&&d.sec!==MODE){try{localStorage.setItem(MK,d.sec)}catch(e){}kicked=true;location.reload();return false}
   MYN=d.n||'';if(!d.j){const nd={...d};delete nd.p;nd.j=rid();nd.u=myUA();nd.s=now;nd.x=d.dur?now+d.dur:0;try{await auClaim(cfg,nd)}catch(e){kickOut('No se pudo activar este enlace (código '+e.message+'). 401 = reglas sin publicar o enlace ya usado/vencido; otro código = problema de conexión. Pide uno nuevo.',false);return false}cfg.did=nd.j;cfg.x=nd.x;cfg.m=d.m||'r';cfg.emp=d.emp||'';cfg.pm=d.pm||'';cfgSet(cfg)}
   else{cfg.x=d.x||0;cfg.m=d.m||'r';cfg.emp=d.emp||'';cfg.pm=d.pm||'';cfgSet(cfg)}
  }else{
@@ -1182,6 +1184,7 @@ async function devPing(){if(!DDB||kicked)return;const c=cfgGet(),id=c&&(c.inv||c
  try{const r=await DDB.doc(id).get(),d=r.data(),now=Date.now();
   if(!r.exists){kickOut(c.inv?'Tu acceso fue cancelado. Los horarios se quitaron de este dispositivo.':'Este dispositivo fue desconectado desde otro dispositivo.',!!c.inv);return}
   if(!!c.inv!==!!d.inv){roleSwap(c,d,id);return}
+  if(c.inv&&d.sec&&d.sec!==MODE){kicked=true;try{localStorage.setItem(MK,d.sec)}catch(e){}location.reload();return}
   if(c.inv&&((c.m||'r')!==(d.m||'r')||(c.emp||'')!==(d.emp||'')||(c.pm||'')!==(d.pm||''))){kicked=true;cfgSet({...cfgGet(),m:d.m||'r',emp:d.emp||'',pm:d.pm||''});location.reload();return}
   if(c.inv&&d.x&&now>d.x){DDB.doc(id).delete().catch(()=>{});kickOut('Tu tiempo de acceso terminó. Los horarios se quitaron de este dispositivo.',true);return}
   if(c.inv&&(d.x||0)!=(c.x||0))cfgSet({...cfgGet(),x:d.x||0});
@@ -1201,6 +1204,7 @@ function accRows(){const c=cfgGet()||{},a=ACC.list;if(!a)return '<p><small>'+(DD
 async function accRefresh(){const c=cfgGet();if(!c||c.inv||!DDB)return;ACC.t=Date.now();
  try{const r=await DDB.collection('').get();let a=[];r.forEach(d=>a.push([d.id,d.data()]));
   const now=Date.now(),old=a.filter(([i,d])=>d&&d.p&&d.x&&d.x<now);if(old.length){await Promise.all(old.map(([i])=>DDB.doc(i).delete().catch(()=>{})));a=a.filter(x=>!old.includes(x))}
+  a.filter(([i,d])=>d&&d.inv&&!d.sec).forEach(([i,d])=>{d.sec=MODE;DDB.doc(i+'/sec').set(MODE).catch(()=>{})});
   ACC.list=a;DEVL=Object.fromEntries(a);const el=$('#acl');if(el)el.innerHTML=accRows();const u=$('#aus');if(u)u.innerHTML=usageHtml()}
  catch(e){const el=$('#acl');if(el&&!ACC.list)el.innerHTML='<p>No se pudo leer la lista. Revisa tu conexión.</p>'}}
 setInterval(()=>{if(S.tab=='a'&&!document.hidden&&!$('#md').innerHTML.trim()){accRefresh();logRefresh();usageRefresh()}},60000);
@@ -1248,9 +1252,9 @@ async function accMake(){const c=cfgGet();if(MAKING)return;if(!c||c.inv||!DDB)re
  MAKING=true;const b0=$('#ivb');if(b0)b0.disabled=true;
  const dup=(ACC.list||[]).find(([i,d])=>d&&d.p&&d.x>now&&d.n===n&&(d.dur||0)===du&&(d.m||'r')===m&&(d.emp||'')===emp&&(d.pm||'')===pm&&now-(d.c||0)<18e4);
  let id=dup?dup[0]:rid();
- try{if(!dup)await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1,m,emp,pm})}
+ try{if(!dup)await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1,m,emp,pm,sec:MODE})}
  catch(e){MAKING=false;if(b0)b0.disabled=false;return alert('No se pudo crear el acceso. Revisa tu conexión.')}
- ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh();
+ ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id,store:S.store}));ACC.ln=n;render();accRefresh();
  setTimeout(()=>{MAKING=false;const b=$('#ivb');if(b)b.disabled=false},3000)}
 function devCopy(){const i=$('#iv3');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>alert('Enlace copiado.'),()=>{try{document.execCommand('copy');alert('Enlace copiado.')}catch(e){}})}
 async function devRen(id){const d=DEVL[id]||{},n=prompt('Nombre del dispositivo:',d.n||'');if(n==null)return;const t=n.trim().slice(0,40);if(!t)return;try{await DDB.doc(id+'/n').set(t);if(id===(cfgGet()||{}).id)MYN=t}catch(e){alert('No se pudo guardar el nombre.')}accRefresh()}
@@ -1262,7 +1266,7 @@ async function devAccSet(id){const d=DEVL[id];if(!d)return;const role=$('#ac1')?
  try{if(role=='a'){if(d.inv){const n={...d};['inv','dur','x','p','j','m','emp','pm'].forEach(k=>delete n[k]);n.a=1;await DDB.doc(id).set(n)}}
   else{const du=DURS[+$('#ac2').value][1],m=$('#ac3').value,emp=m=='e'?$('#ac4').value:'',pm=m=='w'?permGet('acp'):'';if(m=='w'&&!pm)return alert('Marca al menos un permiso para el editor.');if(m=='e'&&!emp)return alert('No hay empleados para elegir.');
    if(d.inv){await DDB.doc(id+'/m').set(m);await DDB.doc(id+'/emp').set(emp);await DDB.doc(id+'/pm').set(pm);await grantPatch(d,{m});if(du!==(d.dur||0)){await DDB.doc(id+'/dur').set(du);if(!d.p){await DDB.doc(id+'/x').set(du?now+du:0);await grantPatch(d,{x:du?now+du:0})}}}
-   else{const n={...d};delete n.a;n.inv=1;n.dur=du;n.x=du?now+du:0;n.j=rid();n.m=m;n.emp=emp;n.pm=pm;await DDB.doc(id).set(n)}}
+   else{const n={...d};delete n.a;n.inv=1;n.dur=du;n.x=du?now+du:0;n.j=rid();n.m=m;n.emp=emp;n.pm=pm;n.sec=MODE;await DDB.doc(id).set(n)}}
  }catch(e){alert('No se pudo guardar. Intenta de nuevo.');return}cl();accRefresh()}
 function devTime(id){const d=DEVL[id]||{};devBox(`<h3>⏱ Tiempo de acceso</h3><p><small>${esc(d.n||'')}. ${d.p?'Aún no abre el enlace; el tiempo empezará a contar cuando lo abra.':'El nuevo tiempo cuenta desde ahora.'}</small></p><select id="tm1" style="width:100%">${durOpts(4)}</select><div class="row" style="margin-top:8px"><button class="b" onclick="devTimeSet('${id}')">Aplicar</button><button class="b g" onclick="cl()">Volver</button></div>`)}
 async function devTimeSet(id){const d=DEVL[id];if(!d)return;const du=DURS[+$('#tm1').value][1],now=Date.now();
@@ -1537,7 +1541,7 @@ async function reqSend(d){const j=await auId('accounts:signUp',{returnSecureToke
 async function rqWatch(){let w=null;try{w=JSON.parse(localStorage.getItem('oxxo_rqs')||'null')}catch(e){}if(!w||cfgGet())return;
  try{const j=await auPost('https://securetoken.googleapis.com/v1/token?key='+FB_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(w.rt)});
   const u=w.url+'/solicitudes/'+w.uid+'.json?auth='+encodeURIComponent(j.id_token),r=await RF(u);if(!r.ok)return;const d=await r.json();
-  if(d&&d.g&&d.g.inv){try{localStorage.removeItem('oxxo_rqs')}catch(e){}cfgSet({url:d.g.url,key:d.g.key,inv:d.g.inv});RF(u,{method:'DELETE'}).catch(()=>{}).finally(()=>location.reload())}
+  if(d&&d.g&&d.g.inv){try{localStorage.removeItem('oxxo_rqs')}catch(e){}cfgSet({url:d.g.url,key:d.g.key,inv:d.g.inv,store:d.g.store});RF(u,{method:'DELETE'}).catch(()=>{}).finally(()=>location.reload())}
   else if(!d){try{localStorage.removeItem('oxxo_rqs')}catch(e){}const g=document.getElementById('gate-req');if(g)g.remove()}}catch(e){}}
 function rqGame(){const c=document.getElementById('rqg');if(!c)return;
  const o=document.getElementById('gate-req'),cd=c.parentNode;cd.classList.add('wt');
@@ -1610,8 +1614,8 @@ async function reqApprove(i){const c=cfgGet();if(!c||c.inv||!DDB)return alert('A
  const m=$('#rq4').value,emp=m=='e'?$('#rq6').value:'',pm=m=='w'?permGet('rqp'):'';
  if(m=='w'&&!pm)return alert('Marca al menos un permiso para el editor.');if(m=='e'&&!emp)return alert('Primero agrega empleados en Configuración para elegir uno.');
  const n=($('#rq1').value.trim()||'Invitado').slice(0,40),du=DURS[+$('#rq2').value][1],now=Date.now(),id=rid(),b=$('#rqok');if(b)b.disabled=true;
- try{await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1,m,emp,pm})}catch(e){if(b)b.disabled=false;return alert('No se pudo crear el acceso. Revisa tu conexión.')}
- const g={url:c.url,key:c.key,inv:id};cl();
+ try{await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1,m,emp,pm,sec:MODE})}catch(e){if(b)b.disabled=false;return alert('No se pudo crear el acceso. Revisa tu conexión.')}
+ const g={url:c.url,key:c.key,inv:id,store:S.store};cl();
  if(!await reqGrant(i,g)){ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify(g));ACC.ln=n;render()}
  accRefresh()}
 async function reqGrant(i,g){let ok=false;const c=cfgGet();if(!c||c.inv)return false;try{const t=await auToken();const r=await RF(rqUrl(c)+'/'+encodeURIComponent(i)+'/g.json?auth='+encodeURIComponent(t),{method:'PUT',body:JSON.stringify(g)});if(!r.ok)throw 0;toast('✅ Acceso entregado al dispositivo');ok=true}catch(e){alert('No se pudo entregar el acceso. Te dejé un enlace de respaldo en «Invitar un dispositivo».')}
@@ -1650,11 +1654,11 @@ function splash(){if(!cfgGet())return null;
  @media (prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash .br i{width:100%;opacity:.6}}`;document.head.appendChild(css);
  const h=new Date().getHours(),o=document.createElement('div');o.id='splash';o.setAttribute('role','status');o.setAttribute('aria-live','polite');
  o.innerHTML='<div class="lg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8.5 15.2l2.3 2.3 4.7-4.7"/></svg></div>'
-  +'<h2 class="nm">'+esc(S.store)+'</h2><div class="sb">Horarios'+(MODE=='43'?' · 4x3':'')+'</div>'
+  +'<h2 class="nm">'+esc((isGuest()&&cfgGet().store)||S.store)+'</h2><div class="sb">Horarios'+(MODE=='43'?' · 4x3':'')+'</div>'
   +'<div class="gr">'+(h>=5&&h<12?'Buenos días':h>=12&&h<19?'Buenas tardes':'Buenas noches')+'</div>'
   +'<div class="br"><i></i></div><div class="tx">Sincronizando horarios…</div><div class="ft">Gestión de turnos</div>';
  document.body.appendChild(o);const t0=Date.now();let done=false;
- const end=ok=>{if(done)return;done=true;setTimeout(()=>{o.classList.add(ok?'ok':'er');o.querySelector('.tx').textContent=ok?'✓ Horarios actualizados':'Sin conexión · mostrando la última copia guardada';
+ const end=ok=>{if(done)return;done=true;setTimeout(()=>{const nm=o.querySelector('.nm');if(nm&&S.store)nm.textContent=S.store;try{const c=cfgGet();if(c&&S.store&&c.store!==S.store)cfgSet({...c,store:S.store})}catch(e){}o.classList.add(ok?'ok':'er');o.querySelector('.tx').textContent=ok?'✓ Horarios actualizados':'Sin conexión · mostrando la última copia guardada';
   setTimeout(()=>{o.classList.add('out');setTimeout(()=>o.remove(),550)},ok?550:1800)},Math.max(0,1400-(Date.now()-t0)))};
  setTimeout(()=>end(false),12000);return end}
 /* ----- Privacidad del invitado: cubierta al salir de la página y marca de agua. No impide las capturas (el navegador no lo permite), solo las dificulta ----- */
