@@ -1069,13 +1069,28 @@ const auId=(p,b)=>auPost('https://identitytoolkit.googleapis.com/v1/'+p+'?key='+
 let auP=null;
 function auToken(force){if(!AU)return Promise.resolve(null);if(!force&&AU.exp-Date.now()>12e4)return Promise.resolve(AU.it);
  if(!auP)auP=auPost('https://securetoken.googleapis.com/v1/token?key='+FB_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(AU.rt)}).then(j=>{auSet(j);return AU.it}).catch(e=>{if(/INVALID_REFRESH_TOKEN|TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND/.test(e.message)){AU=null;auSave()}return AU?AU.it:null}).finally(()=>{auP=null});return auP}
-function auLogin(msg){return new Promise(res=>{const o=document.createElement('div');o.className='mb';o.style.zIndex=3000;
- o.innerHTML='<div class="mc"><h3>🔐 Iniciar sesión</h3><p><small>Entra como administrador para sincronizar tus horarios.</small></p><input id="aue" type="email" autocomplete="username" placeholder="Correo" style="width:100%"><input id="aup" type="password" autocomplete="current-password" placeholder="Contraseña" style="width:100%;margin-top:6px"><p id="aum"><small></small></p><div class="row"><button class="b" id="auok">Entrar</button></div></div>';
- document.body.appendChild(o);const q=s=>o.querySelector(s);if(msg)q('#aum').textContent=msg;
- const go=async()=>{const e=q('#aue').value.trim(),p=q('#aup').value;if(!e||!p)return;q('#auok').disabled=true;
+function auLogin(msg){return new Promise(res=>{gateCss();const o=document.createElement('div');o.className='gt';o.id='gate-login';o.style.zIndex=3000;
+ const EYE='<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',EYE0=EYE+'<path d="M4 4l16 16"/>';
+ o.innerHTML=`<div class="gc"><div class="gi"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg></div>
+<h2>Iniciar sesión</h2><p>Entra como administrador para sincronizar tus horarios.</p>
+<form id="auf" novalidate>
+<div class="fl"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><input id="aue" type="email" autocomplete="username" placeholder="Correo" aria-label="Correo" autocapitalize="off" spellcheck="false"></div>
+<div class="fl"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg><input id="aup" type="password" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña"><button type="button" class="eye" id="aueye" aria-label="Mostrar contraseña"><svg viewBox="0 0 24 24">${EYE}</svg></button></div>
+<div class="em" id="aum" role="alert"></div>
+<button class="gb" id="auok" type="submit"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H4"/></svg><span>Entrar</span></button>
+</form><div class="gf"><i></i>OXXO · Horarios</div></div>`;
+ document.body.appendChild(o);const q=s=>o.querySelector(s),btn=q('#auok'),card=q('.gc');
+ const err=t=>{q('#aum').textContent=t||'';if(t){card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake')}};
+ const idle=()=>{btn.disabled=false;btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H4"/></svg><span>Entrar</span>'};
+ if(msg)err(msg);
+ q('#aueye').onclick=()=>{const p=q('#aup'),h=p.type=='password';p.type=h?'text':'password';q('#aueye').setAttribute('aria-label',h?'Ocultar contraseña':'Mostrar contraseña');q('#aueye svg').innerHTML=h?EYE0:EYE;p.focus()};
+ const go=async()=>{const e=q('#aue').value.trim(),p=q('#aup').value;
+  if(!e||!p){err('Escribe tu correo y contraseña.');return}
+  err('');btn.disabled=true;btn.innerHTML='<span class="gsp"></span><span>Entrando…</span>';
   try{auSet(await auId('accounts:signInWithPassword',{email:e,password:p,returnSecureToken:true}),'admin');o.remove();res(true)}
-  catch(x){q('#auok').disabled=false;q('#aum').textContent=/INVALID|EMAIL|PASSWORD|CREDENTIAL/.test(x.message)?'Correo o contraseña incorrectos.':'No se pudo entrar: '+x.message}};
- q('#auok').onclick=go;q('#aup').onkeydown=ev=>{if(ev.key=='Enter')go()}})}
+  catch(x){idle();err(/TOO_MANY/.test(x.message)?'Demasiados intentos. Espera un momento e inténtalo de nuevo.':/INVALID|EMAIL|PASSWORD|CREDENTIAL/.test(x.message)?'Correo o contraseña incorrectos.':'No se pudo entrar: '+x.message)}};
+ q('#auf').onsubmit=ev=>{ev.preventDefault();go()};
+ setTimeout(()=>{try{q('#aue').focus()}catch(x){}},60)})}
 async function auEnsure(cfg){const want=cfg.inv?'anon':'admin';if(AU&&AU.kind!==want){AU=null;auSave()}
  if(AU){const t=await auToken();if(AU&&t)return true}
  if(cfg.inv){try{auSet(await auId('accounts:signUp',{returnSecureToken:true}),'anon');return true}catch(e){return false}}
@@ -1449,29 +1464,50 @@ document.addEventListener('keydown',ev=>{if(ev.key=='Escape'&&CP&&!$('#md').inne
  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()=='z'&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')&&!$('#md').innerHTML.trim()){ev.preventDefault();ev.shiftKey?redo():undo()}});
 /* ----- Pantalla de bienvenida: solo en dispositivos conectados a la nube; se quita cuando terminan de cargar los horarios ----- */
 /* ----- Pantalla de bloqueo: sin enlace o sin sesión no se muestra nada más ----- */
-function gateShow(msg,btn,fn){
- if(!document.getElementById('gate-css')){const st=document.createElement('style');st.id='gate-css';st.textContent=`
-#gate{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#eceef4;
+function gateCss(){
+ if(document.getElementById('gate-css'))return;const st=document.createElement('style');st.id='gate-css';st.textContent=`
+.gt{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#eceef4;
 background:radial-gradient(900px 500px at 50% -10%,#e3061330,transparent 60%),radial-gradient(700px 420px at 100% 110%,#ffc20e14,transparent 60%),#0d0f14}
-#gate:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(circle at 50% 40%,#000 0,transparent 70%);mask-image:radial-gradient(circle at 50% 40%,#000 0,transparent 70%);pointer-events:none}
-#gate .gc{position:relative;width:min(400px,100%);text-align:center;padding:38px 28px 26px;border-radius:20px;background:linear-gradient(180deg,#1b1e28,#14161d);border:1px solid #2c3140;
+.gt:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(circle at 50% 40%,#000 0,transparent 70%);mask-image:radial-gradient(circle at 50% 40%,#000 0,transparent 70%);pointer-events:none}
+.gt .gc{position:relative;width:min(400px,100%);text-align:center;padding:38px 28px 26px;border-radius:20px;background:linear-gradient(180deg,#1b1e28,#14161d);border:1px solid #2c3140;
 box-shadow:0 30px 70px -20px #000,0 0 0 1px #ffffff06 inset,0 1px 0 #ffffff12 inset;animation:gin .45s cubic-bezier(.2,.8,.2,1) both}
-#gate .gc:before{content:"";position:absolute;left:28px;right:28px;top:0;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,#e30613,#ffc20e)}
-#gate .gi{width:78px;height:78px;margin:0 auto 20px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#2a2e3b,#171a22);border:1px solid #363c4e;
+.gt .gc:before{content:"";position:absolute;left:28px;right:28px;top:0;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,#e30613,#ffc20e)}
+.gt .gi{width:78px;height:78px;margin:0 auto 20px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#2a2e3b,#171a22);border:1px solid #363c4e;
 box-shadow:0 10px 30px -8px #e3061388,0 0 0 8px #e3061310,0 0 0 1px #ffffff0a inset}
-#gate .gi svg{width:34px;height:34px;stroke:#ffc20e;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 6px #ffc20e55)}
-#gate h2{margin:0 0 8px;font-size:22px;font-weight:700;letter-spacing:-.01em;color:#fff}
-#gate p{margin:0;font-size:14.5px;line-height:1.55;color:#9aa2b5}
-#gate .gb{margin-top:26px;width:100%;border:0;border-radius:12px;padding:14px 18px;font:700 15px system-ui,sans-serif;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+.gt .gi svg{width:34px;height:34px;stroke:#ffc20e;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 6px #ffc20e55)}
+.gt h2{margin:0 0 8px;font-size:22px;font-weight:700;letter-spacing:-.01em;color:#fff}
+.gt p{margin:0;font-size:14.5px;line-height:1.55;color:#9aa2b5}
+.gt .gb{margin-top:26px;width:100%;border:0;border-radius:12px;padding:14px 18px;font:700 15px system-ui,sans-serif;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;
 background:linear-gradient(180deg,#f0121f,#c40511);box-shadow:0 10px 24px -8px #e30613cc,0 1px 0 #ffffff40 inset;transition:transform .08s,filter .15s,box-shadow .15s}
-#gate .gb:hover{filter:brightness(1.08);box-shadow:0 14px 28px -8px #e30613,0 1px 0 #ffffff40 inset}
-#gate .gb:active{transform:translateY(1px)}#gate .gb:focus-visible{outline:3px solid #ffc20e;outline-offset:3px}
-#gate .gb svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#gate .gf{margin-top:20px;padding-top:16px;border-top:1px solid #2c3140;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6b7387;font-weight:600}
-#gate .gf i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e30613;margin-right:7px;box-shadow:0 0 8px #e30613}
+.gt .gb:hover{filter:brightness(1.08);box-shadow:0 14px 28px -8px #e30613,0 1px 0 #ffffff40 inset}
+.gt .gb:active{transform:translateY(1px)}.gt .gb:focus-visible{outline:3px solid #ffc20e;outline-offset:3px}
+.gt .gb svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gt .gf{margin-top:20px;padding-top:16px;border-top:1px solid #2c3140;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6b7387;font-weight:600}
+.gt .gf i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e30613;margin-right:7px;box-shadow:0 0 8px #e30613}
 @keyframes gin{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#gate .gc{animation:none}}`;document.head.appendChild(st)}
- const g=document.getElementById('gate')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'gate'}));
+@media(prefers-reduced-motion:reduce){.gt .gc{animation:none}}
+.gt form{margin-top:24px;text-align:left}
+.gt .fl{position:relative;margin-top:12px}
+.gt .fl>svg{position:absolute;left:14px;top:50%;margin-top:-9px;width:18px;height:18px;stroke:#6b7387;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;transition:stroke .15s}
+.gt .fl:focus-within>svg{stroke:#ffc20e}
+.gt .fl input{width:100%;padding:14px 46px 14px 44px;border-radius:12px;border:1px solid #2c3140;background:#0f1117;color:#eceef4;font:16px system-ui,-apple-system,sans-serif;outline:0;transition:border-color .15s,box-shadow .15s}
+.gt .fl input::placeholder{color:#6b7387}
+.gt .fl input:focus{border-color:#e30613;box-shadow:0 0 0 4px #e3061326}
+.gt .fl input:-webkit-autofill{-webkit-text-fill-color:#eceef4;-webkit-box-shadow:0 0 0 40px #0f1117 inset;caret-color:#eceef4}
+.gt .eye{position:absolute;right:6px;top:50%;margin-top:-18px;width:36px;height:36px;border:0;background:transparent;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.gt .eye svg{width:18px;height:18px;stroke:#6b7387;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gt .eye:hover svg{stroke:#eceef4}.gt .eye:focus-visible{outline:2px solid #ffc20e}
+.gt .em{min-height:20px;margin-top:12px;font-size:13.5px;line-height:1.4;color:#ff6b73;text-align:center}
+.gt form .gb{margin-top:6px}
+.gt .gb:disabled{opacity:.65;cursor:default;filter:none}
+.gt .gsp{width:16px;height:16px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:gsp .7s linear infinite}
+@keyframes gsp{to{transform:rotate(360deg)}}
+.gt .shake{animation:gsh .35s}
+@keyframes gsh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){.gt .shake,.gt .gsp{animation:none}}`;document.head.appendChild(st)}
+function gateShow(msg,btn,fn){
+ gateCss();
+ const g=document.getElementById('gate')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'gate',className:'gt'}));
  g.removeAttribute('style');g.textContent='';
  const clean=String(msg).replace(/^[^\p{L}\p{N}]+/u,'').trim();
  const subs={'Pide un enlace o inicia sesión.':['Acceso restringido','Necesitas un enlace de invitación o una cuenta para ver los horarios.'],
