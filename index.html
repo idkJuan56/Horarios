@@ -703,11 +703,29 @@ function rlSave(){const r=RLE.r;r.hard=String(r.hard)=='true';
  if(r.t=='seq'&&(!r.k.length||!(r.k2||[]).length))return alert('Marca el turno de antes y el que no puede seguir.');
  if(r.t=='cons'&&r.n<1)return alert('N debe ser 1 o más.');
  const L=RL().list;RLE.x<0?L.push(r):L[RLE.x]=r;cl();save();render()}
+/* ----- Ejemplos de reglas listos para usar ----- */
+function rlEjemplos(){const sh=RLSH().map(x=>x[0]),p=S.emp.filter(e=>e.r!='Auxiliar'),a=(p[0]||{}).id,b=(p[1]||{}).id,
+ R=o=>Object.assign({w:'*',b:b,k:[],k2:[],d:[],n:0,on:true,hard:false},o),L=[
+ ['Descanso',R({t:'seq',k:['T'],k2:['M']})],
+ ['Descanso',R({t:'seq',k:['N'],k2:['M','T']})],
+ ['Noches',R({t:'cons',k:['N'],n:3})],
+ ['Noches',R({t:'max',k:['N'],n:3})],
+ ['Semana pareja',R({t:'cons',n:5})],
+ ['Semana pareja',R({t:'max',k:['T'],n:3})]];
+ if(a)L.push(['Por persona',R({t:'max',w:a,k:['N']})],['Por persona',R({t:'max',w:a,d:[6]})]);
+ if(a&&b)L.push(['Parejas',R({t:'nor',w:a})],['Parejas',R({t:'sep',w:a})]);
+ return L.filter(([,r])=>[...r.k,...r.k2].every(k=>sh.includes(k)))}
+function rlUsar(i){if(!can('cf'))return;const r=rlEjemplos()[i][1];
+ if(r.w!='*'){RLE={x:-1,r};return rlForm()}
+ RL().list.push(r);save();render();toast('Regla añadida')}
+function rlEjHTML(){const ya=RL().list.map(rlText);let g='';
+ return '<h4 class="rl-h">Ejemplos para usar</h4><small>Toca «Usar» para añadirla. Se guarda como preferida; puedes cambiarla con «Editar». En las de persona o pareja eliges los nombres antes de guardar.</small>'+rlEjemplos().map(([cat,r],i)=>{const t=rlText(r),h=cat!=g?`<small style="display:block;margin-top:10px;font-weight:700">${g=cat}</small>`:'',ok=r.w=='*'&&ya.includes(t);
+ return h+`<div class="rl-row"><div><span>${esc(t)}</span></div><button class="b g" ${ok?'disabled':''} onclick="rlUsar(${i})">${ok?'✓ Añadida':'Usar'}</button></div>`}).join('')}
 function rlCard(){const R=RL(),chk=(k,t)=>`<label class="row" style="cursor:pointer"><input type="checkbox" ${R[k]?'checked':''} onchange="rlSet('${k}',this.checked)"> ${t}</label>`;
  return `<div class="card"><h3>⚙️ Reglas del generador (${MODE=='43'?'4x3':'5x2'}) <button class="b" style="float:right" onclick="rlEdit(-1)">+ Nueva regla</button></h3>
  <small>Solo aplican a este modo. Los turnos fijos 📌 tienen prioridad.</small>
  <h4 class="rl-h">Encargados</h4>${chk('encM','Exigir encargado en la mañana')}${chk('encD','Exigir al menos un encargado cada día, de lunes a sábado')}${chk('encN','Permitir encargados en las noches (se sigue prefiriendo a ayudantes)')}
- <h4 class="rl-h">Mis reglas (${R.list.length})</h4>${R.list.map((r,x)=>`<div class="rl-row${r.on?'':' off'}"><input type="checkbox" aria-label="Activar regla" ${r.on?'checked':''} onchange="rlTog(${x},'on')"><div><span>${esc(rlText(r))}</span><small>${r.hard?'Obligatoria':'Preferida'}${r.on?'':' · apagada'}</small></div><button class="b g" onclick="rlEdit(${x})">Editar</button><button class="b g" onclick="rlDel(${x})">Quitar</button></div>`).join('')||'<small>Toca «+ Nueva regla» para crear la primera.</small>'}</div>`}
+ <h4 class="rl-h">Mis reglas (${R.list.length})</h4>${R.list.map((r,x)=>`<div class="rl-row${r.on?'':' off'}"><input type="checkbox" aria-label="Activar regla" ${r.on?'checked':''} onchange="rlTog(${x},'on')"><div><span>${esc(rlText(r))}</span><small>${r.hard?'Obligatoria':'Preferida'}${r.on?'':' · apagada'}</small></div><button class="b g" onclick="rlEdit(${x})">Editar</button><button class="b g" onclick="rlDel(${x})">Quitar</button></div>`).join('')||'<small>Toca «+ Nueva regla» o usa un ejemplo.</small>'}${rlEjHTML()}</div>`}
 /* ----- Configuración por pestañas: reparte las tarjetas según su título ----- */
 let CFT=0;
 const CF_TABS=[['Reglas','Qué debe respetar el generador'],['Jornada','Horas, descansos y ajustes'],['Turnos','Nombres, horas y colores'],['Equipo','Empleados y puestos'],['General','Tienda y otras opciones']];
