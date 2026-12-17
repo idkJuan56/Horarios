@@ -1449,10 +1449,41 @@ document.addEventListener('keydown',ev=>{if(ev.key=='Escape'&&CP&&!$('#md').inne
  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()=='z'&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')&&!$('#md').innerHTML.trim()){ev.preventDefault();ev.shiftKey?redo():undo()}});
 /* ----- Pantalla de bienvenida: solo en dispositivos conectados a la nube; se quita cuando terminan de cargar los horarios ----- */
 /* ----- Pantalla de bloqueo: sin enlace o sin sesión no se muestra nada más ----- */
-function gateShow(msg,btn,fn){const g=document.getElementById('gate')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'gate'}));
- g.style.cssText='position:fixed;inset:0;z-index:2000;background:#15171e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font:600 20px system-ui,sans-serif';
- g.textContent='';const m=document.createElement('div');m.textContent=msg;g.appendChild(m);
- if(btn){const b=document.createElement('button');b.className='b';b.textContent=btn;b.onclick=fn||(()=>location.reload());g.appendChild(b)}
+function gateShow(msg,btn,fn){
+ if(!document.getElementById('gate-css')){const st=document.createElement('style');st.id='gate-css';st.textContent=`
+#gate{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#eceef4;
+background:radial-gradient(900px 500px at 50% -10%,#e3061330,transparent 60%),radial-gradient(700px 420px at 100% 110%,#ffc20e14,transparent 60%),#0d0f14}
+#gate:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(circle at 50% 40%,#000 0,transparent 70%);mask-image:radial-gradient(circle at 50% 40%,#000 0,transparent 70%);pointer-events:none}
+#gate .gc{position:relative;width:min(400px,100%);text-align:center;padding:38px 28px 26px;border-radius:20px;background:linear-gradient(180deg,#1b1e28,#14161d);border:1px solid #2c3140;
+box-shadow:0 30px 70px -20px #000,0 0 0 1px #ffffff06 inset,0 1px 0 #ffffff12 inset;animation:gin .45s cubic-bezier(.2,.8,.2,1) both}
+#gate .gc:before{content:"";position:absolute;left:28px;right:28px;top:0;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,#e30613,#ffc20e)}
+#gate .gi{width:78px;height:78px;margin:0 auto 20px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#2a2e3b,#171a22);border:1px solid #363c4e;
+box-shadow:0 10px 30px -8px #e3061388,0 0 0 8px #e3061310,0 0 0 1px #ffffff0a inset}
+#gate .gi svg{width:34px;height:34px;stroke:#ffc20e;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 6px #ffc20e55)}
+#gate h2{margin:0 0 8px;font-size:22px;font-weight:700;letter-spacing:-.01em;color:#fff}
+#gate p{margin:0;font-size:14.5px;line-height:1.55;color:#9aa2b5}
+#gate .gb{margin-top:26px;width:100%;border:0;border-radius:12px;padding:14px 18px;font:700 15px system-ui,sans-serif;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+background:linear-gradient(180deg,#f0121f,#c40511);box-shadow:0 10px 24px -8px #e30613cc,0 1px 0 #ffffff40 inset;transition:transform .08s,filter .15s,box-shadow .15s}
+#gate .gb:hover{filter:brightness(1.08);box-shadow:0 14px 28px -8px #e30613,0 1px 0 #ffffff40 inset}
+#gate .gb:active{transform:translateY(1px)}#gate .gb:focus-visible{outline:3px solid #ffc20e;outline-offset:3px}
+#gate .gb svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#gate .gf{margin-top:20px;padding-top:16px;border-top:1px solid #2c3140;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#6b7387;font-weight:600}
+#gate .gf i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e30613;margin-right:7px;box-shadow:0 0 8px #e30613}
+@keyframes gin{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#gate .gc{animation:none}}`;document.head.appendChild(st)}
+ const g=document.getElementById('gate')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'gate'}));
+ g.removeAttribute('style');g.textContent='';
+ const clean=String(msg).replace(/^[^\p{L}\p{N}]+/u,'').trim();
+ const subs={'Pide un enlace o inicia sesión.':['Acceso restringido','Necesitas un enlace de invitación o una cuenta para ver los horarios.'],
+  'No se pudo abrir el enlace. Pide uno nuevo.':['Enlace no válido','Este enlace ya no funciona. Pide uno nuevo a tu encargado.'],
+  'Inicia sesión para ver los horarios.':['Sesión requerida','Inicia sesión para ver los horarios de tu tienda.']};
+ const [t,s]=subs[clean]||[clean,''];
+ const c=document.createElement('div');c.className='gc';
+ c.innerHTML='<div class="gi"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1" fill="#ffc20e"/></svg></div><h2></h2>'+(s?'<p></p>':'');
+ c.querySelector('h2').textContent=t;if(s)c.querySelector('p').textContent=s;
+ if(btn){const b=document.createElement('button');b.className='gb';b.type='button';b.innerHTML='<svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H4"/></svg><span></span>';b.querySelector('span').textContent=btn;b.onclick=fn||(()=>location.reload());c.appendChild(b)}
+ const f=document.createElement('div');f.className='gf';f.innerHTML='<i></i>OXXO · Horarios';c.appendChild(f);
+ g.appendChild(c);
  Array.from(document.body.children).forEach(e=>{if(e!==g&&e.tagName!='SCRIPT')e.style.display='none'})}
 /* recuperación: el administrador entra solo con correo y contraseña; la URL y la clave se encuentran solas */
 async function auRecover(){if(!await auLogin())return;
