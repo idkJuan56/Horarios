@@ -11,7 +11,7 @@ main{padding:14px;max-width:1200px;margin:auto}.card{background:var(--cd);border
 .ov{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--bd);padding:4px;text-align:center}th{background:var(--bg)}
 td.c{cursor:pointer;min-width:92px;height:52px;font-size:12px;font-weight:600}td.c:hover{outline:2px solid #e30613}
 .rest{color:var(--mu);font-weight:400}.nm{text-align:left;min-width:120px}
-input,select,textarea{padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;max-width:100%}
+input,select,textarea{padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);colaor:var(--tx);font:inherit;max-width:100%}
 input[type=color]{padding:0;width:36px;height:30px}.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}
 .ok{color:#16a34a;font-weight:700}.bad{color:#dc2626;font-weight:700}.wn{color:#d97706;font-weight:700}
 .mb{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:9}.mc{position:relative;background:var(--cd);padding:16px;border-radius:12px;width:min(420px,94vw);max-height:92vh;overflow:auto}
@@ -1250,7 +1250,7 @@ async function accMake(){const c=cfgGet();if(MAKING)return;if(!c||c.inv||!DDB)re
  let id=dup?dup[0]:rid();
  try{if(!dup)await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1,m,emp,pm})}
  catch(e){MAKING=false;if(b0)b0.disabled=false;return alert('No se pudo crear el acceso. Revisa tu conexión.')}
- if(ACC.rq){reqGrant(ACC.rq,{url:c.url,key:c.key,inv:id});ACC.rq=null}ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh();
+ ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh();
  setTimeout(()=>{MAKING=false;const b=$('#ivb');if(b)b.disabled=false},3000)}
 function devCopy(){const i=$('#iv3');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>alert('Enlace copiado.'),()=>{try{document.execCommand('copy');alert('Enlace copiado.')}catch(e){}})}
 async function devRen(id){const d=DEVL[id]||{},n=prompt('Nombre del dispositivo:',d.n||'');if(n==null)return;const t=n.trim().slice(0,40);if(!t)return;try{await DDB.doc(id+'/n').set(t);if(id===(cfgGet()||{}).id)MYN=t}catch(e){alert('No se pudo guardar el nombre.')}accRefresh()}
@@ -1597,9 +1597,25 @@ function reqRows(){if(!REQ.length)return '';
  +REQ.map(([i,d])=>`<div style="border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px 10px;margin:6px 0"><b>${esc(d.n)}</b> <small>· ${rqAgo(d.c||0)}</small><br>${d.ua?'<small>📱 '+esc(d.ua)+'</small><br>':''}${d.t?'<small>📞 '+esc(d.t)+'</small><br>':''}${d.m?'<small>'+esc(d.m)+'</small><br>':''}<div class="row"><button class="b" onclick="reqOk('${esc(i)}')">✅ Aprobar</button><button class="b out r" onclick="reqDel('${esc(i)}')">Descartar</button></div></div>`).join('')
  +'<small>Al aprobar eliges permisos y duración; el dispositivo recibe el acceso solo, sin enviar enlace.</small></div>'}
 function reqNotif(){try{Notification.requestPermission().then(()=>reqBadge())}catch(e){}}
-function reqOk(i){const d=REQ.find(x=>x[0]==i);if(!d)return;ACC.rq=i;const f=$('#iv1');if(f){f.value=d[1].n;f.scrollIntoView({behavior:'smooth',block:'center'});f.focus()}toast('Elige permisos y duración y pulsa «Crear enlace»: ese dispositivo entrará solo.')}
-async function reqGrant(i,g){const c=cfgGet();if(!c||c.inv)return;try{const t=await auToken();const r=await RF(rqUrl(c)+'/'+encodeURIComponent(i)+'/g.json?auth='+encodeURIComponent(t),{method:'PUT',body:JSON.stringify(g)});if(!r.ok)throw 0;toast('✅ Acceso entregado al dispositivo')}catch(e){alert('No se pudo entregar el acceso. Usa el enlace de abajo como respaldo.')}
- REQ=REQ.filter(x=>x[0]!=i);reqBadge()}
+function reqOk(i){const d=REQ.find(x=>x[0]==i);if(!d)return;const q=d[1];
+ devBox(`<h3>✅ Aprobar acceso</h3><p><b>${esc(q.n)}</b>${q.ua?'<br><small>📱 '+esc(q.ua)+'</small>':''}${q.t?'<br><small>📞 '+esc(q.t)+'</small>':''}${q.m?'<br><small>'+esc(q.m)+'</small>':''}</p>
+ <small>El dispositivo recibirá el acceso solo, sin enlace. El tiempo de acceso empieza a contar cuando entre.</small>
+ <div class="row">Nombre <input id="rq1" maxlength="40" value="${esc(q.n)}"></div>
+ <div class="row">Qué puede ver <select id="rq4" onchange="modeUi(this.value,'rq5','rq7')"><option value="r">👁 Todo el horario (solo lectura)</option><option value="e">🧑 Solo la fila de un empleado (solo lectura)</option><option value="w">✏️ Editor con permisos (tú eliges qué puede hacer)</option></select></div>
+ <div id="rq7" style="display:none">${permBoxes('rqp','ed,fx,au,ev')}</div>
+ <div class="row" id="rq5" style="display:none">Empleado <select id="rq6">${S.emp.map(e=>`<option value="${esc(e.id)}">${esc(e.n)}</option>`).join('')}</select></div>
+ <div class="row">Acceso por <select id="rq2">${durOpts(4)}</select></div>
+ <div class="row"><button class="b" id="rqok" onclick="reqApprove('${esc(i)}')">✅ Aprobar y dar acceso</button><button class="b g" onclick="cl()">Cancelar</button></div>`)}
+async function reqApprove(i){const c=cfgGet();if(!c||c.inv||!DDB)return alert('Aún se está conectando a la nube. Intenta en unos segundos.');
+ const m=$('#rq4').value,emp=m=='e'?$('#rq6').value:'',pm=m=='w'?permGet('rqp'):'';
+ if(m=='w'&&!pm)return alert('Marca al menos un permiso para el editor.');if(m=='e'&&!emp)return alert('Primero agrega empleados en Configuración para elegir uno.');
+ const n=($('#rq1').value.trim()||'Invitado').slice(0,40),du=DURS[+$('#rq2').value][1],now=Date.now(),id=rid(),b=$('#rqok');if(b)b.disabled=true;
+ try{await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1,m,emp,pm})}catch(e){if(b)b.disabled=false;return alert('No se pudo crear el acceso. Revisa tu conexión.')}
+ const g={url:c.url,key:c.key,inv:id};cl();
+ if(!await reqGrant(i,g)){ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify(g));ACC.ln=n;render()}
+ accRefresh()}
+async function reqGrant(i,g){let ok=false;const c=cfgGet();if(!c||c.inv)return false;try{const t=await auToken();const r=await RF(rqUrl(c)+'/'+encodeURIComponent(i)+'/g.json?auth='+encodeURIComponent(t),{method:'PUT',body:JSON.stringify(g)});if(!r.ok)throw 0;toast('✅ Acceso entregado al dispositivo');ok=true}catch(e){alert('No se pudo entregar el acceso. Te dejé un enlace de respaldo en «Invitar un dispositivo».')}
+ REQ=REQ.filter(x=>x[0]!=i);reqBadge();return ok}
 async function reqDel(i){const c=cfgGet();if(!c||c.inv)return;try{const t=await auToken();await RF(rqUrl(c)+'/'+encodeURIComponent(i)+'.json?auth='+encodeURIComponent(t),{method:'DELETE'})}catch(e){}
  REQ=REQ.filter(x=>x[0]!=i);reqBadge()}
 setTimeout(reqPoll,3000);setInterval(reqPoll,6e4);setInterval(rqWatch,8000);setTimeout(rqWatch,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)reqPoll()});
