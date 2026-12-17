@@ -59,6 +59,7 @@ input[type=color]{padding:0;width:36px;height:30px}.row{display:flex;gap:6px;ali
 
 .fsb{flex-wrap:wrap}.fsb .hint{color:var(--mu);font-size:12px}.ub{display:flex;gap:6px;margin-left:auto}.ub .b{margin:0}
 .b:disabled{opacity:.4;cursor:default;filter:none}
+#t4{position:relative}#t4.nb::after{content:"";position:absolute;top:3px;right:3px;width:10px;height:10px;border-radius:50%;background:#ffc20e;border:2px solid #e30613}
 .spin{width:38px;height:38px;border:5px solid var(--bd);border-top-color:#e30613;border-radius:50%;animation:sp .8s linear infinite;margin:6px auto 10px}@keyframes sp{to{transform:rotate(360deg)}}
 .ck{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;margin:3px;cursor:pointer;min-height:40px;background:var(--bg)}
 .ck.off{opacity:.45}.ck input{width:20px;height:20px;margin:0}.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -1209,8 +1210,8 @@ const connForm=c=>`<label>URL de la base de datos<br><input id="sy1" style="widt
 function viewA(){const c=cfgGet();
  if(!c)return `<div class="card"><h3>🔐 Accesos</h3><p><small>Este dispositivo no está conectado. Pide un enlace para ver los horarios.</small></p></div>`;
  if(c.inv)return `<div class="card"><h3>🔐 Tu acceso</h3><p>🔗 Estás conectado con un <b>${c.m=='w'?'acceso de editor con permisos limitados':'acceso de invitado de solo lectura'}</b>${c.m=='e'?' (solo tu horario)':''}${c.x?' que termina el '+esc(new Date(c.x).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})):' sin límite de tiempo'}.</p><small>Quien te invitó puede quitarte el acceso o cambiar el tiempo cuando quiera.</small><div class="row" style="margin-top:8px"><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button><button class="b g" onclick="adminSwitch()">🔐 Soy administrador</button></div></div>`;
- if(Date.now()-ACC.t>5000)setTimeout(accRefresh,0);if(Date.now()-LOGT>5000)setTimeout(logRefresh,0);if(Date.now()-UG.t>30000)setTimeout(usageRefresh,0);
- return `<div class="card"><h3>🔐 Accesos <small>(quién puede ver tus horarios)</small></h3>
+ reqPoll();if(Date.now()-ACC.t>5000)setTimeout(accRefresh,0);if(Date.now()-LOGT>5000)setTimeout(logRefresh,0);if(Date.now()-UG.t>30000)setTimeout(usageRefresh,0);
+ return `<div id="rql">${reqRows()}</div><div class="card"><h3>🔐 Accesos <small>(quién puede ver tus horarios)</small></h3>
  <small>Cada persona recibe su propio enlace con un tiempo de acceso. Aquí ves quién está conectado y puedes quitar a cualquiera.</small></div>
  <div class="card"><h3>➕ Invitar un dispositivo</h3>
  <small>Crea un enlace de un solo uso. El tiempo de acceso empieza a contar cuando lo abren por primera vez; si nadie lo abre en 24 h, se cancela.</small>
@@ -1249,7 +1250,7 @@ async function accMake(){const c=cfgGet();if(MAKING)return;if(!c||c.inv||!DDB)re
  let id=dup?dup[0]:rid();
  try{if(!dup)await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1,m,emp,pm})}
  catch(e){MAKING=false;if(b0)b0.disabled=false;return alert('No se pudo crear el acceso. Revisa tu conexión.')}
- ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh();
+ if(ACC.rq){reqDel(ACC.rq);ACC.rq=null}ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh();
  setTimeout(()=>{MAKING=false;const b=$('#ivb');if(b)b.disabled=false},3000)}
 function devCopy(){const i=$('#iv3');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>alert('Enlace copiado.'),()=>{try{document.execCommand('copy');alert('Enlace copiado.')}catch(e){}})}
 async function devRen(id){const d=DEVL[id]||{},n=prompt('Nombre del dispositivo:',d.n||'');if(n==null)return;const t=n.trim().slice(0,40);if(!t)return;try{await DDB.doc(id+'/n').set(t);if(id===(cfgGet()||{}).id)MYN=t}catch(e){alert('No se pudo guardar el nombre.')}accRefresh()}
@@ -1502,10 +1503,12 @@ background:linear-gradient(180deg,#f0121f,#c40511);box-shadow:0 10px 24px -8px #
 .gt .gb:disabled{opacity:.65;cursor:default;filter:none}
 .gt .gsp{width:16px;height:16px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:gsp .7s linear infinite}
 @keyframes gsp{to{transform:rotate(360deg)}}
+.gt .gb.g2{margin-top:10px;background:transparent;box-shadow:none;border:1px solid #363c4e;color:#eceef4}.gt .gb.g2:hover{background:#ffffff0d;box-shadow:none}
+.gt .fl textarea{width:100%;padding:14px;border-radius:12px;border:1px solid #2c3140;background:#0f1117;color:#eceef4;font:16px system-ui,-apple-system,sans-serif;outline:0;resize:none}.gt .fl textarea:focus{border-color:#e30613;box-shadow:0 0 0 4px #e3061326}.gt .fl textarea::placeholder{color:#6b7387}.gt .ok{color:#16a34a}
 .gt .shake{animation:gsh .35s}
 @keyframes gsh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @media(prefers-reduced-motion:reduce){.gt .shake,.gt .gsp{animation:none}}`;document.head.appendChild(st)}
-function gateShow(msg,btn,fn){
+function gateShow(msg,btn,fn,req){
  gateCss();
  const g=document.getElementById('gate')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'gate',className:'gt'}));
  g.removeAttribute('style');g.textContent='';
@@ -1518,9 +1521,57 @@ function gateShow(msg,btn,fn){
  c.innerHTML='<div class="gi"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1" fill="#ffc20e"/></svg></div><h2></h2>'+(s?'<p></p>':'');
  c.querySelector('h2').textContent=t;if(s)c.querySelector('p').textContent=s;
  if(btn){const b=document.createElement('button');b.className='gb';b.type='button';b.innerHTML='<svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H4"/></svg><span></span>';b.querySelector('span').textContent=btn;b.onclick=fn||(()=>location.reload());c.appendChild(b)}
+ if(req){const r=document.createElement('button');r.className='gb g2';r.type='button';r.innerHTML='<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20c0-4 3.1-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/></svg><span>Solicitar acceso</span>';r.onclick=reqOpen;c.appendChild(r)}
  const f=document.createElement('div');f.className='gf';f.innerHTML='<i></i>OXXO · Horarios';c.appendChild(f);
  g.appendChild(c);
  Array.from(document.body.children).forEach(e=>{if(e!==g&&e.tagName!='SCRIPT')e.style.display='none'})}
+
+/* ----- Solicitar acceso: el invitado deja su nombre y al administrador le llega el aviso (nube: /solicitudes/<uid>) ----- */
+const IC=p=>`<svg viewBox="0 0 24 24">${p}</svg>`,SENDI='<path d="M4 12l16-8-6 16-3-7z"/>';
+async function reqSend(d){const j=await auId('accounts:signUp',{returnSecureToken:true});
+ const aud=JSON.parse(atob(j.idToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud;
+ const r=await RF('https://'+aud+'-default-rtdb.firebaseio.com/solicitudes/'+j.localId+'.json?auth='+encodeURIComponent(j.idToken),{method:'PUT',body:JSON.stringify(d)});
+ if(!r.ok)throw new Error(r.status)}
+function reqOpen(){gateCss();const o=document.createElement('div');o.className='gt';o.id='gate-req';o.style.zIndex=3000;
+ const btn=IC(SENDI)+'<span>Enviar solicitud</span>';
+ o.innerHTML=`<div class="gc"><div class="gi">${IC('<circle cx="10" cy="8" r="4"/><path d="M3 20c0-4 3.1-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/>')}</div><h2>Solicitar acceso</h2><p>Déjale tus datos a tu encargado: le llegará un aviso y te enviará tu enlace.</p>
+<form novalidate><div class="fl">${IC('<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/>')}<input id="rqn" maxlength="40" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="name"></div>
+<div class="fl">${IC('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>')}<input id="rqt" type="tel" maxlength="20" placeholder="Teléfono o WhatsApp (opcional)" aria-label="Teléfono" autocomplete="tel"></div>
+<div class="fl"><textarea id="rqm" maxlength="120" rows="2" placeholder="Mensaje (opcional): ¿de qué tienda eres?" aria-label="Mensaje"></textarea></div>
+<div class="em" id="rqe" role="alert"></div><button class="gb" id="rqs" type="submit">${btn}</button><button class="gb g2" id="rqb" type="button"><span>Volver</span></button></form>
+<div class="gf"><i></i>OXXO · Horarios</div></div>`;
+ document.body.appendChild(o);const q=s=>o.querySelector(s),e=t=>{q('#rqe').textContent=t||''};
+ q('#rqb').onclick=()=>o.remove();
+ q('form').onsubmit=async ev=>{ev.preventDefault();const n=q('#rqn').value.trim();if(!n){e('Escribe tu nombre.');return}
+  let last=0;try{last=+localStorage.getItem('oxxo_rq')||0}catch(x){}
+  if(Date.now()-last<6e5){e('Ya enviaste una solicitud hace poco. Espera a que tu encargado la revise.');return}
+  const b=q('#rqs');b.disabled=true;b.innerHTML='<span class="gsp"></span><span>Enviando…</span>';e('');
+  try{await reqSend({n,t:q('#rqt').value.trim(),m:q('#rqm').value.trim(),c:Date.now(),ua:myUA()});try{localStorage.setItem('oxxo_rq',Date.now())}catch(x){}
+   q('.gc').innerHTML=`<div class="gi">${IC('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}</div><h2>Solicitud enviada</h2><p>Tu encargado recibirá el aviso. Cuando te mande tu enlace, ábrelo en este mismo dispositivo.</p><button class="gb" id="rqd" type="button"><span>Entendido</span></button><div class="gf"><i></i>OXXO · Horarios</div>`;q('#rqd').onclick=()=>o.remove()}
+  catch(x){b.disabled=false;b.innerHTML=btn;e('No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.')}};
+ setTimeout(()=>{try{q('#rqn').focus()}catch(x){}},60)}
+/* administrador: revisa las solicitudes, avisa (insignia, aviso en pantalla y notificación del navegador) y crea el enlace */
+let REQ=[],RQT=0;const RQN='oxxo_rqnot',rqAgo=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'ahora':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' d'};
+const rqUrl=c=>c.url.replace(/\/+$/,'')+'/solicitudes';
+function reqBadge(){const b=$('#t4');if(b)b.classList.toggle('nb',REQ.length>0);const l=$('#rql');if(l)l.innerHTML=reqRows()}
+async function reqPoll(){const c=cfgGet();if(!c||c.inv||!AU||AU.kind!=='admin'||kicked||Date.now()-RQT<5000)return;RQT=Date.now();
+ try{const t=await auToken();if(!t)return;const r=await RF(rqUrl(c)+'.json?auth='+encodeURIComponent(t));if(!r.ok)return;const o=(await r.json())||{};
+  REQ=Object.entries(o).filter(([i,d])=>d&&d.n).sort((a,b)=>(a[1].c||0)-(b[1].c||0));
+  let ns=[];try{ns=JSON.parse(localStorage.getItem(RQN)||'[]')}catch(x){}
+  const nw=REQ.filter(([i])=>!ns.includes(i));
+  if(nw.length){try{localStorage.setItem(RQN,JSON.stringify(REQ.map(x=>x[0])))}catch(x){}
+   const m=nw.length==1?nw[0][1].n+' solicita acceso':nw.length+' personas solicitan acceso';toast('📩 '+m);
+   try{if('Notification' in window&&Notification.permission=='granted')new Notification('OXXO · Horarios',{body:m,icon:'logo.png'})}catch(x){}}
+  reqBadge()}catch(e){}}
+function reqRows(){if(!REQ.length)return '';
+ return `<div class="card" style="border-left:4px solid #e30613"><h3>📩 Solicitudes de acceso (${REQ.length})</h3>`+(('Notification' in window&&Notification.permission=='default')?'<div class="row"><button class="b g" onclick="reqNotif()">🔔 Activar avisos en este dispositivo</button></div>':'')
+ +REQ.map(([i,d])=>`<div style="border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px 10px;margin:6px 0"><b>${esc(d.n)}</b> <small>· ${rqAgo(d.c||0)}</small><br>${d.t?'<small>📞 '+esc(d.t)+'</small><br>':''}${d.m?'<small>'+esc(d.m)+'</small><br>':''}<div class="row"><button class="b" onclick="reqOk('${esc(i)}')">✅ Crear enlace</button><button class="b out r" onclick="reqDel('${esc(i)}')">Descartar</button></div></div>`).join('')
+ +'<small>Pulsa «Crear enlace», elige permisos y duración, y mándaselo por un medio privado.</small></div>'}
+function reqNotif(){try{Notification.requestPermission().then(()=>reqBadge())}catch(e){}}
+function reqOk(i){const d=REQ.find(x=>x[0]==i);if(!d)return;ACC.rq=i;const f=$('#iv1');if(f){f.value=d[1].n;f.scrollIntoView({behavior:'smooth',block:'center'});f.focus()}toast('Elige permisos y duración, y pulsa «Crear enlace».')}
+async function reqDel(i){const c=cfgGet();if(!c||c.inv)return;try{const t=await auToken();await RF(rqUrl(c)+'/'+encodeURIComponent(i)+'.json?auth='+encodeURIComponent(t),{method:'DELETE'})}catch(e){}
+ REQ=REQ.filter(x=>x[0]!=i);reqBadge()}
+setTimeout(reqPoll,3000);setInterval(reqPoll,6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)reqPoll()});
 /* recuperación: el administrador entra solo con correo y contraseña; la URL y la clave se encuentran solas */
 async function auRecover(){if(!await auLogin())return;
  try{const aud=JSON.parse(atob(AU.it.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud;let url='https://'+aud+'-default-rtdb.firebaseio.com',ks=null;
@@ -1573,7 +1624,7 @@ function splash(){if(!cfgGet())return null;
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="260" height="170"><g transform="rotate(-24 130 85)" fill="#808080" fill-opacity=".22" font-family="sans-serif" font-size="14" font-weight="700" text-anchor="middle"><text x="130" y="80">${esc(who)}</text><text x="130" y="100">${esc(when)}</text></g></svg>`;
   wm.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'};
  paint();setInterval(paint,2000)})();
-if(!cfgGet()){gateShow('🔒 Pide un enlace o inicia sesión.','Iniciar sesión',auRecover)}else{SEENOK=true;render();{const fin=splash();cloudInit().finally(()=>{if(!fin)return;if(kicked){const o=$('#splash');if(o)o.remove()}else fin(!!CLOUD)})}}
+if(!cfgGet()){gateShow('🔒 Pide un enlace o inicia sesión.','Iniciar sesión',auRecover,true)}else{SEENOK=true;render();{const fin=splash();cloudInit().finally(()=>{if(!fin)return;if(kicked){const o=$('#splash');if(o)o.remove()}else fin(!!CLOUD)})}}
 /* Pantalla completa: oculta la barra del navegador (PC y Android; en iPhone el navegador no lo permite, ahí se usa «Agregar a pantalla de inicio») */
 function fsTog(){const d=document,e=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}}catch(er){}}
 (function(){const e=document.documentElement,b=document.getElementById('fsb');if(b&&(e.requestFullscreen||e.webkitRequestFullscreen)&&document.fullscreenEnabled!==false)b.style.display='';
