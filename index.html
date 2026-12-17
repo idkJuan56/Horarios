@@ -1250,7 +1250,7 @@ async function accMake(){const c=cfgGet();if(MAKING)return;if(!c||c.inv||!DDB)re
  let id=dup?dup[0]:rid();
  try{if(!dup)await DDB.doc(id).set({n,c:now,dur:du,x:now+864e5,p:1,inv:1,m,emp,pm})}
  catch(e){MAKING=false;if(b0)b0.disabled=false;return alert('No se pudo crear el acceso. Revisa tu conexión.')}
- if(ACC.rq){reqDel(ACC.rq);ACC.rq=null}ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh();
+ if(ACC.rq){reqGrant(ACC.rq,{url:c.url,key:c.key,inv:id});ACC.rq=null}ACC.link=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key,inv:id}));ACC.ln=n;render();accRefresh();
  setTimeout(()=>{MAKING=false;const b=$('#ivb');if(b)b.disabled=false},3000)}
 function devCopy(){const i=$('#iv3');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>alert('Enlace copiado.'),()=>{try{document.execCommand('copy');alert('Enlace copiado.')}catch(e){}})}
 async function devRen(id){const d=DEVL[id]||{},n=prompt('Nombre del dispositivo:',d.n||'');if(n==null)return;const t=n.trim().slice(0,40);if(!t)return;try{await DDB.doc(id+'/n').set(t);if(id===(cfgGet()||{}).id)MYN=t}catch(e){alert('No se pudo guardar el nombre.')}accRefresh()}
@@ -1527,11 +1527,17 @@ function gateShow(msg,btn,fn,req){
  Array.from(document.body.children).forEach(e=>{if(e!==g&&e.tagName!='SCRIPT')e.style.display='none'})}
 
 /* ----- Solicitar acceso: el invitado deja su nombre y al administrador le llega el aviso (nube: /solicitudes/<uid>) ----- */
-const IC=p=>`<svg viewBox="0 0 24 24">${p}</svg>`,SENDI='<path d="M4 12l16-8-6 16-3-7z"/>';
+const IC=p=>`<svg viewBox="0 0 24 24">${p}</svg>`,DONE=`<div class="gi"><div class="gsp" style="width:34px;height:34px;border-width:3px;border-color:#ffc20e55;border-top-color:#ffc20e"></div></div><h2>Esperando aprobación</h2><p>Tu encargado ya recibió el aviso. En cuanto te apruebe, este dispositivo entrará solo; puedes dejar esta pantalla abierta.</p>`,SENDI='<path d="M4 12l16-8-6 16-3-7z"/>';
 async function reqSend(d){const j=await auId('accounts:signUp',{returnSecureToken:true});
  const aud=JSON.parse(atob(j.idToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud;
- const r=await RF('https://'+aud+'-default-rtdb.firebaseio.com/solicitudes/'+j.localId+'.json?auth='+encodeURIComponent(j.idToken),{method:'PUT',body:JSON.stringify(d)});
- if(!r.ok)throw new Error(r.status)}
+ const url='https://'+aud+'-default-rtdb.firebaseio.com',r=await RF(url+'/solicitudes/'+j.localId+'.json?auth='+encodeURIComponent(j.idToken),{method:'PUT',body:JSON.stringify(d)});
+ if(!r.ok)throw new Error(r.status);try{localStorage.setItem('oxxo_rqs',JSON.stringify({uid:j.localId,rt:j.refreshToken,url}))}catch(e){}}
+/* el dispositivo solicitante revisa solo si ya lo aprobaron; al aprobarlo recibe su acceso y entra sin enlace */
+async function rqWatch(){let w=null;try{w=JSON.parse(localStorage.getItem('oxxo_rqs')||'null')}catch(e){}if(!w||cfgGet())return;
+ try{const j=await auPost('https://securetoken.googleapis.com/v1/token?key='+FB_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(w.rt)});
+  const u=w.url+'/solicitudes/'+w.uid+'.json?auth='+encodeURIComponent(j.id_token),r=await RF(u);if(!r.ok)return;const d=await r.json();
+  if(d&&d.g&&d.g.inv){try{localStorage.removeItem('oxxo_rqs')}catch(e){}cfgSet({url:d.g.url,key:d.g.key,inv:d.g.inv});RF(u,{method:'DELETE'}).catch(()=>{}).finally(()=>location.reload())}
+  else if(!d){try{localStorage.removeItem('oxxo_rqs')}catch(e){}const g=document.getElementById('gate-req');if(g)g.remove()}}catch(e){}}
 function reqOpen(){gateCss();const o=document.createElement('div');o.className='gt';o.id='gate-req';o.style.zIndex=3000;
  const btn=IC(SENDI)+'<span>Enviar solicitud</span>';
  o.innerHTML=`<div class="gc"><div class="gi">${IC('<circle cx="10" cy="8" r="4"/><path d="M3 20c0-4 3.1-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/>')}</div><h2>Solicitar acceso</h2><p>Déjale tus datos a tu encargado: le llegará un aviso y te enviará tu enlace.</p>
@@ -1542,12 +1548,13 @@ function reqOpen(){gateCss();const o=document.createElement('div');o.className='
 <div class="gf"><i></i>OXXO · Horarios</div></div>`;
  document.body.appendChild(o);const q=s=>o.querySelector(s),e=t=>{q('#rqe').textContent=t||''};
  q('#rqb').onclick=()=>o.remove();
+ if(localStorage.getItem('oxxo_rqs')){q('.gc').innerHTML=DONE+'<button class="gb g2" id="rqd" type="button"><span>Cerrar</span></button><div class="gf"><i></i>OXXO · Horarios</div>';q('#rqd').onclick=()=>o.remove();return}
  q('form').onsubmit=async ev=>{ev.preventDefault();const n=q('#rqn').value.trim();if(!n){e('Escribe tu nombre.');return}
   let last=0;try{last=+localStorage.getItem('oxxo_rq')||0}catch(x){}
   if(Date.now()-last<6e5){e('Ya enviaste una solicitud hace poco. Espera a que tu encargado la revise.');return}
   const b=q('#rqs');b.disabled=true;b.innerHTML='<span class="gsp"></span><span>Enviando…</span>';e('');
   try{await reqSend({n,t:q('#rqt').value.trim(),m:q('#rqm').value.trim(),c:Date.now(),ua:myUA()});try{localStorage.setItem('oxxo_rq',Date.now())}catch(x){}
-   q('.gc').innerHTML=`<div class="gi">${IC('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}</div><h2>Solicitud enviada</h2><p>Tu encargado recibirá el aviso. Cuando te mande tu enlace, ábrelo en este mismo dispositivo.</p><button class="gb" id="rqd" type="button"><span>Entendido</span></button><div class="gf"><i></i>OXXO · Horarios</div>`;q('#rqd').onclick=()=>o.remove()}
+   q('.gc').innerHTML=DONE+`<button class="gb g2" id="rqd" type="button"><span>Cerrar</span></button><div class="gf"><i></i>OXXO · Horarios</div>`;q('#rqd').onclick=()=>o.remove()}
   catch(x){b.disabled=false;b.innerHTML=btn;e('No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.')}};
  setTimeout(()=>{try{q('#rqn').focus()}catch(x){}},60)}
 /* administrador: revisa las solicitudes, avisa (insignia, aviso en pantalla y notificación del navegador) y crea el enlace */
@@ -1556,7 +1563,7 @@ const rqUrl=c=>c.url.replace(/\/+$/,'')+'/solicitudes';
 function reqBadge(){const b=$('#t4');if(b)b.classList.toggle('nb',REQ.length>0);const l=$('#rql');if(l)l.innerHTML=reqRows()}
 async function reqPoll(){const c=cfgGet();if(!c||c.inv||!AU||AU.kind!=='admin'||kicked||Date.now()-RQT<5000)return;RQT=Date.now();
  try{const t=await auToken();if(!t)return;const r=await RF(rqUrl(c)+'.json?auth='+encodeURIComponent(t));if(!r.ok)return;const o=(await r.json())||{};
-  REQ=Object.entries(o).filter(([i,d])=>d&&d.n).sort((a,b)=>(a[1].c||0)-(b[1].c||0));
+  REQ=Object.entries(o).filter(([i,d])=>d&&d.n&&!d.g).sort((a,b)=>(a[1].c||0)-(b[1].c||0));
   let ns=[];try{ns=JSON.parse(localStorage.getItem(RQN)||'[]')}catch(x){}
   const nw=REQ.filter(([i])=>!ns.includes(i));
   if(nw.length){try{localStorage.setItem(RQN,JSON.stringify(REQ.map(x=>x[0])))}catch(x){}
@@ -1565,13 +1572,15 @@ async function reqPoll(){const c=cfgGet();if(!c||c.inv||!AU||AU.kind!=='admin'||
   reqBadge()}catch(e){}}
 function reqRows(){if(!REQ.length)return '';
  return `<div class="card" style="border-left:4px solid #e30613"><h3>📩 Solicitudes de acceso (${REQ.length})</h3>`+(('Notification' in window&&Notification.permission=='default')?'<div class="row"><button class="b g" onclick="reqNotif()">🔔 Activar avisos en este dispositivo</button></div>':'')
- +REQ.map(([i,d])=>`<div style="border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px 10px;margin:6px 0"><b>${esc(d.n)}</b> <small>· ${rqAgo(d.c||0)}</small><br>${d.t?'<small>📞 '+esc(d.t)+'</small><br>':''}${d.m?'<small>'+esc(d.m)+'</small><br>':''}<div class="row"><button class="b" onclick="reqOk('${esc(i)}')">✅ Crear enlace</button><button class="b out r" onclick="reqDel('${esc(i)}')">Descartar</button></div></div>`).join('')
- +'<small>Pulsa «Crear enlace», elige permisos y duración, y mándaselo por un medio privado.</small></div>'}
+ +REQ.map(([i,d])=>`<div style="border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px 10px;margin:6px 0"><b>${esc(d.n)}</b> <small>· ${rqAgo(d.c||0)}</small><br>${d.ua?'<small>📱 '+esc(d.ua)+'</small><br>':''}${d.t?'<small>📞 '+esc(d.t)+'</small><br>':''}${d.m?'<small>'+esc(d.m)+'</small><br>':''}<div class="row"><button class="b" onclick="reqOk('${esc(i)}')">✅ Aprobar</button><button class="b out r" onclick="reqDel('${esc(i)}')">Descartar</button></div></div>`).join('')
+ +'<small>Al aprobar eliges permisos y duración; el dispositivo recibe el acceso solo, sin enviar enlace.</small></div>'}
 function reqNotif(){try{Notification.requestPermission().then(()=>reqBadge())}catch(e){}}
-function reqOk(i){const d=REQ.find(x=>x[0]==i);if(!d)return;ACC.rq=i;const f=$('#iv1');if(f){f.value=d[1].n;f.scrollIntoView({behavior:'smooth',block:'center'});f.focus()}toast('Elige permisos y duración, y pulsa «Crear enlace».')}
+function reqOk(i){const d=REQ.find(x=>x[0]==i);if(!d)return;ACC.rq=i;const f=$('#iv1');if(f){f.value=d[1].n;f.scrollIntoView({behavior:'smooth',block:'center'});f.focus()}toast('Elige permisos y duración y pulsa «Crear enlace»: ese dispositivo entrará solo.')}
+async function reqGrant(i,g){const c=cfgGet();if(!c||c.inv)return;try{const t=await auToken();const r=await RF(rqUrl(c)+'/'+encodeURIComponent(i)+'/g.json?auth='+encodeURIComponent(t),{method:'PUT',body:JSON.stringify(g)});if(!r.ok)throw 0;toast('✅ Acceso entregado al dispositivo')}catch(e){alert('No se pudo entregar el acceso. Usa el enlace de abajo como respaldo.')}
+ REQ=REQ.filter(x=>x[0]!=i);reqBadge()}
 async function reqDel(i){const c=cfgGet();if(!c||c.inv)return;try{const t=await auToken();await RF(rqUrl(c)+'/'+encodeURIComponent(i)+'.json?auth='+encodeURIComponent(t),{method:'DELETE'})}catch(e){}
  REQ=REQ.filter(x=>x[0]!=i);reqBadge()}
-setTimeout(reqPoll,3000);setInterval(reqPoll,6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)reqPoll()});
+setTimeout(reqPoll,3000);setInterval(reqPoll,6e4);setInterval(rqWatch,8000);setTimeout(rqWatch,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)reqPoll()});
 /* recuperación: el administrador entra solo con correo y contraseña; la URL y la clave se encuentran solas */
 async function auRecover(){if(!await auLogin())return;
  try{const aud=JSON.parse(atob(AU.it.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud;let url='https://'+aud+'-default-rtdb.firebaseio.com',ks=null;
