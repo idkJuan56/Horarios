@@ -160,6 +160,39 @@ main{padding-bottom:80px}
 .cf .card{padding:18px}.cf .card h3{display:flow-root;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--bd)}.cf .card>.row{padding:8px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap}.cf .card>.row:last-child{border-bottom:0}.cf .card>small{display:block;line-height:1.5;margin-bottom:6px}
 @media(max-width:700px){.cf-body{grid-template-columns:minmax(0,1fr)}.cf-nav{flex-direction:row;overflow-x:auto;position:static}.cf-nav button{flex:none;border-color:var(--bd)}.cf-nav small{display:none}.cf-nav button.on{box-shadow:inset 0 -3px 0 var(--ac)}.cf .card{padding:12px}}
 </style></head><body>
+<style>
+.dx{border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,92vw);max-height:86vh;overflow:auto;background:var(--cd);color:var(--tx);box-shadow:0 20px 50px #0005;text-align:center;font-family:system-ui,sans-serif}
+.dx::backdrop{background:#0009}
+.dx i{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin:0 auto 12px;border-radius:50%;font:700 24px system-ui,sans-serif;font-style:normal;color:#fff;background:var(--c)}
+.dx h3{margin:0 0 6px;font-size:18px}
+.dx p{margin:0 0 20px;font-size:14px;line-height:1.5;color:var(--mu);white-space:pre-line;overflow-wrap:anywhere}
+.dx div{display:flex;flex-direction:column;gap:8px}
+.dx button{min-height:44px;border:1px solid var(--bd);border-radius:10px;background:transparent;color:var(--tx);font:600 15px system-ui,sans-serif;cursor:pointer}
+.dx button.si{background:var(--ac);border-color:var(--ac);color:#fff}
+.dx button:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+</style>
+<script>
+let dxCola=Promise.resolve();
+function dialogo(msg,si,no,fijo){
+ const abrir=()=>new Promise(res=>{
+  let t=String(msg),tit='Aviso',ico='i',col='#2563eb';
+  if(no){tit='Confirmar';ico='?';col='#d97706'}
+  else if(/^(Listo|Enlace( de ADMINISTRADOR)? copiado)/.test(t)){tit='Listo';ico='✓';col='#16a34a';t=t.replace(/^Listo:\s*/,'');t=t.charAt(0).toUpperCase()+t.slice(1)}
+  else if(/^(No |Archivo inválido)/.test(t)){tit='Atención';ico='!';col='#dc2626'}
+  const d=document.createElement('dialog');d.className='dx';d.style.setProperty('--c',col);
+  d.innerHTML='<i aria-hidden="true"></i><h3></h3><p></p><div></div>';
+  d.querySelector('i').textContent=ico;d.querySelector('h3').textContent=tit;d.querySelector('p').textContent=t;
+  const fin=v=>{d.close();d.remove();res(v)};
+  [[si||'Aceptar','si',true],[no,'',false]].forEach(([txt,cls,v])=>{if(!txt)return;const b=document.createElement('button');b.type='button';b.textContent=txt;b.className=cls;b.onclick=()=>fin(v);d.querySelector('div').appendChild(b)});
+  d.addEventListener('cancel',e=>{e.preventDefault();if(!fijo)fin(false)});
+  d.addEventListener('keydown',e=>{e.stopPropagation();if(fijo&&e.key=='Escape')e.preventDefault()});
+  document.body.appendChild(d);d.showModal();
+ });
+ return dxCola=dxCola.then(abrir);
+}
+window.alert=m=>dialogo(m);
+</script>
+
 <header><h1 id="ttl">OXXO | Horarios</h1><span class="tabs"><button id="t5" onclick="tab('t')" title="Hoy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="tl"> Hoy</span></button><button id="t1" onclick="tab('h')" title="Horario"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="tl"> Horario</span></button><button id="t3" onclick="tab('v')" title="Visitas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="tl"> Visitas</span></button><button id="t2" onclick="tab('c')" title="Configuración"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="tl"> Configuración</span></button><button id="t4" onclick="tab('a')" title="Accesos y dispositivos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span class="tl"> Accesos</span></button></span><span class="tabs" title="Cambiar de sección"><button id="sw52" onclick="modeSet('52')">5x2</button><button id="sw43" onclick="modeSet('43')">4x3</button></span><button id="fsb" title="Pantalla completa (oculta la barra del navegador)" style="display:none" onclick="fsTog()">⛶</button><button onclick="document.body.classList.toggle('dk');S.dk=document.body.classList.contains('dk');save()">🌓</button></header>
 <main id="m"></main><div id="md"></div>
 <script>
@@ -1055,7 +1088,7 @@ async function cloudInit(){const cfg=cfgGet();if(!cfg){cStatus('off');return}
  try{cStatus('cn');if(!await auEnsure(cfg)){cStatus('off');gateShow(cfg.inv?'🔒 No se pudo abrir el enlace. Pide uno nuevo.':'🔒 Inicia sesión para ver los horarios.',cfg.inv?'':'Iniciar sesión');return}DDB=fbDb(devBase(cfg));if(!await devJoin(cfg))return;if(cfg.inv)render();const base=cfg.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(cfg.key)+(MODE=='43'?'_43':''),db=fbDb(base);
   const ms=await db.doc('app/main').get(),qs=await db.collection('weeks').get();
   let useCloud=ms.exists;
-  if(ms.exists&&!cfg.ok&&Object.keys(S.weeks||{}).length)useCloud=confirm('La nube ya tiene horarios guardados.\n\nAceptar = usar los de la nube (reemplaza lo de este dispositivo).\nCancelar = reemplazar la nube con lo de este dispositivo.');
+  if(ms.exists&&!cfg.ok&&Object.keys(S.weeks||{}).length)useCloud=await dialogo('La nube ya tiene horarios guardados. ¿Cuáles quieres conservar? Los otros se reemplazan.','Usar los de la nube','Usar los de este dispositivo',true);
   if(useCloud){const j=ms.data().json,keep={};LOCAL.forEach(k=>keep[k]=S[k]);
    S=Object.assign(DEF(),JSON.parse(j),keep);S.cfg=Object.assign(DEF().cfg,S.cfg);S.prev={};S.prevSch={};S.weeks={};lastWk={};
    qs.forEach(d=>{const w=d.data().json;S.weeks[d.id]=JSON.parse(w);lastWk[d.id]=w});lastMain=j;
@@ -1067,7 +1100,7 @@ async function cloudInit(){const cfg=cfgGet();if(!cfg){cStatus('off');return}
  }catch(e){cStatus('err')}}
 function syncDlg(){cl();tab('a')}
 function syncSave(){let u=$('#sy1').value.trim(),k=$('#sy2').value.trim();if(!/^https:\/\/.+/.test(u))return alert('Pega la URL completa de la base de datos (empieza con https://)');if(k.length<12)return alert('La clave debe tener al menos 12 caracteres. Usa «Generar clave».');cfgSet({url:u,key:k});location.reload()}
-function syncOff(){const c=cfgGet()||{},id=c.inv||c.id;if(confirm('¿Desconectar la nube en este dispositivo? Tus datos se quedan guardados aquí y en la nube.')){(id&&DDB?DDB.doc(id).delete().catch(()=>{}).then(()=>c.inv&&AU?fetch(c.url.replace(/\/+$/,'')+'/grants/'+AU.uid+'.json',{method:'DELETE'}).catch(()=>{}):0):Promise.resolve()).then(()=>{cfgSet(null);location.reload()})}}
+function syncOff(){const c=cfgGet()||{},id=c.inv||c.id;dialogo('¿Desconectar la nube en este dispositivo? Tus datos se quedan guardados aquí y en la nube.','Desconectar','Cancelar').then(ok=>{if(ok){(id&&DDB?DDB.doc(id).delete().catch(()=>{}).then(()=>c.inv&&AU?fetch(c.url.replace(/\/+$/,'')+'/grants/'+AU.uid+'.json',{method:'DELETE'}).catch(()=>{}):0):Promise.resolve()).then(()=>{cfgSet(null);location.reload()})}})}
 function syncLink(){const c=cfgGet();if(!c||c.inv)return;const l=location.origin+location.pathname+'#sync='+btoa(JSON.stringify({url:c.url,key:c.key}));
  (navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>alert('Enlace de ADMINISTRADOR copiado. Al abrirlo pedirá tu correo y contraseña; da acceso total (puede invitar y quitar dispositivos) y no vence. Úsalo solo para tus propios dispositivos; para otra persona usa «Invitar dispositivo».'),()=>prompt('Copia este enlace (acceso total, solo para tus dispositivos):',l))}
 
@@ -1080,11 +1113,11 @@ const fmtDur=ms=>{const m=Math.max(1,Math.round(ms/6e4));if(m<60)return m+' min'
 const myUA=()=>{const u=navigator.userAgent,os=/Android/.test(u)?'Android':/iPhone|iPad|iPod/.test(u)?'iPhone/iPad':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Dispositivo',br=/Edg\//.test(u)?'Edge':/OPR\//.test(u)?'Opera':/Firefox/.test(u)?'Firefox':/Chrome|CriOS/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'Navegador';return os+' · '+br};
 function kickOut(msg,wipe){if(kicked)return;kicked=true;CLOUD=null;clearTimeout(cSaveT);cSaveT=null;clearTimeout(lsT);lsT=null;cfgSet(null);
  if(wipe){try{Object.keys(localStorage).filter(k=>k.indexOf('oxxo_')==0).forEach(k=>localStorage.removeItem(k))}catch(e){}}
- alert(msg);location.replace(location.pathname+location.search)}
+ alert(msg).then(()=>location.replace(location.pathname+location.search))}
 /* el administrador cambió el rol de este dispositivo desde «Editar acceso»: se ajusta la configuración local y se recarga */
 function roleSwap(c,d,id){kicked=true;CLOUD=null;clearTimeout(cSaveT);cSaveT=null;const n={...c};
  if(d.inv){delete n.id;delete n.reg;n.inv=id;n.did=d.j||'';n.x=d.x||0;n.m=d.m||'r';n.emp=d.emp||'';n.pm=d.pm||''}else{delete n.inv;delete n.did;delete n.x;delete n.m;delete n.emp;delete n.pm;n.id=id;n.reg=1}
- cfgSet(n);alert(d.inv?'El administrador cambió este dispositivo a acceso de invitado'+(d.x?' con tiempo limitado.':'.'):'Este dispositivo ahora es administrador.');location.reload()}
+ cfgSet(n);alert(d.inv?'El administrador cambió este dispositivo a acceso de invitado'+(d.x?' con tiempo limitado.':'.'):'Este dispositivo ahora es administrador.').then(()=>location.reload())}
 async function devJoin(cfg){const now=Date.now();
  if(cfg.inv){let r;try{r=await DDB.doc(cfg.inv).get()}catch(e){if(/^40[13]$/.test(e.message))r={exists:false,data:()=>null};else throw e}const d=r.data();
   if(!r.exists||(d.x&&now>d.x)){if(r.exists)DDB.doc(cfg.inv).delete().catch(()=>{});kickOut(cfg.did?'Tu acceso fue cancelado o venció. Los horarios se quitaron de este dispositivo.':'Este enlace ya no es válido (fue cancelado o venció). Pide uno nuevo.',!!cfg.did);return false}
@@ -1395,10 +1428,10 @@ async function auRecover(){if(!await auLogin())return;
  try{const aud=JSON.parse(atob(AU.it.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud;let url='https://'+aud+'-default-rtdb.firebaseio.com',ks=null;
   while(!ks){try{const r=await RF(url+'/horarios.json?shallow=true&auth='+encodeURIComponent(AU.it));if(r.ok)ks=Object.keys((await r.json())||{})}catch(e){}
    if(!ks){const u=prompt('No encontré tu base de datos. Pega su URL (empieza con https://):');if(!u)return location.reload();url=u.trim().replace(/\/+$/,'')}}
-  const k=ks.filter(x=>!/_(43|dev|log|logcut)$/.test(x))[0];if(!k){alert('No encontré tus horarios en esa base de datos.');return location.reload()}
+  const k=ks.filter(x=>!/_(43|dev|log|logcut)$/.test(x))[0];if(!k){await alert('No encontré tus horarios en esa base de datos.');return location.reload()}
   cfgSet({url,key:k});AU.kind='admin';auSave();location.reload()
- }catch(e){alert('No se pudo recuperar el acceso. Intenta de nuevo.');location.reload()}}
-function adminSwitch(){if(confirm('Este dispositivo dejará de ser invitado y te pedirá correo y contraseña de administrador.\n\nSi no eres el administrador, perderás el acceso y tendrás que pedir un enlace nuevo. ¿Continuar?')){const c=cfgGet();cfgSet({url:c.url,key:c.key});location.reload()}}
+ }catch(e){await alert('No se pudo recuperar el acceso. Intenta de nuevo.');location.reload()}}
+function adminSwitch(){dialogo('Este dispositivo dejará de ser invitado y te pedirá correo y contraseña de administrador.\n\nSi no eres el administrador, perderás el acceso y tendrás que pedir un enlace nuevo. ¿Continuar?','Continuar','Cancelar').then(ok=>{if(ok){const c=cfgGet();cfgSet({url:c.url,key:c.key});location.reload()}})}
 function splash(){if(!cfgGet())return null;
  const ac=MODE=='43'?'#7c3aed':'#e30613',acl=MODE=='43'?'#a78bfa':'#ff5a5f';
  const css=document.createElement('style');css.textContent=`#splash{--sa:${ac};--sl:${acl};position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(ellipse 70% 50% at 50% 38%,color-mix(in srgb,var(--sa) 22%,transparent),transparent 70%),linear-gradient(180deg,#14161d,#0d0f14);transition:opacity .5s ease,transform .5s ease}
