@@ -160,6 +160,7 @@ main{padding-bottom:80px}
 .cf-nav button{display:flex;flex-direction:column;text-align:left;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:none;color:var(--tx);font:inherit;cursor:pointer}.cf-nav button span{font-weight:700;display:flex;justify-content:space-between;gap:8px}.cf-nav small{font-size:12px}.cf-nav em{font-style:normal;font-size:12px;padding:0 8px;border-radius:99px;background:#8882}.cf-nav button.on{background:var(--cd);border-color:var(--bd);box-shadow:inset 3px 0 0 var(--ac)}
 .cf .card{padding:18px}.cf .card h3{display:flow-root;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--bd)}.cf .card>.row{padding:8px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap}.cf .card>.row:last-child{border-bottom:0}.cf .card>small{display:block;line-height:1.5;margin-bottom:6px}
 @media(max-width:700px){.cf-body{grid-template-columns:minmax(0,1fr)}.cf-nav{flex-direction:row;overflow-x:auto;position:static}.cf-nav button{flex:none;border-color:var(--bd)}.cf-nav small{display:none}.cf-nav button.on{box-shadow:inset 0 -3px 0 var(--ac)}.cf .card{padding:12px}}
+.rt{min-width:44px;height:34px;font-size:12px}.rt b{font-size:13px}
 </style></head><body>
 <style>
 .dx{border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,92vw);max-height:86vh;overflow:auto;background:var(--cd);color:var(--tx);box-shadow:0 20px 50px #0005;text-align:center;font-family:system-ui,sans-serif}
@@ -596,19 +597,52 @@ function bkBanner(){if(!(hasSch(S.sch)||Object.keys(S.weeks||{}).length))return 
  if(now-last<7*864e5||now<bkGet(bkKey()+'_s'))return '';
  const dd=Math.floor((now-last)/864e5);
  return `<div class="note np"><span>💾 ${last?'Hace '+dd+' días que no descargas un respaldo.':'Aún no has descargado un respaldo.'} Hazlo una vez por semana, por si algo falla.</span><span class="ub"><button class="b sm" onclick="bkNow()">Descargar ahora</button><button class="x" title="Recordar mañana" onclick="bkLater()">✕</button></span></div>`}
-/* ----- Historial de rotación: noches y fines de semana de las últimas FAIRN semanas (incluye la actual) ----- */
-function fairCard(){if(!can('pv'))return '';const main=S.emp.filter(e=>e.r!='Auxiliar');if(!main.length)return '';
- const R=main.map(e=>({e,n:0,w:0,d:0}));let wk=0;
- for(let k=0;k<FAIRN;k++){const sch=k==0?S.sch:((S.weeks||{})[addDays(S.week,-7*k)]||{}).sch;if(!hasSch(sch))continue;wk++;
-  R.forEach(r=>(sch[r.e.id]||[]).forEach((c,d)=>{if(!c)return;if(isN(c.k))r.n++;if(d>=5)r.w++;if(c.k=='D')r.d++}))}
- if(wk<1)return '';
- const cols=[['n','🌙 Noches'],['w','📅 Sáb/Dom']].concat(MODE=='43'?[]:[['d','☀️ Dom 12 h']]);
- const mm=k=>{const v=R.filter(r=>k!='n'||r.e.r!='Encargado').map(r=>r[k]);return v.length?[Math.min(...v),Math.max(...v)]:[0,0]},rg={};cols.forEach(([k])=>rg[k]=mm(k));
- const cell=(r,k)=>{const[lo,hi]=rg[k];if(k=='n'&&r.e.r=='Encargado')return '<td><small class="mu">—</small></td>';const cl=hi-lo<2?'':r[k]==hi?'wn':r[k]==lo?'ok':'',w=hi?Math.round(r[k]/hi*100):0;return `<td><div class="fb ${cl}"><i style="width:${w}%"></i><b>${r[k]}</b></div></td>`};
- const spread=cols.some(([k])=>rg[k][1]-rg[k][0]>=2);
+/* ----- Rotación detallada: historial por empleado, fila de prioridad y «¿Por qué?» para responder dudas del equipo ----- */
+const rotWk=k=>k?S.weeks[addDays(S.week,-7*k)]:{sch:S.sch,aus:S.aus,rest:S.rest};
+function rotData(e){const rows=[];
+ for(let k=0;k<FAIRN;k++){const w=rotWk(k);if(!w||!hasSch(w.sch))continue;
+  const a=(w.sch||{})[e.id]||[],u=(w.aus||{})[e.id]||[],f=(w.rest||{})[e.id]||[];
+  rows.push({k,iso:addDays(S.week,-7*k),a,u,f,n:a.filter(c=>c&&isN(c.k)).length,sat:!!a[5],sun:!!a[6],free:!a[5]&&!a[6]&&!u[5]&&!u[6],d12:!!(a[6]&&a[6].k=='D')})}
+ const st=i0=>{let s=0;for(let i=i0;i<rows.length;i++){if(rows[i].free)break;s++}return s};
+ return{e,rows,N:rows.reduce((t,r)=>t+r.n,0),free:rows.filter(r=>r.free).length,wd:rows.reduce((t,r)=>t+r.sat+r.sun,0),d12:rows.filter(r=>r.d12).length,streak:st(0),prevStreak:st(1)}}
+const rotAll=()=>S.emp.filter(e=>e.r!='Auxiliar').map(rotData);
+function fairCard(){if(!can('pv'))return '';const D=rotAll(),wk=Math.max(0,...D.map(x=>x.rows.length));if(!wk)return '';
+ const cols=[['N','🌙 Noches',1],['free','🛋️ Fines libres',0],['wd','📅 Sáb/Dom trabajados',1]].concat(MODE=='43'?[]:[['d12','☀️ Dom 12 h',1]]),
+  rg={};cols.forEach(([k])=>{const v=D.filter(x=>k!='N'||x.e.r!='Encargado').map(x=>x[k]);rg[k]=v.length?[Math.min(...v),Math.max(...v)]:[0,0]});
+ const cell=(x,[k,,hiBad])=>{if(k=='N'&&x.e.r=='Encargado')return '<td><small class="mu">—</small></td>';const[lo,hi]=rg[k],v=x[k],cl=hi-lo<2?'':v==hi?(hiBad?'wn':'ok'):v==lo?(hiBad?'ok':'wn'):'';
+  return `<td><div class="fb ${cl}"><i style="width:${hi?Math.round(v/hi*100):0}%"></i><b>${v}${k=='free'?'/'+x.rows.length:''}</b></div></td>`};
+ const pr=D.slice().sort((a,b)=>b.streak-a.streak||a.free-b.free||b.wd-a.wd)[0],nn=D.filter(x=>x.e.r!='Encargado').sort((a,b)=>a.N-b.N)[0],spread=cols.some(([k])=>rg[k][1]-rg[k][0]>=2);
  return `<details class="card np" ${S.fOpen?'open':''} ontoggle="S.fOpen=this.open"><summary><b>⚖️ Rotación</b> <small>(últimas ${FAIRN} semanas · ${wk} con horario${spread?' · hay diferencias grandes':''})</small></summary>
-  <div class="ov"><table><tr><th class="nm">Empleado</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${R.map(r=>`<tr><td class="nm"><b>${esc(r.e.n)}</b> <small>${r.e.r}</small></td>${cols.map(([k])=>cell(r,k)).join('')}</tr>`).join('')}</table></div>
-  <small>🟠 lleva más · 🟢 lleva menos (se marca si la diferencia es de 2 o más). La próxima noche o fin de semana «extra» se le da a quien lleva menos. Los encargados no entran en las noches (—).</small></details>`}
+  <div class="ov"><table><tr><th class="nm">Empleado</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>🔁 Racha sin fin libre</th><th></th></tr>${D.map(x=>`<tr><td class="nm"><b>${esc(x.e.n)}</b> <small>${x.e.r}</small></td>${cols.map(c=>cell(x,c)).join('')}<td class="${x.streak>=2?'wn':''}">${x.streak?x.streak+' sem.':'—'}</td><td><button class="b out" onclick="rotWhy('${x.e.id}')">❓ ¿Por qué?</button></td></tr>`).join('')}</table></div>
+  <div class="note"><span>➡️ <b>Siguiente fin de semana libre:</b> ${esc(pr.e.n)} (${pr.streak} sem. seguidas sin fin libre)${nn?` · <b>Siguiente noche extra:</b> ${esc(nn.e.n)} (${nn.N} noche${nn.N==1?'':'s'})`:''}</span></div>
+  <small>🛋️ Fin libre = sábado y domingo sin trabajar (las ausencias no cuentan como libre). 🟢 mejor posición · 🟠 más cargado (se marca con diferencia de 2 o más). Toca «¿Por qué?» para ver el historial y una respuesta lista para el empleado.</small></details>`}
+function rotWhy(id){const D=rotAll(),m=D.find(x=>x.e.id==id);if(!m)return;const e=m.e,wk=m.rows.length,cur=m.rows[0]&&m.rows[0].k==0?m.rows[0]:null,
+  avgF=D.reduce((t,x)=>t+x.free,0)/D.length,f1=x=>String(Math.round(x*10)/10),pl=(n,s,p)=>n+' '+(n==1?s:p);
+ let li='',ans=[],ver='';
+ if(!cur)li='<li>Esta semana todavía no tiene horario.</li>';
+ else{const a=cur.a,off=[];
+  for(let d=0;d<7;d++){if(a[d])continue;const au=cur.u[d];off.push(DAYS[d]);
+   li+=au?`<li>🏖️ <b>${DAYS[d]}</b>: ausencia registrada (${esc(ausT(au).n)}); no cuenta como descanso de rotación.</li>`:cur.f[d]?`<li>📌 <b>${DAYS[d]}</b>: descanso fijo puesto por el administrador.</li>`:`<li>😴 <b>${DAYS[d]}</b>: descanso asignado por la rotación.</li>`}
+  const wkd=[a[5]?'sábado':'',a[6]?'domingo':''].filter(Boolean).join(' y '),fxW=(a[5]&&a[5].fx)||(a[6]&&a[6].fx),
+   offW=D.filter(x=>x.e.id!=id&&x.rows[0]&&x.rows[0].k==0&&x.rows[0].free).map(x=>`${x.e.n} (${pl(x.prevStreak,'semana','semanas')} sin fin libre antes)`),
+   hist=`En las últimas ${wk} semanas tiene ${pl(m.free,'fin de semana libre','fines de semana libres')} (promedio del equipo: ${f1(avgF)})`;
+  if(cur.free){ans.push(`Esta semana descansas sábado y domingo. ${hist}, y antes de esta semana llevabas ${pl(m.prevStreak,'semana seguida','semanas seguidas')} trabajando fin de semana.`);
+   ver=m.free>avgF+1?'💡 Ya lleva más fines libres que el equipo: en la siguiente rotación debería cederle el turno a otro.':'✅ Le corresponde por rotación.'}
+  else if(wkd){ans.push(fxW?`Esta semana trabajas ${wkd} porque tienes un turno fijo que se acordó así.`:`Esta semana trabajas ${wkd} porque los fines de semana se reparten por rotación entre todo el equipo. ${hist}.`);
+   if(offW.length)ans.push(`Este fin de semana descansan: ${offW.join(', ')}, que son quienes más lo necesitaban.`);
+   ver=fxW?'📌 Turno fijo: si quieres cambiarlo, desfíjalo y vuelve a generar.':m.free<avgF-.99?'⚠️ Tiene razón en preguntar: va por debajo del equipo en fines libres. Dale prioridad la próxima semana (puedes fijarle descanso sábado y domingo con 📌).':'✅ Está al corriente o por encima del promedio, es justo que le toque trabajar este fin.'}
+  else ans.push('Esta semana trabajas de lunes a viernes.');
+  if(off.length)ans.push(`Tus descansos son ${off.join(', ')}. Cada día debe quedar cubierto (${MODE=='43'?'mañana, tarde y noche':'mañana, tarde, noche, intermedio y domingo 12 h'}), por eso los descansos se reparten y no pueden coincidir todos el mismo día.`);
+  if(e.r!='Encargado'&&cur.n)ans.push(`Tienes ${pl(cur.n,'noche','noches')} esta semana (${m.N} en ${wk} semanas; las noches se reparten parejo).`)}
+ const trail=m.rows.slice().map(r=>`<tr><td class="nm"><b>${r.k?'Hace '+r.k+' sem.':'Esta semana'}</b><br><small>${rangeLabel(r.iso)}</small></td>${DAYS.map((_,d)=>{const c=r.a[d],au=r.u[d],we=d>=5;
+   return au?`<td class="rt" title="Ausencia">🏖️</td>`:c?`<td class="rt" style="background:${((P(c.k)||{}).c||'#888')}33"><b>${esc(c.k)}</b></td>`:`<td class="rt" style="${we?'background:#16a34a33':''}"><span class="rest">${we?'🛋️':'·'}</span></td>`}).join('')}</tr>`).join('');
+ const txt=ans.join(' ');
+ $('#md').innerHTML=`<div class="mb"><div class="mc" style="width:min(680px,96vw)"><h3>❓ ¿Por qué le toca así a ${esc(e.n)}?</h3>
+  <ul class="al">${li}</ul>${ver?`<div class="note"><span>${ver}</span></div>`:''}
+  <div class="kp"><div><b>${m.free}/${wk}</b><small>fines libres</small></div><div><b>${m.streak}</b><small>sem. seguidas sin fin libre</small></div><div><b>${m.N}</b><small>noches (${wk} sem.)</small></div><div><b>${f1(avgF)}</b><small>fines libres, prom. equipo</small></div></div>
+  <b>Historial</b> <small>(letra = turno · 🛋️ fin de semana libre · · descanso · 🏖️ ausencia)</small>
+  <div class="ov"><table><tr><th class="nm"></th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr>${trail}</table></div>
+  ${txt?`<div class="rp"><b>💬 Respuesta sugerida para ${esc(e.n)}</b><p>${esc(txt)}</p><button class="b pri" data-t="${esc(txt)}" onclick="navigator.clipboard&&navigator.clipboard.writeText(this.dataset.t);this.textContent='✔ Copiado'">📋 Copiar respuesta</button></div>`:''}</div></div>`}
 function summary(){
  const main=S.emp.filter(e=>e.r!='Auxiliar'),any=S.emp.some(e=>(S.sch[e.id]||[]).some(Boolean));
  let gw=[];if(S.msg&&S.msg[0]=='\u0001'){try{gw=JSON.parse(S.msg.slice(1))}catch(e){}}
