@@ -161,6 +161,13 @@ main{padding-bottom:80px}
 .cf .card{padding:18px}.cf .card h3{display:flow-root;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--bd)}.cf .card>.row{padding:8px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap}.cf .card>.row:last-child{border-bottom:0}.cf .card>small{display:block;line-height:1.5;margin-bottom:6px}
 @media(max-width:700px){.cf-body{grid-template-columns:minmax(0,1fr)}.cf-nav{flex-direction:row;overflow-x:auto;position:static}.cf-nav button{flex:none;border-color:var(--bd)}.cf-nav small{display:none}.cf-nav button.on{box-shadow:inset 0 -3px 0 var(--ac)}.cf .card{padding:12px}}
 .rt{min-width:44px;height:34px;font-size:12px}.rt b{font-size:13px}
+
+/* ----- Día de hoy marcado en el horario ----- */
+#hw th.col-hoy,#viz th.col-hoy{background:var(--ac);color:#fff}
+#hw th.col-hoy small,#viz th.col-hoy small{color:#fff}
+th.col-hoy::after{content:"● HOY";display:block;font-size:11px;font-weight:800;letter-spacing:.05em}
+#hw td.col-hoy,#viz td.col-hoy{box-shadow:inset 3px 0 0 var(--ac),inset -3px 0 0 var(--ac)}
+#hw tr:last-child td.col-hoy,#viz tr:last-child td.col-hoy{box-shadow:inset 3px 0 0 var(--ac),inset -3px 0 0 var(--ac),inset 0 -3px 0 var(--ac)}
 </style></head><body>
 <style>
 .dx{border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,92vw);max-height:86vh;overflow:auto;background:var(--cd);color:var(--tx);box-shadow:0 20px 50px #0005;text-align:center;font-family:system-ui,sans-serif}
@@ -420,7 +427,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab=='t
 /* ----- Vistas ----- */
 function render(){if((S.tab=='c'&&!can('cf'))||(S.tab=='v'&&!can('vs')))S.tab='h';document.body.classList.toggle('ro',isGuest()&&!canCell());const t2=$('#t2'),t3=$('#t3');{const sw=$('#sw52');if(sw&&sw.parentNode)sw.parentNode.style.display=isGuest()?'none':''}if(t2)t2.style.display=can('cf')?'':'none';if(t3)t3.style.display=can('vs')?'':'none';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';$('#t5').className=S.tab=='t'?'on':'';
  const sc=$('#hw .hs'),pos=sc&&[sc.scrollLeft,sc.scrollTop];document.body.style.overflow=FS&&S.tab=='h'?'hidden':'';
- $('#m').innerHTML=S.tab=='t'?viewT():S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(S.tab=='h')ferMark();if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack();if(document.getElementById('viz'))vizRefresh()}
+ $('#m').innerHTML=S.tab=='t'?viewT():S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(S.tab=='h'){ferMark();hoyMark()}if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack();if(document.getElementById('viz'))vizRefresh()}
 
 /* ----- Aviso de cambios para invitados: se compara cada semana (la actual y las próximas) con lo que el invitado vio la última vez (guardado solo en este dispositivo) ----- */
 let CHG=[];
@@ -504,6 +511,12 @@ function ferOf(s){const y=+s.slice(0,4),md=s.slice(5);
 const feriado=i=>S.week?ferOf(addDays(S.week,i)):'';
 function ferMark(){DAYS.forEach((_,i)=>{if(!feriado(i))return;document.querySelectorAll('#hw table tr').forEach(r=>{const c=r.children[i+1];if(c)c.classList.add('fc')})})}
 /* ----- Eventos del día (solo informativos: no afectan al generador ni a las revisiones) ----- */
+/* marca la columna de hoy (solo si la semana abierta es la actual) */
+let HOY=iso(new Date());
+function hoyMark(){HOY=iso(new Date());const i=DAYS.findIndex((_,k)=>S.week&&addDays(S.week,k)==HOY);if(i<0)return;
+ document.querySelectorAll('#hw table tr').forEach(r=>{const c=r.children[i+1];if(c)c.classList.add('col-hoy')})}
+/* si la página se queda abierta y cambia el día, la marca se mueve sola */
+setInterval(()=>{if(S.tab=='h'&&HOY!=iso(new Date())&&!$('#md').innerHTML.trim())render()},60000);
 const evs=d=>(S.ev&&S.ev[d])||[];
 const evT=x=>[x.t,x.h,x.n].filter(Boolean).join(' · ');
 function evEdit(d){if(!can('ev'))return;$('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc"><h3>📌 Eventos · ${DAYS[d]} <small>${dateStr(d)}</small></h3>
