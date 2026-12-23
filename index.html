@@ -106,6 +106,20 @@ body.ro td.c,body.ro .c{cursor:default!important}
 td.c.chg{outline:3px solid #2563eb;outline-offset:-3px}
 #hw.fs .fsb .hint{display:none}.fsw{display:flex;align-items:center;gap:8px}.fsw .b{margin:0;min-width:44px;min-height:40px}
 #hw.fs table{width:100%;height:100%}#hw.fs td.c{height:52px}#hw.fs .ub{flex-wrap:wrap;justify-content:flex-end}
+/* ----- Vista HOY (rediseño) ----- */
+.hoy{font-variant-numeric:tabular-nums}
+.hh{background:var(--cd);border:1px solid var(--bd);border-top:4px solid var(--ac);border-radius:14px;padding:16px;margin:8px 0}
+.hh h2{margin:0;font-size:20px;line-height:1.2}.hh .sub{color:var(--mu);font-size:13px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--bd);border-top:1px solid var(--bd);margin-top:14px}
+.kp div{background:var(--cd);padding:10px 8px 0}.kp b{display:block;font-size:22px}.kp small{color:var(--mu)}
+.al{border-left:4px solid #d97706;background:var(--cd);padding:8px 12px;margin:6px 0;border-radius:6px;font-size:14px;font-weight:600}
+.gt{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+.gr{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:center;margin:5px 0;font-size:12px}
+.gr>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.gl{position:relative;height:16px;background:var(--bg);border-radius:4px}
+.gl i{position:absolute;top:0;bottom:0;border-radius:4px}.gl u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ac)}
+.gx{display:flex;justify-content:space-between;margin-left:84px;color:var(--mu);font-size:11px}
+.pg{display:block;height:4px;background:var(--bd);border-radius:2px;margin-top:6px}.pg i{display:block;height:100%;border-radius:2px;background:#16a34a}
 .hoy .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.hoy .clk{font-size:38px;font-weight:800;line-height:1}
 .hoy h3{margin:14px 0 6px;font-size:15px}.hoy h3 small{color:var(--mu);font-weight:600}
 .tr{display:flex;align-items:center;gap:10px;background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:6px 0}.tr.dn{opacity:.55}
@@ -414,21 +428,31 @@ function viewT(){
  });
  const row=x=>{const p=P(x.k)||{},col=p.c||'#888',tm=x.carry?'↩ hasta '+m2t(x.f):m2t(x.s)+' – '+m2t(x.f)+(x.f>1440?' <small>(+1)</small>':'');
   const ex=x.st=='now'?'sale en '+tdDur(x.left):x.st=='soon'?'entra en '+tdDur(x.in):x.st=='done'?'ya salió':x.carry?'viene de anoche':'';
-  return `<div class="tr${x.st=='done'?' dn':''}" style="border-left:6px solid ${esc(col)}"><span class="tdot" style="background:${esc(x.e.c||'#888')}"></span><div class="tn"><b>${esc(x.e.n)}</b><small>${esc(x.e.r||'')}${p.n?' · '+esc(p.n):''}</small></div><div class="tt"><b>${tm}</b><small>${ex}</small></div></div>`};
+  const pg=x.st=='now'?Math.min(100,Math.max(0,(nowM-x.s)/(x.f-x.s||1)*100)):null;
+  return `<div class="tr${x.st=='done'?' dn':''}" style="border-left:6px solid ${esc(col)}"><span class="tdot" style="background:${esc(x.e.c||'#888')}"></span><div class="tn"><b>${esc(x.e.n)}</b><small>${esc(x.e.r||'')}${p.n?' · '+esc(p.n):''} · ${tdDur(x.f-x.s)}</small>${pg==null?'':`<span class="pg"><i style="width:${pg}%"></i></span>`}</div><div class="tt"><b>${tm}</b><small>${ex}</small></div></div>`};
  const by=(st,f)=>work.filter(x=>x.st==st).sort(f);
  const sec=(t,a,r)=>a.length?`<h3>${t} <small>(${a.length})</small></h3>${a.map(r).join('')}`:'';
+ const all=work.slice().sort((a,b)=>a.s-b.s),nw=by('now',(a,b)=>a.f-b.f),enc=nw.filter(x=>x.e.r=='Encargado').map(x=>x.e.n);
+ const hrs=all.filter(x=>!x.carry).reduce((t,x)=>t+x.f-x.s,0);
+ const kpi=(v,l)=>`<div><b>${v}</b><small>${l}</small></div>`;
+ const prox=live?all.flatMap(x=>[x.st=='soon'?{m:x.s,t:'entra '+x.e.n}:null,x.st!='done'?{m:x.f,t:'sale '+x.e.n}:null]).filter(x=>x&&x.m>nowM).sort((a,b)=>a.m-b.m)[0]:null;
  let body='';
- if(live){
-  const nw=by('now',(a,b)=>a.f-b.f),enc=nw.filter(x=>x.e.r=='Encargado').map(x=>x.e.n);
-  body+=`<div class="card"><div class="hd"><div><div style="font-size:13px;color:var(--mu)">Ahora</div><div class="clk">${m2t(nowM)}</div></div><div style="text-align:right"><div style="font-size:26px;font-weight:800">${nw.length} <small style="font-size:13px;font-weight:600">en tienda</small></div>${enc.length?`<small style="color:var(--mu)">Encargado: ${esc(enc.join(', '))}</small>`:nw.length?'<small class="wn">Sin encargado en este momento</small>':''}</div></div></div>`;
-  body+=sec('🟢 En turno ahora',nw,row)+sec('⏳ Todavía entran hoy',by('soon',(a,b)=>a.s-b.s),row)+sec('✅ Ya salieron',by('done',(a,b)=>b.f-a.f),row);
- }else body+=sec('👥 Trabajan este día',work.slice().sort((a,b)=>a.s-b.s),row);
- body+=sec('😴 Descansan',rest,e=>`<div class="tr"><span class="tdot" style="background:${esc(e.c||'#888')}"></span><div class="tn"><b>${esc(e.n)}</b><small>${esc(e.r||'')}</small></div></div>`)
-  +sec('🏖️ Ausentes',aus,x=>`<div class="tr" style="border-left:6px solid ${esc(x.a.c)}"><span class="tdot" style="background:${esc(x.e.c||'#888')}"></span><div class="tn"><b>${esc(x.e.n)}</b><small>${esc(x.e.r||'')}</small></div><div class="tt"><b>${x.a.i} ${esc(x.a.n)}</b></div></div>`);
+ const head=`<div class="hh"><div class="hd"><div><h2>${esc(ttl)}</h2><div class="sub">${fer?'🎉 '+esc(fer):live?'Resumen en vivo':'Plan del día'}</div></div>${live?`<div class="clk">${m2t(nowM)}</div>`:''}</div><div class="kp">${live?kpi(nw.length,'En tienda'):''}${kpi(all.filter(x=>!x.carry).length,'Turnos')}${kpi(tdDur(hrs),'Horas programadas')}${kpi(rest.length,'Descansan')}${kpi(aus.length,'Ausentes')}</div></div>`;
+ if(prox)body+=`<div class="al" style="border-color:var(--ac)">Próximo cambio: ${m2t(prox.m)}, ${esc(prox.t)} (en ${tdDur(prox.m-nowM)})</div>`;
+ if(live&&nw.length)body+=enc.length?`<div class="al" style="border-color:#16a34a">Encargado en turno: ${esc(enc.join(', '))}</div>`:(g?'':'<div class="al">Sin encargado en este momento</div>');
+ if(!g&&W&&all.length){let end=all[0].f;all.forEach(x=>{if(x.s>end)body+=`<div class="al">Sin cobertura de ${m2t(end)} a ${m2t(x.s)}</div>`;end=Math.max(end,x.f)})}
+ if(all.length){
+  const lo=Math.floor(all[0].s/60)*60,hi=Math.ceil(Math.max(...all.map(x=>x.f))/60)*60,pc=m=>(m-lo)/(hi-lo||1)*100;
+  body+=`<h3>Cobertura del día</h3><div class="gt">${all.map(x=>`<div class="gr"><span>${esc(x.e.n)}</span><div class="gl" title="${m2t(x.s)} – ${m2t(x.f)}"><i style="left:${pc(x.s)}%;width:${pc(x.f)-pc(x.s)}%;background:${esc((P(x.k)||{}).c||'#888')}"></i>${live&&nowM>=lo&&nowM<=hi?`<u style="left:${pc(nowM)}%"></u>`:''}</div></div>`).join('')}<div class="gx">${[0,1,2,3,4].map(i=>`<span>${m2t(Math.round(lo+(hi-lo)*i/4))}</span>`).join('')}</div></div>`;
+ }
+ if(live)body+=sec('En turno ahora',nw,row)+sec('Todavía entran hoy',by('soon',(a,b)=>a.s-b.s),row)+sec('Ya salieron',by('done',(a,b)=>b.f-a.f),row);
+ else body+=sec('Trabajan este día',all,row);
+ body+=sec('Descansan',rest,e=>`<div class="tr"><span class="tdot" style="background:${esc(e.c||'#888')}"></span><div class="tn"><b>${esc(e.n)}</b><small>${esc(e.r||'')}</small></div></div>`)
+  +sec('Ausentes',aus,x=>`<div class="tr" style="border-left:6px solid ${esc(x.a.c)}"><span class="tdot" style="background:${esc(x.e.c||'#888')}"></span><div class="tn"><b>${esc(x.e.n)}</b><small>${esc(x.e.r||'')}</small></div><div class="tt"><b>${x.a.i} ${esc(x.a.n)}</b></div></div>`);
  if(!work.length&&!aus.length&&!rest.length||!W&&!work.length)body=`<div class="card"><p>Todavía no hay horario cargado para esta semana.</p></div>`;
  const ev=W?(W.ev[I.d]||[]):[],vs=can('vs')&&Array.isArray(S.vis)?S.vis.filter(v=>v.d&&v.d[I.d]):[];
  if(ev.length||vs.length)body+=`<h3>📌 Eventos y visitas</h3><div class="card">${ev.map(x=>`<div>📌 ${esc(evT(x))}</div>`).join('')}${vs.map(v=>`<div>${esc(v.e||'📦')} ${esc(v.n)}${v.t?' · '+esc(v.t):''}${v.w=='noche'?' 🌙':''}</div>`).join('')}</div>`;
- return `<div class="hoy">${W&&W.draft?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial.</span></div>':''}${tdDias()}${live?tdQuick():''}${nav}<div class="card"><h3 style="margin:0">${esc(ttl)}${fer?` <small>· 🎉 ${esc(fer)}</small>`:''}</h3></div>${body}</div>`}
+ return `<div class="hoy">${W&&W.draft?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial.</span></div>':''}${tdDias()}${nav}${head}${body}${live?`<details class="mas"><summary class="b out">Ver hoy y mañana en lista</summary>${tdQuick()}</details>`:''}</div>`}
 setInterval(()=>{if(S.tab=='t'&&TDO==0&&!document.hidden&&!$('#md').innerHTML.trim()){const m=$('#m');if(m)m.innerHTML=viewT()}},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab=='t'&&TDO==0&&!$('#md').innerHTML.trim())$('#m').innerHTML=viewT()});
 /* ----- Vistas ----- */
