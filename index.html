@@ -120,6 +120,11 @@ td.c.chg{outline:3px solid #2563eb;outline-offset:-3px}
 .gl i{position:absolute;top:0;bottom:0;border-radius:4px}.gl u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ac)}
 .gx{display:flex;justify-content:space-between;margin-left:84px;color:var(--mu);font-size:11px}
 .pg{display:block;height:4px;background:var(--bd);border-radius:2px;margin-top:6px}.pg i{display:block;height:100%;border-radius:2px;background:#16a34a}
+/* ----- Accesos ----- */
+.at{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}.at .b{margin:0;min-width:0;padding:9px 2px;font-size:13px}
+.ak{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.ak div{border:1px solid var(--bd);border-radius:10px;padding:8px;text-align:center}.ak b{display:block;font-size:22px}.ak small{color:var(--mu);font-size:11px}
+.dv{border:1px solid var(--bd);border-left:5px solid var(--bd);border-radius:10px;padding:10px 12px;margin:6px 0}.dv.on{border-left-color:#16a34a}.dv.warn{border-left-color:#d97706}
+.dv .dh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.dv small{color:var(--mu)}
 .hoy .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.hoy .clk{font-size:38px;font-weight:800;line-height:1}
 .hoy h3{margin:14px 0 6px;font-size:15px}.hoy h3 small{color:var(--mu);font-weight:600}
 .tr{display:flex;align-items:center;gap:10px;background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:6px 0}.tr.dn{opacity:.55}
@@ -453,7 +458,11 @@ function viewT(){
  const ev=W?(W.ev[I.d]||[]):[],vs=can('vs')&&Array.isArray(S.vis)?S.vis.filter(v=>v.d&&v.d[I.d]):[];
  if(ev.length||vs.length)body+=`<h3>📌 Eventos y visitas</h3><div class="card">${ev.map(x=>`<div>📌 ${esc(evT(x))}</div>`).join('')}${vs.map(v=>`<div>${esc(v.e||'📦')} ${esc(v.n)}${v.t?' · '+esc(v.t):''}${v.w=='noche'?' 🌙':''}</div>`).join('')}</div>`;
  return `<div class="hoy">${W&&W.draft?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial.</span></div>':''}${tdDias()}${nav}${head}${body}${live?`<details class="mas"><summary class="b out">Ver hoy y mañana en lista</summary>${tdQuick()}</details>`:''}</div>`}
-setInterval(()=>{if(S.tab=='t'&&TDO==0&&!document.hidden&&!$('#md').innerHTML.trim()){const m=$('#m');if(m)m.innerHTML=viewT()}},30000);
+/* reloj en vivo: revisa cada segundo y redibuja al cambiar el minuto o al volver a la app */
+let TMIN='';
+function tdTick(force){if(S.tab!='t'||document.hidden)return;const k=iso(new Date())+' '+new Date().getHours()+':'+new Date().getMinutes();if(!force&&k==TMIN)return;const m=$('#m');if(!m)return;TMIN=k;const o=!!m.querySelector('.hoy details.mas[open]');m.innerHTML=viewT();if(o){const d=m.querySelector('.hoy details.mas');if(d)d.open=true}}
+setInterval(tdTick,1000);
+['visibilitychange','focus','pageshow'].forEach(ev=>(ev=='visibilitychange'?document:window).addEventListener(ev,()=>tdTick(true)));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab=='t'&&TDO==0&&!$('#md').innerHTML.trim())$('#m').innerHTML=viewT()});
 /* ----- Vistas ----- */
 function render(){if((S.tab=='c'&&!can('cf'))||(S.tab=='v'&&!can('vs')))S.tab='h';document.body.classList.toggle('ro',isGuest()&&!canCell());const t2=$('#t2'),t3=$('#t3');{const sw=$('#sw52');if(sw&&sw.parentNode)sw.parentNode.style.display=isGuest()?'none':''}if(t2)t2.style.display=can('cf')?'':'none';if(t3)t3.style.display=can('vs')?'':'none';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';$('#t5').className=S.tab=='t'?'on':'';
@@ -1274,12 +1283,22 @@ setInterval(()=>{const c=cfgGet();if(c&&c.inv&&c.x&&Date.now()>c.x)kickOut('Tu t
 const devBox=h=>$('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc">${h}</div></div>`;
 const durOpts=sel=>DURS.map((d,i)=>`<option value="${i}"${i==sel?' selected':''}>${d[0]}</option>`).join('');
 let ACC={list:null,t:0,link:'',ln:''};
-function accRows(){const c=cfgGet()||{},a=ACC.list;if(!a)return '<p><small>'+(DDB?'Cargando…':'Conectando…')+'</small></p>';const now=Date.now(),np=a.filter(([i,d])=>d&&d.p).length;
- return (np?`<div class="row" style="margin:4px 0"><button class="b g" onclick="accClean()">🧹 Limpiar enlaces sin abrir (${np})</button></div>`:'')+[...a].sort((x,y)=>(y[0]==c.id)-(x[0]==c.id)||(!!x[1].inv)-(!!y[1].inv)||(x[1].c||0)-(y[1].c||0)).map(([id,d])=>{const g=!!d.inv,self=id===c.id,on=d.s&&now-d.s<150000;
+let AQ='',ATB='d';
+function accTab(t){ATB=t;document.querySelectorAll('[data-at]').forEach(x=>x.hidden=x.dataset.at!=t);document.querySelectorAll('.at .b').forEach(x=>x.className='b'+(x.dataset.t==t?' pri':' out'))}
+function accFind(v){AQ=v.toLowerCase();document.querySelectorAll('.dv').forEach(x=>x.hidden=!x.dataset.n.includes(AQ))}
+function accRows(){const c=cfgGet()||{},a=ACC.list;if(!a)return '<p><small>'+(DDB?'Cargando…':'Conectando…')+'</small></p>';const now=Date.now();
+ const isOn=d=>d.s&&now-d.s<150000,grp=d=>!d.inv?0:d.x&&d.x<=now?3:d.p?2:1;
+ const card=([id,d])=>{const g=!!d.inv,self=id===c.id,on=isOn(d),soon=g&&d.x>now&&d.x-now<864e5;
   const st=!d.s?'Aún no se conecta':on?'🟢 En línea':'Visto hace '+fmtDur(now-d.s);
-  const ex=g?(d.p?(d.x>now?'⌛ Sin abrir · el enlace vence en '+fmtDur(d.x-now):'⌛ Enlace vencido sin usar'):d.x?(d.x>now?'⏱ Acceso termina en '+fmtDur(d.x-now):'⏱ Acceso vencido'):'♾ Sin límite de tiempo'):'♾ Sin límite de tiempo';
+  const ex=g?(d.p?(d.x>now?'El enlace vence en '+fmtDur(d.x-now):'Enlace vencido sin usar'):d.x?(d.x>now?'Termina en '+fmtDur(d.x-now):'Acceso vencido'):'Sin límite de tiempo'):'Sin límite de tiempo';
+  const rol=g?(d.m=='e'?'🧑 Solo lectura de '+esc(empName(d.emp)):d.m=='w'?'✏️ Editor · puede: '+esc(permLabels(d.pm)):'👁 Solo lectura'):'🛡 Administrador';
   const bt=`<button class="b g" onclick="devRen('${id}')">✏ Nombre</button>`+(self?'':`${g?`<button class="b g" onclick="devAcc('${id}')">🔧 Acceso</button>`:''}<button class="b r" onclick="devDel('${id}')">⛔ Quitar</button>`);
-  return `<div style="border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px 10px;margin:6px 0"><b>${esc(d.n||'Sin nombre')}</b>${self?' <small>(este dispositivo)</small>':''}<br><small>${g?(d.m=='e'?'🧑 Invitado · solo lectura de '+esc(empName(d.emp)):d.m=='w'?'✏️ Editor · puede: '+esc(permLabels(d.pm)):'👁 Invitado · solo lectura'):'🛡 Administrador'} · ${esc(d.u||'')}<br>${st} · ${ex}</small><div class="row" style="margin-top:6px">${bt}</div></div>`}).join('')||'<p><small>No hay dispositivos registrados.</small></p>'}
+  const n=String(d.n||'Sin nombre');
+  return `<div class="dv${on?' on':soon?' warn':''}" data-n="${esc(n.toLowerCase())}"${n.toLowerCase().includes(AQ)?'':' hidden'}><div class="dh"><b>${esc(n)}${self?' <small>(este dispositivo)</small>':''}</b><small>${st}</small></div><small>${rol}${d.u?' · '+esc(d.u):''}<br>${soon?'⚠️ ':''}${ex}</small><div class="row" style="margin-top:6px">${bt}</div></div>`};
+ const kpi=(v,l)=>`<div><b>${v}</b><small>${l}</small></div>`,np=a.filter(([i,d])=>d&&d.p).length;
+ const sorted=[...a].sort((x,y)=>(y[0]==c.id)-(x[0]==c.id)||(y[1].s||0)-(x[1].s||0));
+ return `<div class="ak">${kpi(a.length,'Dispositivos')}${kpi(a.filter(x=>isOn(x[1])).length,'En línea')}${kpi(np,'Sin abrir')}${kpi(a.filter(([i,d])=>d.inv&&d.x>now&&d.x-now<864e5).length,'Vencen en 24 h')}</div>`+(np?`<button class="b g" onclick="accClean()">🧹 Limpiar enlaces sin abrir (${np})</button>`:'')+['Administradores','Invitados activos','Enlaces pendientes','Vencidos'].map((t,i)=>{const l=sorted.filter(x=>grp(x[1])==i);return l.length?`<h4 style="margin:14px 0 4px">${t} (${l.length})</h4>${l.map(card).join('')}`:''}).join('')||'<p><small>No hay dispositivos registrados.</small></p>'}
+
 async function accRefresh(){const c=cfgGet();if(!c||c.inv||!DDB)return;ACC.t=Date.now();
  try{const r=await DDB.collection('').get();let a=[];r.forEach(d=>a.push([d.id,d.data()]));
   const now=Date.now(),old=a.filter(([i,d])=>d&&d.p&&d.x&&d.x<now);if(old.length){await Promise.all(old.map(([i])=>DDB.doc(i).delete().catch(()=>{})));a=a.filter(x=>!old.includes(x))}
@@ -1294,28 +1313,25 @@ function viewA(){const c=cfgGet();
  if(!c)return `<div class="card"><h3>🔐 Accesos</h3><p><small>Este dispositivo no está conectado. Pide un enlace para ver los horarios.</small></p></div>`;
  if(c.inv)return `<div class="card"><h3>🔐 Tu acceso</h3><p>🔗 Estás conectado con un <b>${c.m=='w'?'acceso de editor con permisos limitados':'acceso de invitado de solo lectura'}</b>${c.m=='e'?' (solo tu horario)':''}${c.x?' que termina el '+esc(new Date(c.x).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})):' sin límite de tiempo'}.</p><small>Quien te invitó puede quitarte el acceso o cambiar el tiempo cuando quiera.</small><div class="row" style="margin-top:8px"><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button><button class="b g" onclick="adminSwitch()">🔐 Soy administrador</button></div></div>`;
  reqPoll();if(Date.now()-ACC.t>5000)setTimeout(accRefresh,0);if(Date.now()-LOGT>5000)setTimeout(logRefresh,0);if(Date.now()-UG.t>30000)setTimeout(usageRefresh,0);
- return `<div id="rql">${reqRows()}</div><div class="card"><h3>🔐 Accesos <small>(quién puede ver tus horarios)</small></h3>
- <small>Cada persona recibe su propio enlace con un tiempo de acceso. Aquí ves quién está conectado y puedes quitar a cualquiera.</small></div>
- <div class="card"><h3>➕ Invitar un dispositivo</h3>
+ return `<div id="rql">${reqRows()}</div><div class="card"><h3 style="margin:0">🔐 Centro de accesos</h3><small>Controla quién ve tus horarios, por cuánto tiempo y qué puede hacer.</small></div>
+ <div class="at">${[['d','Dispositivos'],['i','Invitar'],['h','Historial'],['s','Sistema']].map(([k,n])=>`<button class="b${ATB==k?' pri':' out'}" data-t="${k}" onclick="accTab('${k}')">${n}</button>`).join('')}</div>
+ <div data-at="d"${ATB=='d'?'':' hidden'}><div class="card"><h3>📱 Dispositivos con acceso <button class="b g" onclick="accRefresh()" style="float:right">↻ Actualizar</button></h3>
+ <small>«En línea» = abierto en los últimos minutos. Los dispositivos con una versión anterior de la página aparecerán cuando la abran de nuevo.</small>
+ <input type="search" placeholder="Buscar dispositivo…" aria-label="Buscar dispositivo" style="width:100%;margin-top:8px" value="${esc(AQ)}" oninput="accFind(this.value)">
+ <div id="acl">${accRows()}</div></div></div><div data-at="i"${ATB=='i'?'':' hidden'}><div class="card"><h3>➕ Invitar un dispositivo</h3>
  <small>Crea un enlace de un solo uso. El tiempo de acceso empieza a contar cuando lo abren por primera vez; si nadie lo abre en 24 h, se cancela.</small>
  <div class="row">Nombre <input id="iv1" placeholder="Ej. Celular de Ana" maxlength="40"></div>
  <div class="row">Qué puede ver <select id="iv4" onchange="modeUi(this.value,'iv5','iv7')"><option value="r">👁 Todo el horario (solo lectura)</option><option value="e">🧑 Solo la fila de un empleado (solo lectura)</option><option value="w">✏️ Editor con permisos (tú eliges qué puede hacer)</option></select></div>
  <div id="iv7" style="display:none">${permBoxes('ivp','ed,fx,au,ev')}</div>
  <div class="row" id="iv5" style="display:none">Empleado <select id="iv6">${S.emp.map(e=>`<option value="${esc(e.id)}">${esc(e.n)}</option>`).join('')}</select></div>
  <div class="row">Acceso por <select id="iv2">${durOpts(4)}</select> <button class="b" id="ivb" onclick="accMake()" ${MAKING?'disabled':''}>Crear enlace</button></div>
- ${ACC.link?`<div style="margin-top:8px"><small>✅ Enlace para «${esc(ACC.ln)}» (funciona en un solo dispositivo; mándalo por un medio privado):</small><input id="iv3" readonly style="width:100%;margin-top:4px" value="${esc(ACC.link)}" onclick="this.select()"><div class="row" style="margin-top:6px"><button class="b" onclick="devCopy()">📋 Copiar enlace</button><button class="b g" onclick="ACC.link='';render()">Ocultar</button></div></div>`:''}</div>
- <div class="card"><h3>📱 Dispositivos con acceso <button class="b g" onclick="accRefresh()" style="float:right">↻ Actualizar</button></h3>
- <small>«En línea» = abierto en los últimos minutos. Los dispositivos con una versión anterior de la página aparecerán cuando la abran de nuevo.</small>
- <div id="acl">${accRows()}</div></div>
- <div class="card"><h3>📊 Uso de la base de datos <button class="b g" onclick="usageRefresh(true)" style="float:right">↻ Actualizar</button></h3><div id="aus">${usageHtml()}</div></div>
- <div class="card"><h3>📝 Historial de cambios <span style="float:right"><button class="b g" onclick="purgeDlg()">🧹 Purgar</button> <button class="b g" onclick="logRefresh()">↻ Actualizar</button></span></h3>
+ ${ACC.link?`<div style="margin-top:8px"><small>✅ Enlace para «${esc(ACC.ln)}» (funciona en un solo dispositivo; mándalo por un medio privado):</small><input id="iv3" readonly style="width:100%;margin-top:4px" value="${esc(ACC.link)}" onclick="this.select()"><div class="row" style="margin-top:6px"><button class="b" onclick="devCopy()">📋 Copiar enlace</button><button class="b g" onclick="ACC.link='';render()">Ocultar</button></div></div>`:''}</div></div><div data-at="h"${ATB=='h'?'':' hidden'}><div class="card"><h3>📝 Historial de cambios <span style="float:right"><button class="b g" onclick="purgeDlg()">🧹 Purgar</button> <button class="b g" onclick="logRefresh()">↻ Actualizar</button></span></h3>
  <small>Quién movió qué y en qué semana. Se guardan los últimos cambios de todos los dispositivos (se borran solos a los 30 días).</small>
- <div id="alog">${logRows()}</div></div>
- <div class="card"><h3>🛠 Conexión y seguridad</h3>
+ <div id="alog">${logRows()}</div></div></div><div data-at="s"${ATB=='s'?'':' hidden'}><div class="card"><h3>📊 Uso de la base de datos <button class="b g" onclick="usageRefresh(true)" style="float:right">↻ Actualizar</button></h3><div id="aus">${usageHtml()}</div></div><div class="card"><h3>🛠 Conexión y seguridad</h3>
  <div class="row" style="margin-top:8px"><button class="b g" onclick="syncLink()">📋 Enlace de administrador</button><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button></div>
  <small>El enlace de administrador da acceso total y no vence: úsalo solo para tus propios dispositivos.</small>
  <div class="row" style="margin-top:10px"><button class="b r" onclick="rotAsk()">🔑 Quitar a todos los invitados</button></div>
- <small>Quitar a un invitado le corta el acceso a la base de datos de inmediato.</small></div>`}
+ <small>Quitar a un invitado le corta el acceso a la base de datos de inmediato.</small></div></div>`}
 function accClean(){const l=(ACC.list||[]).filter(([i,d])=>d&&d.p);if(!l.length)return;
  ask('Se cancelan '+l.length+' enlace'+(l.length>1?'s':'')+' de invitado que nadie ha abierto todavía. Los dispositivos que ya están conectados no se tocan.',async()=>{try{await Promise.all(l.map(([i])=>DDB.doc(i).delete()))}catch(e){alert('No se pudieron borrar todos. Intenta de nuevo.')}accRefresh()},'Sí, limpiar')}
 const PERMS=[['ed','✏️ Editar turnos (cambiar, añadir, quitar, descansos y copiar celdas)','turnos'],['fx','📌 Fijar y desfijar turnos y descansos','fijar'],['au','🏖️ Ausencias (vacaciones, incapacidad, permiso, falta)','ausencias'],['gn','✨ Generar horario y «Generar horario»','generar'],['vc','🗑 Vaciar la semana','vaciar'],['ev','📌 Eventos del día','eventos'],['vs','📍 Visitas y entregas','visitas'],['cf','⚙️ Configuración (empleados, reglas, turnos)','configuración'],['mv','📤 Mover / copiar la semana','mover/copiar'],['sh','📷 Capturar y respaldo','capturar/respaldo'],['pv','📋 Ver semana anterior, rotación y semanas pasadas','semana anterior']];
