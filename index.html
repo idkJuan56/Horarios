@@ -391,6 +391,13 @@ const tdInfo=off=>{const t=new Date();t.setHours(12,0,0,0);t.setDate(t.getDate()
 function tdWeek(w){if(S.week==w)return{sch:S.sch||{},aus:S.aus||{},ev:S.ev||[],draft:!!(S.draft&&S.draft[w])};const x=S.weeks&&S.weeks[w];return x?{sch:x.sch||{},aus:x.aus||{},ev:x.ev||[],draft:!!(S.draft&&S.draft[w])}:null}
 const tdDur=m=>{m=Math.max(0,Math.round(m));const h=m/60|0,r=m%60;return h?h+' h'+(r?' '+r+' min':''):r+' min'};
 function tdGo(n){TDO=n==0?0:TDO+n;render()}
+/* Resumen rápido: quién trabaja hoy y mañana, sin cambiar de semana */
+function tdQuick(){const g=gEmp();return `<div class="card">${[0,1].map(off=>{const I=tdInfo(off),W=tdWeek(I.w);
+ const a=S.emp.filter(e=>!g||e.id==g).map(e=>({e,c:W&&(W.sch[e.id]||[])[I.d]})).filter(x=>x.c).sort((x,y)=>x.c.s-y.c.s);
+ const dia=I.t.toLocaleDateString('es-MX',{weekday:'long',day:'numeric'});
+ return `<h3 style="margin:${off?'14px':'0'} 0 4px">${off?'Mañana':'Hoy'} <small>${esc(dia)}${W&&W.draft?' · 🧪 PRUEBA':''}</small></h3>`+(a.length?a.map(({e,c})=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--bd)"><b>${esc(e.n)}</b><span style="white-space:nowrap">${m2t(c.s)} – ${m2t(c.f)}</span></div>`).join(''):'<small>Sin horario cargado.</small>')}).join('')}</div>`}
+/* Botones para saltar a cualquier día: hoy y los 6 que siguen */
+function tdDias(){return `<div class="np" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px">${[0,1,2,3,4,5,6].map(i=>{const t=tdInfo(i).t;return `<button class="b${TDO==i?' pri':''}" style="margin:0;padding:6px 0" onclick="TDO=${i};render()">${i==0?'Hoy':t.toLocaleDateString('es-MX',{weekday:'short'})}<br><small>${t.getDate()}</small></button>`}).join('')}</div>`}
 function viewT(){
  const I=tdInfo(TDO),Pv=tdInfo(TDO-1),live=TDO==0,now=new Date(),nowM=now.getHours()*60+now.getMinutes();
  const nav=`<div class="row np" style="justify-content:space-between"><button class="b out" onclick="tdGo(-1)">◀ ${TDO==1?'Hoy':'Antes'}</button>${live?'':'<button class="b" onclick="tdGo(0)">Hoy</button>'}<button class="b out" onclick="tdGo(1)">${TDO==-1?'Hoy':'Después'} ▶</button></div>`;
@@ -421,7 +428,7 @@ function viewT(){
  if(!work.length&&!aus.length&&!rest.length||!W&&!work.length)body=`<div class="card"><p>Todavía no hay horario cargado para esta semana.</p></div>`;
  const ev=W?(W.ev[I.d]||[]):[],vs=can('vs')&&Array.isArray(S.vis)?S.vis.filter(v=>v.d&&v.d[I.d]):[];
  if(ev.length||vs.length)body+=`<h3>📌 Eventos y visitas</h3><div class="card">${ev.map(x=>`<div>📌 ${esc(evT(x))}</div>`).join('')}${vs.map(v=>`<div>${esc(v.e||'📦')} ${esc(v.n)}${v.t?' · '+esc(v.t):''}${v.w=='noche'?' 🌙':''}</div>`).join('')}</div>`;
- return `<div class="hoy">${W&&W.draft?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial.</span></div>':''}${nav}<div class="card"><h3 style="margin:0">${esc(ttl)}${fer?` <small>· 🎉 ${esc(fer)}</small>`:''}</h3></div>${body}</div>`}
+ return `<div class="hoy">${W&&W.draft?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial.</span></div>':''}${tdDias()}${live?tdQuick():''}${nav}<div class="card"><h3 style="margin:0">${esc(ttl)}${fer?` <small>· 🎉 ${esc(fer)}</small>`:''}</h3></div>${body}</div>`}
 setInterval(()=>{if(S.tab=='t'&&TDO==0&&!document.hidden&&!$('#md').innerHTML.trim()){const m=$('#m');if(m)m.innerHTML=viewT()}},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab=='t'&&TDO==0&&!$('#md').innerHTML.trim())$('#m').innerHTML=viewT()});
 /* ----- Vistas ----- */
