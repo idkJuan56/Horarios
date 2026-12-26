@@ -659,10 +659,11 @@ function rotData(e){const rows=[];
  for(let k=0;k<FAIRN;k++){const w=rotWk(k);if(!w||!hasSch(w.sch))continue;
   const a=(w.sch||{})[e.id]||[],u=(w.aus||{})[e.id]||[],f=(w.rest||{})[e.id]||[];
   rows.push({k,iso:addDays(S.week,-7*k),a,u,f,n:a.filter(c=>c&&isN(c.k)).length,sat:!!a[5],sun:!!a[6],free:!a[5]&&!a[6]&&!u[5]&&!u[6],d12:!!(a[6]&&a[6].k=='D')})}
+ const run=d=>{let n=0;for(const r of rows){if(!r.a[d]&&!r.u[d])break;n++}return n},ult=d=>(rows.find(r=>!r.a[d]&&!r.u[d])||{}).k;
  const st=i0=>{let s=0;for(let i=i0;i<rows.length;i++){if(rows[i].free)break;s++}return s};
- return{e,rows,N:rows.reduce((t,r)=>t+r.n,0),free:rows.filter(r=>r.free).length,wd:rows.reduce((t,r)=>t+r.sat+r.sun,0),d12:rows.filter(r=>r.d12).length,streak:st(0),prevStreak:st(1)}}
+ return{e,rows,sats:rows.filter(r=>r.sat).length,suns:rows.filter(r=>r.sun).length,rs:run(5),rd:run(6),us:ult(5),ud:ult(6),N:rows.reduce((t,r)=>t+r.n,0),free:rows.filter(r=>r.free).length,wd:rows.reduce((t,r)=>t+r.sat+r.sun,0),d12:rows.filter(r=>r.d12).length,streak:st(0),prevStreak:st(1)}}
 const rotAll=()=>S.emp.filter(e=>e.r!='Auxiliar').map(rotData);
-const rotQueue=D=>D.slice().sort((a,b)=>b.streak-a.streak||a.free-b.free||b.wd-a.wd);
+const rotQueue=D=>D.slice().sort((a,b)=>(b.rs+b.rd)-(a.rs+a.rd)||b.streak-a.streak||a.free-b.free||b.wd-a.wd);
 function fairCard(){if(!can('pv'))return '';const D=rotAll(),wk=Math.max(0,...D.map(x=>x.rows.length));if(!wk)return '';
  const x43=MODE=='43',Q=rotQueue(D),noEnc=D.filter(x=>x.e.r!='Encargado'),
   rng=(L,k)=>L.length?Math.max(...L.map(x=>x[k]))-Math.min(...L.map(x=>x[k])):0,
@@ -674,25 +675,59 @@ function fairCard(){if(!can('pv'))return '';const D=rotAll(),wk=Math.max(0,...D.
  const nxt=(t,x,why)=>x?`<div><small>${t}</small><b>${esc(x.e.n)}</b><small>${why}</small></div>`:'';
  const ks=[...new Set(D.flatMap(x=>x.rows.map(r=>r.k)))].sort((a,b)=>b-a);
  const wcell=(x,k)=>{const r=x.rows.find(q=>q.k==k);if(!r)return '<td>·</td>';
-  const t=r.free?'Libre':r.sat&&r.sun?'S + D':r.sat?'Sáb':r.sun?'Dom':'Ausente',cl=r.free?'ok':r.sat&&r.sun?'wn':'';
-  return `<td><span class="rc ${cl}">${t}</span><small class="rs">${r.n?'🌙'+r.n:''}${r.d12?' ☀️':''}</small></td>`};
- const rows=Q.map((x,i)=>{const lf=last(x,r=>r.free),st=x.streak>=2?['bad','Prioridad alta']:x.streak==1?['wn','En espera']:['ok','Al día'];
-  return `<tr><td><b>${i+1}</b></td><td class="nm"><b>${esc(x.e.n)}</b><br><small>${x.e.r}</small></td><td><span class="pill ${st[0]}">${st[1]}</span></td><td>${ago(lf)}</td><td>${x.free} de ${x.rows.length}</td><td>${x.wd}</td><td>${x.e.r=='Encargado'?'—':x.N}</td>${x43?'':`<td>${x.d12}<br><small>${ago(last(x,r=>r.d12))}</small></td>`}<td><button class="b out" onclick="rotWhy('${x.e.id}')">Ver detalle</button></td></tr>`}).join('');
+  const c=(d,l)=>`<span class="rc ${r.a[d]?'wn':r.u[d]?'':'ok'}">${l}: ${r.a[d]?'trabajó':r.u[d]?'ausente':'libre'}</span>`;
+  return `<td>${c(5,'S')}${c(6,'D')}<small class="rs">${r.n?'🌙'+r.n:''}${r.d12?' ☀️':''}</small></td>`};
+ const toca=x=>!x.rs&&!x.rd?['ok','Al día']:x.rs==x.rd?['bad','Sábado y domingo']:x.rs>x.rd?['wn','Sábado']:['wn','Domingo'];
+ const rows=Q.map((x,i)=>{const t=toca(x);
+  return `<tr><td><b>${i+1}</b></td><td class="nm"><b>${esc(x.e.n)}</b><br><small>${x.e.r}</small></td><td><span class="pill ${t[0]}">${t[1]}</span></td><td>${x.sats} de ${x.rows.length}<br><small>Libre: ${ago(x.us)}</small></td><td>${x.suns} de ${x.rows.length}<br><small>Libre: ${ago(x.ud)}</small></td><td>${x.free}</td><td>${x.e.r=='Encargado'?'—':x.N}</td>${x43?'':`<td>${x.d12}<br><small>${ago(last(x,r=>r.d12))}</small></td>`}<td><button class="b out" onclick="rotWhy('${x.e.id}')">Ver detalle</button></td></tr>`}).join('');
+ const quien=(k,d)=>D.filter(x=>x.rows.some(r=>r.k==k&&r.a[d])).map(x=>esc(x.e.n)).join(', ')||'Nadie';
+ const trab=ks.slice().reverse().slice(0,2).map(k=>`<tr><td class="nm"><b>${ago(k)}</b></td><td>${quien(k,5)}</td><td>${quien(k,6)}</td></tr>`).join('');
+ const sig=d=>{const k=d==5?'rs':'rd',t=d==5?'sats':'suns';return D.slice().sort((a,b)=>b[k]-a[k]||b[t]-a[t])[0]};
  return `<details class="card np rot" ${S.fOpen?'open':''} ontoggle="S.fOpen=this.open"><summary><b>⚖️ Rotación del equipo</b> <span class="pill ${warn.length?'wn':'ok'}">${warn.length?'Revisar':'Equilibrada'}</span></summary>
   <p><small>Periodo analizado: últimas ${FAIRN} semanas (${wk} con horario capturado).${warn.length?' Hay diferencias de 2 o más en: <b>'+warn.join(', ')+'</b>.':' Sin diferencias importantes entre el equipo.'}</small></p>
   <h4>1. A quién le toca</h4>
-  <div class="kp">${nxt('Próximo fin de semana libre',Q[0],Q[0]&&Q[0].streak?Q[0].streak+' sem. seguidas sin descansarlo':'El que menos acumula')}${nxt('Próxima noche extra',nn,nn?nn.N+' noches en el periodo':'')}${nxt('Próximo domingo 12 h',nd,nd?'Último: '+ago(last(nd,r=>r.d12)).toLowerCase():'')}</div>
+  <div class="kp">${[5,6].map(d=>{const x=sig(d),n=x?(d==5?x.rs:x.rd):0;return n?nxt('Le toca descansar el '+(d==5?'sábado':'domingo'),x,n+' seguidos sin descansarlo'):''}).join('')}${nxt('Próxima noche extra',nn,nn?nn.N+' noches en el periodo':'')}${nxt('Próximo domingo 12 h',nd,nd?'Último: '+ago(last(nd,r=>r.d12)).toLowerCase():'')}</div>
+  <h4>Quién trabajó el fin de semana</h4>
+  <div class="ov"><table><tr><th class="nm">Semana</th><th>Sábado</th><th>Domingo</th></tr>${trab}</table></div>
   <small>Es una orientación: los turnos fijos, ausencias y reglas pueden cambiar el resultado.</small>
-  <h4>2. Fila de prioridad para fin de semana libre</h4>
-  <div class="ov"><table><tr><th>#</th><th class="nm">Empleado</th><th>Estado</th><th>Último fin libre</th><th>Fines libres</th><th>Sáb/Dom trabajados</th><th>Noches</th>${x43?'':'<th>Dom 12 h</th>'}<th></th></tr>${rows}</table></div>
+  ${can('ed')?'<p><button class="b pri" onclick="balAsk()">✨ Sugerir ajuste para ponerse al día</button></p>':''}
+  <h4>2. A quién le toca sábado, domingo o ambos</h4>
+  <div class="ov"><table><tr><th>#</th><th class="nm">Empleado</th><th>Le toca descansar</th><th>Sábados trabajados</th><th>Domingos trabajados</th><th>Fines completos libres</th><th>Noches</th>${x43?'':'<th>Dom 12 h</th>'}<th></th></tr>${rows}</table></div>
   <h4>3. Fines de semana, semana por semana</h4>
   <div class="ov"><table><tr><th class="nm">Empleado</th>${ks.map(k=>`<th>${k?'Hace '+k:'Actual'}<br><small>${rangeLabel(addDays(S.week,-7*k))}</small></th>`).join('')}</tr>${Q.map(x=>`<tr><td class="nm"><b>${esc(x.e.n)}</b></td>${ks.map(k=>wcell(x,k)).join('')}</tr>`).join('')}</table></div>
-  <small>Libre = descansó sábado y domingo · S + D = trabajó ambos · 🌙 noches de esa semana · ☀️ domingo de 12 h · «·» sin datos.</small>
+  <small>S = sábado · D = domingo · 🌙 noches de esa semana · ☀️ domingo de 12 h · «·» sin datos.</small>
   <h4>4. Cómo decide el generador</h4>
   <ol><li><b>Primero lo fijo:</b> turnos y descansos 📌, ausencias y reglas configuradas.</li>
   <li><b>Noches:</b> se reparten parejo (sin contar encargados); la noche extra va a quien lleva menos.</li>
   <li><b>Fines de semana:</b> ${x43?'quien más sábados y domingos ha trabajado recibe menos.':'se da preferencia de descanso a quien más ha trabajado en fin de semana.'}</li>
   ${x43?'':'<li><b>Domingo 12 h:</b> va primero a quien lleva más tiempo sin hacerlo; no se repite dos semanas seguidas.</li>'}</ol></details>`}
+/* ----- Ajuste para equilibrar: propone intercambios en la semana abierta sin crear avisos nuevos ----- */
+const balScore=()=>{const D=rotAll(),dev=(L,k)=>{if(!L.length)return 0;const m=L.reduce((t,x)=>t+x[k],0)/L.length;return L.reduce((t,x)=>t+(x[k]-m)**2,0)};
+ return dev(D.filter(x=>x.e.r!='Encargado'),'N')+dev(D,'sats')+dev(D,'suns')+2*dev(D,'free')+D.reduce((t,x)=>t+x.streak**2,0)*.5};
+function balPlan(){const orig=S.sch,L=S.emp.filter(e=>e.r!='Auxiliar'),moves=[];
+ S.sch=JSON.parse(JSON.stringify(orig));L.forEach(e=>S.sch[e.id]=S.sch[e.id]||Array(7).fill(null));
+ const free=(id,d)=>!ausOf(id,d)&&!((S.rest||{})[id]||[])[d];
+ try{for(let n=0;n<4;n++){const base=new Set(checkList()),sc=balScore();let best=null;
+  const test=ch=>{const old=ch.map(([id,d])=>S.sch[id][d]);ch.forEach(([id,d,c])=>S.sch[id][d]=c);
+   const v=balScore();if(v<sc-.01&&(!best||v<best.v)&&checkList().every(m=>base.has(m)))best={v,ch};
+   ch.forEach(([id,d],i)=>S.sch[id][d]=old[i])};
+  for(const a of L)for(const b of L){if(a===b||a.r!=b.r)continue;const A=S.sch[a.id],B=S.sch[b.id];
+   for(let d=0;d<7;d++){const x=A[d],y=B[d];if(!x||x.fx)continue;
+    if(y){if(!y.fx&&x.k!=y.k)test([[a.id,d,y],[b.id,d,x]])}
+    else if(d>=5&&free(b.id,d))for(let w=0;w<5;w++){const z=B[w];if(z&&!z.fx&&!A[w]&&free(a.id,w))test([[a.id,d,null],[b.id,d,x],[b.id,w,null],[a.id,w,z]])}}}
+  if(!best)break;
+  const nm=c=>c?((P(c.k)||{}).n||c.n||c.k):'Descanso';
+  moves.push({ch:best.ch,txt:best.ch.map(([id,d,c])=>`${E(id).n} · ${DAYS[d]}: ${nm(S.sch[id][d])} → ${nm(c)}`)});
+  best.ch.forEach(([id,d,c])=>S.sch[id][d]=c)}
+  return{moves,sch:S.sch,after:rotAll()}
+ }finally{S.sch=orig}}
+function balAsk(){if(!can('ed'))return;const before=rotAll(),r=balPlan(),base=JSON.stringify(S.sch);
+ const cmp=before.map((x,i)=>{const y=r.after[i],f=(k)=>x[k]==y[k]?x[k]:`${x[k]} → <b>${y[k]}</b>`;return `<tr><td class="nm">${esc(x.e.n)}</td><td>${f('free')}</td><td>${f('sats')}</td><td>${f('suns')}</td><td>${x.e.r=='Encargado'?'—':f('N')}</td></tr>`}).join('');
+ $('#md').innerHTML=`<div class="mb"><div class="mc" style="width:min(560px,96vw)"><h3>⚖️ Sugerencia para equilibrar</h3>${r.moves.length?`<p><small>Semana ${rangeLabel(S.week)}. No crea avisos nuevos y respeta turnos y descansos fijos y ausencias.</small></p>
+ <ol>${r.moves.map(m=>`<li>${m.txt.map(esc).join('<br>')}</li>`).join('')}</ol>
+ <div class="ov"><table><tr><th class="nm">Empleado</th><th>Fines libres</th><th>Sábados</th><th>Domingos</th><th>Noches</th></tr>${cmp}</table></div>
+ <button class="b pri" id="balok">Aplicar cambios</button>`:'<p>No encontré un cambio seguro que mejore el equilibrio de esta semana. Prueba en la semana siguiente o revisa los turnos fijos 📌.</p>'}<button class="b g" onclick="cl()">Cerrar</button></div></div>`;
+ const ok=$('#balok');if(ok)ok.onclick=()=>{if(JSON.stringify(S.sch)!=base){cl();return alert('El horario cambió; vuelve a pedir la sugerencia.')}snap();S.sch=r.sch;S.msg='';save();cl();render();toast('Cambios aplicados. Puedes usar «Deshacer».')}}
 function rotWhy(id){const D=rotAll(),m=D.find(x=>x.e.id==id);if(!m)return;const e=m.e,wk=m.rows.length,cur=m.rows[0]&&m.rows[0].k==0?m.rows[0]:null,
   avgF=D.reduce((t,x)=>t+x.free,0)/D.length,f1=x=>String(Math.round(x*10)/10),pl=(n,s,p)=>n+' '+(n==1?s:p);
  let li='',ans=[],ver='';
