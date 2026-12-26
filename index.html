@@ -189,7 +189,24 @@ main{padding-bottom:80px}
 th.col-hoy::after{content:"● HOY";display:block;font-size:11px;font-weight:800;letter-spacing:.05em}
 #hw td.col-hoy,#viz td.col-hoy{box-shadow:inset 3px 0 0 var(--ac),inset -3px 0 0 var(--ac)}
 #hw tr:last-child td.col-hoy,#viz tr:last-child td.col-hoy{box-shadow:inset 3px 0 0 var(--ac),inset -3px 0 0 var(--ac),inset 0 -3px 0 var(--ac)}
+.hs th.col-bus{background:#2563eb;color:#fff}.hs th.col-bus small{color:#fff}.hs td.col-bus{box-shadow:inset 3px 0 0 #2563eb,inset -3px 0 0 #2563eb}
+.rf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--bd)}.rn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:200px}.rh{display:flex;gap:3px;flex:1;flex-wrap:wrap}.rw{display:flex;flex-direction:column;gap:2px;padding:2px;border-radius:6px;border:2px solid transparent}.rw.hoyw{border-color:var(--ac)}
+.rq{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;font:700 11px system-ui,sans-serif;background:#8882;color:var(--mu)}.rq.w{background:#d97706;color:#fff}.rq.l{background:#16a34a26;color:var(--tx);border:1px solid #16a34a}.rq.a{background:#8886}.rl{font-size:13px;color:var(--mu)}
+@media(max-width:640px){.rf{justify-content:space-between}.rn{width:auto}.rh{order:3;flex-basis:100%}}
+.rx{margin:10px 0;font-size:14px}.rx div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;max-width:420px}.rx span{color:var(--mu)}
 .rot h4{margin:16px 0 6px;border-left:4px solid #e30613;padding-left:8px}.rot td{font-size:13px}.rc{display:block;min-width:58px;padding:3px 6px;border-radius:6px;font-weight:700;background:#8882}.rc.ok{background:#16a34a2e}.rc.wn{background:#d9770633}.rs{display:block;min-height:1em}
+/* ----- Horario: diseño profesional ----- */
+.wkb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)}.wkt{display:flex;flex-direction:column;min-width:200px;text-align:center}.wkt b{font-size:17px}.wkt small{color:var(--mu)}.wkb input{margin-left:auto}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mu);margin:0 2px 8px}.lg span{display:flex;align-items:center;gap:6px}.lg i{width:10px;height:10px;border-radius:3px}
+.card.hs{padding:0}.hs table,#viz table{font-variant-numeric:tabular-nums}.hs th,.hs td{border-color:var(--bd)}.hs th{padding:9px 4px}
+td.c.tu{position:relative;background:color-mix(in srgb,var(--k) 17%,var(--cd));color:var(--tx);padding:6px 6px 6px 11px;text-align:left}
+td.c.tu::before{content:"";position:absolute;left:3px;top:4px;bottom:4px;width:4px;border-radius:2px;background:var(--k)}
+td.c.tu.av{background:color-mix(in srgb,var(--k) 38%,var(--cd))}.tu span{display:block;line-height:1.35}.tn1{font-size:11px;font-weight:600;color:var(--mu)}.th1{font-size:14px;font-weight:700;white-space:nowrap}.td1{font-size:11px;font-weight:500}
+td.c.rest{font-size:12px;letter-spacing:.02em;opacity:.75}
+.em{display:flex;align-items:center;gap:8px}.em small{display:block;color:var(--mu)}.iv{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.hb{display:block;height:4px;margin-top:5px;border-radius:2px;background:var(--bd);overflow:hidden}.hb i{display:block;height:100%;background:#16a34a}.hb.x i{background:#d97706}
+tr.tot td{background:var(--bg);font-size:12px;padding:7px 4px}
+@media(max-width:640px){.wkb input{margin:0;flex:1}.wkt{flex:1;min-width:0}.iv{display:none}}
 </style></head><body>
 <style>
 .dx{border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,92vw);max-height:86vh;overflow:auto;background:var(--cd);color:var(--tx);box-shadow:0 20px 50px #0005;text-align:center;font-family:system-ui,sans-serif}
@@ -322,7 +339,7 @@ const weekLabel=()=>'Semana del '+rangeLabel(S.week)+(isDraft()?' · 🧪 PRUEBA
 function draftTog(){if(!can('ed'))return;S.draft=S.draft||{};if(S.draft[S.week])delete S.draft[S.week];else S.draft[S.week]=1;save();render()}
 function weekBar(){const n=Math.round((new Date(S.week+'T12:00')-new Date(monday(iso(new Date()))+'T12:00'))/6048e5),
   rel=n==0?'Semana en curso':n==1?'Próxima semana':n==-1?'Semana pasada':n>1?'Dentro de '+n+' semanas':'Hace '+(-n)+' semanas';
- return `${isDraft()?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f;font-size:16px"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial, no lo tomes en cuenta.</span></div>':''}<div class="row"><button class="b g" onclick="wkGo(-1)" title="Semana anterior">◀</button><b>${weekLabel()}</b><button class="b g" onclick="wkGo(1)" title="Semana siguiente">▶</button><input type="date" value="${S.week}" onchange="wkSet(this.value)" title="Elegir cualquier fecha"><span style="color:var(--mu)">${rel}</span></div>
+ return `${isDraft()?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f;font-size:16px"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial, no lo tomes en cuenta.</span></div>':''}<div class="wkb"><button class="b" onclick="wkGo(-1)" title="Semana anterior">◀</button><div class="wkt"><small>${rel}</small><b>${weekLabel()}</b></div><button class="b" onclick="wkGo(1)" title="Semana siguiente">▶</button><input type="date" value="${S.week}" onchange="wkSet(this.value)" title="Ir a una fecha"></div>
  ${S.auto?'':`<div class="row"><button class="b" onclick="wkAuto()">Volver a la semana que toca</button></div>`}`}
 /* ===== Visitas y entregas (valores, CEDIS, proveedores…): se repiten cada semana y se comparten entre 5x2 y 4x3 en este navegador ===== */
 function visKey(){return 'oxxo_visitas_v1'}
@@ -420,11 +437,17 @@ function tdQuick(){const g=gEmp();return `<div class="card">${[0,1].map(off=>{co
  return `<h3 style="margin:${off?'14px':'0'} 0 4px">${off?'Mañana':'Hoy'} <small>${esc(dia)}${W&&W.draft?' · 🧪 PRUEBA':''}</small></h3>`+(a.length?a.map(({e,c})=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--bd)"><b>${esc(e.n)}</b><span style="white-space:nowrap">${m2t(c.s)} – ${m2t(c.f)}</span></div>`).join(''):'<small>Sin horario cargado.</small>')}).join('')}</div>`}
 /* Botones para saltar a cualquier día: hoy y los 6 que siguen */
 function tdDias(){return `<div class="np" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px">${[0,1,2,3,4,5,6].map(i=>{const t=tdInfo(i).t;return `<button class="b${TDO==i?' pri':''}" style="margin:0;padding:6px 0" onclick="TDO=${i};render()">${i==0?'Hoy':t.toLocaleDateString('es-MX',{weekday:'short'})}<br><small>${t.getDate()}</small></button>`}).join('')}</div>`}
+/* ----- Buscar un día: muestra quién estuvo en cualquier fecha y permite abrir su semana ----- */
+let BUS='';/* fecha buscada, para marcar su columna en el horario */
+function tdIr(v){if(!/^(19|20)\d\d-\d\d-\d\d$/.test(v))return alert('No se entendió la fecha. Elige día, mes y año.');
+ TDO=Math.round((new Date(v+'T12:00')-new Date(iso(new Date())+'T12:00'))/864e5);BUS=v;render()}
+function tdSemana(){const I=tdInfo(TDO);BUS=I.s;S.tab='h';wkSet(I.s);const c=$('#hw th.col-bus');if(c)c.scrollIntoView({block:'center',inline:'center'})}
+function tdBuscar(){const I=tdInfo(TDO);return `<div class="card np"><label for="tdf"><b>🔎 Buscar un día</b></label><div class="row"><input type="date" id="tdf" value="${I.s}" onkeydown="if(event.key=='Enter')tdIr(this.value)"><button class="b pri" onclick="tdIr($('#tdf').value)">Ver quién estuvo</button>${wkOk(I.w)?'<button class="b" onclick="tdSemana()">Ver semana completa</button>':''}</div></div>`}
 function viewT(){
  const I=tdInfo(TDO),Pv=tdInfo(TDO-1),live=TDO==0,now=new Date(),nowM=now.getHours()*60+now.getMinutes();
  const nav=`<div class="row np" style="justify-content:space-between"><button class="b out" onclick="tdGo(-1)">◀ ${TDO==1?'Hoy':'Antes'}</button>${live?'':'<button class="b" onclick="tdGo(0)">Hoy</button>'}<button class="b out" onclick="tdGo(1)">${TDO==-1?'Hoy':'Después'} ▶</button></div>`;
- let ttl=I.t.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});ttl=ttl.charAt(0).toUpperCase()+ttl.slice(1);
- if(!wkOk(I.w))return `<div class="hoy">${nav}<div class="card"><h3>${esc(ttl)}</h3><p>Tu acceso no incluye semanas anteriores.</p></div></div>`;
+ let ttl=I.t.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',...(I.t.getFullYear()!=now.getFullYear()&&{year:'numeric'})});ttl=ttl.charAt(0).toUpperCase()+ttl.slice(1);
+ if(!wkOk(I.w))return `<div class="hoy">${tdBuscar()}${nav}<div class="card"><h3>${esc(ttl)}</h3><p>Tu acceso no incluye semanas anteriores.</p></div></div>`;
  const W=tdWeek(I.w),PW=tdWeek(Pv.w),g=gEmp(),emps=S.emp.filter(e=>!g||e.id==g),fer=ferOf(I.s);
  const work=[],rest=[],aus=[];
  emps.forEach(e=>{
@@ -445,7 +468,7 @@ function viewT(){
  const kpi=(v,l)=>`<div><b>${v}</b><small>${l}</small></div>`;
  const prox=live?all.flatMap(x=>[x.st=='soon'?{m:x.s,t:'entra '+x.e.n}:null,x.st!='done'?{m:x.f,t:'sale '+x.e.n}:null]).filter(x=>x&&x.m>nowM).sort((a,b)=>a.m-b.m)[0]:null;
  let body='';
- const head=`<div class="hh"><div class="hd"><div><h2>${esc(ttl)}</h2><div class="sub">${fer?'🎉 '+esc(fer):live?'Resumen en vivo':'Plan del día'}</div></div>${live?`<div class="clk">${m2t(nowM)}</div>`:''}</div><div class="kp">${live?kpi(nw.length,'En tienda'):''}${kpi(all.filter(x=>!x.carry).length,'Turnos')}${kpi(tdDur(hrs),'Horas programadas')}${kpi(rest.length,'Descansan')}${kpi(aus.length,'Ausentes')}</div></div>`;
+ const head=`<div class="hh"><div class="hd"><div><h2>${esc(ttl)}</h2><div class="sub">${fer?'🎉 '+esc(fer):live?'Resumen en vivo':TDO<0?'Turnos que estaban programados':'Plan del día'}</div></div>${live?`<div class="clk">${m2t(nowM)}</div>`:''}</div><div class="kp">${live?kpi(nw.length,'En tienda'):''}${kpi(all.filter(x=>!x.carry).length,'Turnos')}${kpi(tdDur(hrs),'Horas programadas')}${kpi(rest.length,'Descansan')}${kpi(aus.length,'Ausentes')}</div></div>`;
  if(prox)body+=`<div class="al" style="border-color:var(--ac)">Próximo cambio: ${m2t(prox.m)}, ${esc(prox.t)} (en ${tdDur(prox.m-nowM)})</div>`;
  if(live&&nw.length)body+=enc.length?`<div class="al" style="border-color:#16a34a">Encargado en turno: ${esc(enc.join(', '))}</div>`:(g?'':'<div class="al">Sin encargado en este momento</div>');
  if(!g&&W&&all.length){let end=all[0].f;all.forEach(x=>{if(x.s>end)body+=`<div class="al">Sin cobertura de ${m2t(end)} a ${m2t(x.s)}</div>`;end=Math.max(end,x.f)})}
@@ -454,16 +477,16 @@ function viewT(){
   body+=`<h3>Cobertura del día</h3><div class="gt">${all.map(x=>`<div class="gr"><span>${esc(x.e.n)}</span><div class="gl" title="${m2t(x.s)} – ${m2t(x.f)}"><i style="left:${pc(x.s)}%;width:${pc(x.f)-pc(x.s)}%;background:${esc((P(x.k)||{}).c||'#888')}"></i>${live&&nowM>=lo&&nowM<=hi?`<u style="left:${pc(nowM)}%"></u>`:''}</div></div>`).join('')}<div class="gx">${[0,1,2,3,4].map(i=>`<span>${m2t(Math.round(lo+(hi-lo)*i/4))}</span>`).join('')}</div></div>`;
  }
  if(live)body+=sec('En turno ahora',nw,row)+sec('Todavía entran hoy',by('soon',(a,b)=>a.s-b.s),row)+sec('Ya salieron',by('done',(a,b)=>b.f-a.f),row);
- else body+=sec('Trabajan este día',all,row);
+ else body+=sec(TDO<0?'Quién estuvo':'Trabajan este día',all,row);
  body+=sec('Descansan',rest,e=>`<div class="tr"><span class="tdot" style="background:${esc(e.c||'#888')}"></span><div class="tn"><b>${esc(e.n)}</b><small>${esc(e.r||'')}</small></div></div>`)
   +sec('Ausentes',aus,x=>`<div class="tr" style="border-left:6px solid ${esc(x.a.c)}"><span class="tdot" style="background:${esc(x.e.c||'#888')}"></span><div class="tn"><b>${esc(x.e.n)}</b><small>${esc(x.e.r||'')}</small></div><div class="tt"><b>${x.a.i} ${esc(x.a.n)}</b></div></div>`);
  if(!work.length&&!aus.length&&!rest.length||!W&&!work.length)body=`<div class="card"><p>Todavía no hay horario cargado para esta semana.</p></div>`;
  const ev=W?(W.ev[I.d]||[]):[],vs=can('vs')&&Array.isArray(S.vis)?S.vis.filter(v=>v.d&&v.d[I.d]):[];
  if(ev.length||vs.length)body+=`<h3>📌 Eventos y visitas</h3><div class="card">${ev.map(x=>`<div>📌 ${esc(evT(x))}</div>`).join('')}${vs.map(v=>`<div>${esc(v.e||'📦')} ${esc(v.n)}${v.t?' · '+esc(v.t):''}${v.w=='noche'?' 🌙':''}</div>`).join('')}</div>`;
- return `<div class="hoy">${W&&W.draft?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial.</span></div>':''}${tdDias()}${nav}${head}${body}${live?`<details class="mas"><summary class="b out">Ver hoy y mañana en lista</summary>${tdQuick()}</details>`:''}</div>`}
+ return `<div class="hoy">${W&&W.draft?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial.</span></div>':''}${tdBuscar()}${tdDias()}${nav}${head}${body}${live?`<details class="mas"><summary class="b out">Ver hoy y mañana en lista</summary>${tdQuick()}</details>`:''}</div>`}
 /* reloj en vivo: revisa cada segundo y redibuja al cambiar el minuto o al volver a la app */
 let TMIN='';
-function tdTick(force){if(S.tab!='t'||document.hidden)return;const k=iso(new Date())+' '+new Date().getHours()+':'+new Date().getMinutes();if(!force&&k==TMIN)return;const m=$('#m');if(!m)return;TMIN=k;const o=!!m.querySelector('.hoy details.mas[open]');m.innerHTML=viewT();if(o){const d=m.querySelector('.hoy details.mas');if(d)d.open=true}}
+function tdTick(force){if(S.tab!='t'||document.hidden||(document.activeElement&&document.activeElement.id=='tdf'))return;const k=iso(new Date())+' '+new Date().getHours()+':'+new Date().getMinutes();if(!force&&k==TMIN)return;const m=$('#m');if(!m)return;TMIN=k;const o=!!m.querySelector('.hoy details.mas[open]');m.innerHTML=viewT();if(o){const d=m.querySelector('.hoy details.mas');if(d)d.open=true}}
 setInterval(tdTick,1000);
 ['visibilitychange','focus','pageshow'].forEach(ev=>(ev=='visibilitychange'?document:window).addEventListener(ev,()=>tdTick(true)));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab=='t'&&TDO==0&&!$('#md').innerHTML.trim())$('#m').innerHTML=viewT()});
@@ -526,12 +549,13 @@ function viewH(){
  ${fairCard()}
  <div class="prt">${esc(S.store)} · ${weekLabel()}</div>
  <div id="hw" class="${FS?'fs':''}"><div class="fsb np">${FS?`<span class="fsw"><button class="b g" onclick="wkGo(-1)" title="Semana anterior">◀</button><b>${esc(rangeLabel(S.week))}</b><button class="b g" onclick="wkGo(1)" title="Semana siguiente">▶</button></span>`:''}<small class="hint"><span class="mo">↔ Desliza: los nombres quedan fijos · </span>${CP?'📋 Copiado: arrastra la celda marcada a otra celda <button class="x" onclick="CP=null;render()" title="Dejar de copiar (Esc)">✕</button>':(isGuest()&&!can('ed'))?(gEmp()?'👁 Solo lectura · tu horario':'👁 Solo lectura'):'Doble clic en un turno para copiarlo y arrastrarlo a otra celda'}</small><span class="ub">${!can('ed')?'':`<button class="b out" onclick="undo()" ${UNDO.length?'':'disabled'} title="Deshacer (Ctrl+Z)">↩ Deshacer</button><button class="b out" onclick="redo()" ${REDO.length?'':'disabled'} title="Rehacer" aria-label="Rehacer">↪</button>`}<button class="b out" onclick="vizOpen()" title="Ver el horario como una captura, a pantalla completa">Ver completo</button></span></div>
+ <div class="lg np">${S.pre.filter(p=>S.emp.some(e=>(S.sch[e.id]||[]).some(c=>c&&c.k==p.k))).map(p=>`<span><i style="background:${p.c}"></i>${esc(p.n)}</span>`).join('')}</div>
  <div class="card ov hs${isDraft()?' dr':''}"><table><tr><th>Empleado</th>${DAYS.map((d,i)=>`<th class="${feriado(i)?'fe':''}">${d}<br><small>${dateStr(i)}</small>${feriado(i)?`<span class="fer" title="${esc(feriado(i))}">🎉 ${esc(feriado(i))}</span>`:''}${visDay(i).map(v=>` <span title="${esc(visT(v,i))}" style="font-size:11px;opacity:.85;cursor:help">${esc(v.e)}</span>`).join('')}</th>`).join('')}<th>Días</th><th>Horas</th>${hasPrevH()?'<th title="Horas trabajadas la semana anterior">Sem. ant.</th><th title="Esta semana menos la anterior">Dif.</th>':''}</tr>
  ${(S.vis||[]).some(v=>v.d&&v.d.some(Boolean))?`<tr class="vrow"><td class="nm"><small>📍 Visitas</small> ${!can('vs')?'':`<button class="x np" onclick="tab('v')" title="Editar visitas y entregas">✏️</button>`}</td>${DAYS.map((_,d)=>`<td style="vertical-align:top;padding:3px">${visDay(d).map(v=>`<span class="vchip" title="${esc(visT(v,d))}" style="background:${v.c}22;border:1px solid ${v.c}">${esc(v.e)} ${esc(v.n)}${v.t?`<small> ${esc(v.t)}</small>`:''}${v.w=='noche'?' 🌙':''}</span>`).join('')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>`:''}
  <tr><td class="nm"><small>📌 Eventos</small></td>${DAYS.map((_,d)=>`<td ${!can('ev')?'':`onclick="evEdit(${d})"`} style="${!can('ev')?'':'cursor:pointer;'}font-size:12px;vertical-align:top">${evs(d).length?evs(d).map(x=>`<div class="evb">${esc(evT(x))}</div>`).join(''):(!can('ev')?'':'<span class="rest np">＋</span>')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>
  ${S.emp.filter(e=>!gEmp()||e.id===gEmp()).map(e=>{const s=stat(e),aux=e.r=='Auxiliar',l=lim(e),okH=aux?(MODE=='43'?s.d<=5:s.d<=S.cfg.auxDays+1):nAus(e)?(s.h<=l.max&&s.d<=l.d):(s.h>=l.min&&s.h<=l.max&&s.d==l.d);
-  return `<tr><td class="nm" style="border-left:6px solid ${e.c}"><b>${esc(e.n)}</b><br><small>${e.r}${aux?'':esq(e)}${nAus(e)?' · '+nAus(e)+' aus.':''}${nN(e)?' · 🌙'+nN(e):''}${MODE=='43'&&!aux?' · S/D '+wN(e):''}</small></td>${DAYS.map((_,d)=>{const c=cell(e.id,d),p=c&&P(c.k),w=c?restWarn(e,d):'';return c?`<td class="c${cpc(e.id,d)}" data-e="${e.id}" data-d="${d}" onclick="cellClk('${e.id}',${d})" ${w?`title="${esc(w)}"`:''} style="${w?'background:#facc15;color:#1a1d27;outline:2px solid #ca8a04;outline-offset:-2px':`background:${p?p.c:'#888'};color:${ink(p?p.c:'#888')}`}">${c.fx?'📌 ':''}${esc(p?p.n:c.n||'Turno')}${isN(c.k)&&visNight(d).length?` <span title="${esc(visNight(d).map(v=>v.n).join(', '))} esta noche" style="font-size:11px;opacity:.9">${visNight(d).map(v=>esc(v.e)).join('')}</span>`:''}<br>${m2t(c.s)}–${m2t(c.f)}<br>${hrs(c).toFixed(1)} h${w?`<br><small>⚠ ${esc(w)}</small>`:''}</td>`:ausOf(e.id,d)?ausCell(e.id,d):`<td class="c rest" data-e="${e.id}" data-d="${d}" onclick="cellClk('${e.id}',${d})" ${isFr(e.id,d)?'style="background:#9ca3af33;font-weight:700"':''}>${isFr(e.id,d)?'📌 ':''}Descanso</td>`}).join('')}
-  <td class="${okH?'ok':'bad'}">${s.d}${okH?'':' ⚠'}</td><td class="${okH?'ok':'bad'}">${s.h.toFixed(1)}</td>${cmpCols(e)}</tr>`}).join('')}${gEmp()?'':covRow()}</table>
+  return `<tr><td class="nm" ><div class="em"><span class="iv" style="background:${e.c};color:${ink(e.c)}">${esc(String(e.n).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase())}</span><div><b>${esc(e.n)}</b><small>${e.r}${aux?'':esq(e)}${nAus(e)?' · '+nAus(e)+' aus.':''}${nN(e)?' · 🌙'+nN(e):''}${MODE=='43'&&!aux?' · S/D '+wN(e):''}</small></div></div><span class="hb ${okH?'':'x'}" title="${s.h.toFixed(1)} de ${l.max} h"><i style="width:${Math.min(100,s.h/(l.max||1)*100)}%"></i></span></td>${DAYS.map((_,d)=>{const c=cell(e.id,d),p=c&&P(c.k),w=c?restWarn(e,d):'';return c?`<td class="c tu${w?' av':''}${cpc(e.id,d)}" data-e="${e.id}" data-d="${d}" onclick="cellClk('${e.id}',${d})" ${w?`title="${esc(w)}"`:''} style="--k:${w?'#eab308':p?p.c:'#888'}"><span class="tn1">${c.fx?'📌 ':''}${esc(p?p.n:c.n||'Turno')}${isN(c.k)&&visNight(d).length?' '+visNight(d).map(v=>esc(v.e)).join(''):''}</span><span class="th1">${m2t(c.s)}–${m2t(c.f)}</span><span class="td1">${hrs(c).toFixed(1)} h${w?' · ⚠ '+esc(w):''}</span></td>`:ausOf(e.id,d)?ausCell(e.id,d):`<td class="c rest" data-e="${e.id}" data-d="${d}" onclick="cellClk('${e.id}',${d})" ${isFr(e.id,d)?'style="background:#9ca3af33;font-weight:700"':''}>${isFr(e.id,d)?'📌 ':''}Descanso</td>`}).join('')}
+  <td class="${okH?'ok':'bad'}">${s.d}${okH?'':' ⚠'}</td><td class="${okH?'ok':'bad'}">${s.h.toFixed(1)}</td>${cmpCols(e)}</tr>`}).join('')}${gEmp()?'':totRow()+covRow()}</table>
 </div></div>
 
  ${!can('pv')?'':`<details class="card np" ${S.pOpen?'open':''} ontoggle="S.pOpen=this.open"><summary><b>📋 Semana anterior</b> <small>${S.prevAuto?(S.prevFrom?'(automática: tomada de la semana anterior de la sección '+(S.prevFrom=='43'?'4x3':'5x2')+')':'(automática: tomada del horario guardado de la semana anterior)'):Object.keys(S.prev).length?'(capturada a mano: se respeta al generar)':'(vacía: sin restricciones de la semana pasada)'}</small></summary>
@@ -556,7 +580,9 @@ function ferMark(){DAYS.forEach((_,i)=>{if(!feriado(i))return;document.querySele
 /* ----- Eventos del día (solo informativos: no afectan al generador ni a las revisiones) ----- */
 /* marca la columna de hoy (solo si la semana abierta es la actual) */
 let HOY=iso(new Date());
-function hoyMark(){HOY=iso(new Date());const i=DAYS.findIndex((_,k)=>S.week&&addDays(S.week,k)==HOY);if(i<0)return;
+function hoyMark(){const b=DAYS.findIndex((_,k)=>S.week&&addDays(S.week,k)==BUS);
+ if(b>=0)document.querySelectorAll('#hw table tr').forEach(r=>{const c=r.children[b+1];if(c)c.classList.add('col-bus')});
+ HOY=iso(new Date());const i=DAYS.findIndex((_,k)=>S.week&&addDays(S.week,k)==HOY);if(i<0)return;
  document.querySelectorAll('#hw table tr').forEach(r=>{const c=r.children[i+1];if(c)c.classList.add('col-hoy')})}
 /* si la página se queda abierta y cambia el día, la marca se mueve sola */
 setInterval(()=>{if(S.tab=='h'&&HOY!=iso(new Date())&&!$('#md').innerHTML.trim())render()},60000);
@@ -605,6 +631,7 @@ function covInfo(d){const G=covGaps()[d],O=covOver()[d],R=covR()[d],du=dupDay(d)
  const rg=hrsOf(R.gaps),ro=hrsOf(R.over);
  const inter=!R.x.length?{c:'bad',t:'Interm. ✘'}:(rg||ro)?{c:'wn',t:'Interm. '+(rg?'−'+fh(rg):'+'+fh(ro))+' h'}:{c:'ok',t:'Interm. ✔'};
  return{G,O,R,du,caja,inter}}
+function totRow(){return `<tr class="tot"><td class="nm"><b>Total del día</b></td>${DAYS.map((_,d)=>{const a=S.emp.map(e=>cell(e.id,d)).filter(Boolean);return `<td><b>${a.length}</b> ${a.length==1?'persona':'personas'}<br><small>${fh(+a.reduce((t,c)=>t+hrs(c),0).toFixed(1))} h</small></td>`}).join('')}<td></td><td><b>${fh(+S.emp.reduce((t,e)=>t+stat(e).h,0).toFixed(1))}</b></td>${hasPrevH()?'<td></td><td></td>':''}</tr>`}
 function covRow(){const any=S.emp.some(e=>(S.sch[e.id]||[]).some(Boolean));
  return `<tr><td class="nm"><b>Cobertura</b><br><small>toca un día para ver el detalle</small></td>${DAYS.map((_,d)=>{if(!any)return'<td>—</td>';const i=covInfo(d);
   return `<td class="cv" onclick="covDetail(${d})"><span class="chip ${i.caja.c}">${i.caja.t}</span>${INT()?`<span class="chip ${i.inter.c}">${i.inter.t}</span>`:''}</td>`}).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>`}
@@ -667,40 +694,24 @@ const rotQueue=D=>D.slice().sort((a,b)=>(b.rs+b.rd)-(a.rs+a.rd)||b.streak-a.stre
 function fairCard(){if(!can('pv'))return '';const D=rotAll(),wk=Math.max(0,...D.map(x=>x.rows.length));if(!wk)return '';
  const x43=MODE=='43',Q=rotQueue(D),noEnc=D.filter(x=>x.e.r!='Encargado'),
   rng=(L,k)=>L.length?Math.max(...L.map(x=>x[k]))-Math.min(...L.map(x=>x[k])):0,
-  gN=rng(noEnc,'N'),gF=rng(D,'free'),gW=rng(D,'wd'),warn=[gN>=2&&'noches',gF>=2&&'fines libres',gW>=2&&'sábados y domingos'].filter(Boolean);
- const ago=k=>k===undefined?'Sin registro':k==0?'Esta semana':k==1?'Semana pasada':'Hace '+k+' sem.',
-  last=(x,f)=>(x.rows.find(f)||{}).k,
+  warn=[rng(noEnc,'N')>=2&&'las noches',(rng(D,'free')>=2||rng(D,'wd')>=2)&&'los fines de semana'].filter(Boolean),
+  last=x=>(x.rows.find(r=>r.d12)||{}).k,
   nn=noEnc.slice().sort((a,b)=>a.N-b.N)[0],
-  nd=x43?null:D.filter(x=>!x.rows.some(r=>r.k==0&&r.d12)).sort((a,b)=>(last(b,r=>r.d12)??99)-(last(a,r=>r.d12)??99)||a.d12-b.d12)[0];
- const nxt=(t,x,why)=>x?`<div><small>${t}</small><b>${esc(x.e.n)}</b><small>${why}</small></div>`:'';
+  nd=x43?null:D.filter(x=>!x.rows.some(r=>r.k==0&&r.d12)).sort((a,b)=>(last(b)??99)-(last(a)??99)||a.d12-b.d12)[0];
  const ks=[...new Set(D.flatMap(x=>x.rows.map(r=>r.k)))].sort((a,b)=>b-a);
- const wcell=(x,k)=>{const r=x.rows.find(q=>q.k==k);if(!r)return '<td>·</td>';
-  const c=(d,l)=>`<span class="rc ${r.a[d]?'wn':r.u[d]?'':'ok'}">${l}: ${r.a[d]?'trabajó':r.u[d]?'ausente':'libre'}</span>`;
-  return `<td>${c(5,'S')}${c(6,'D')}<small class="rs">${r.n?'🌙'+r.n:''}${r.d12?' ☀️':''}</small></td>`};
- const toca=x=>!x.rs&&!x.rd?['ok','Al día']:x.rs==x.rd?['bad','Sábado y domingo']:x.rs>x.rd?['wn','Sábado']:['wn','Domingo'];
- const rows=Q.map((x,i)=>{const t=toca(x);
-  return `<tr><td><b>${i+1}</b></td><td class="nm"><b>${esc(x.e.n)}</b><br><small>${x.e.r}</small></td><td><span class="pill ${t[0]}">${t[1]}</span></td><td>${x.sats} de ${x.rows.length}<br><small>Libre: ${ago(x.us)}</small></td><td>${x.suns} de ${x.rows.length}<br><small>Libre: ${ago(x.ud)}</small></td><td>${x.free}</td><td>${x.e.r=='Encargado'?'—':x.N}</td>${x43?'':`<td>${x.d12}<br><small>${ago(last(x,r=>r.d12))}</small></td>`}<td><button class="b out" onclick="rotWhy('${x.e.id}')">Ver detalle</button></td></tr>`}).join('');
- const quien=(k,d)=>D.filter(x=>x.rows.some(r=>r.k==k&&r.a[d])).map(x=>esc(x.e.n)).join(', ')||'Nadie';
- const trab=ks.slice().reverse().slice(0,2).map(k=>`<tr><td class="nm"><b>${ago(k)}</b></td><td>${quien(k,5)}</td><td>${quien(k,6)}</td></tr>`).join('');
- const sig=d=>{const k=d==5?'rs':'rd',t=d==5?'sats':'suns';return D.slice().sort((a,b)=>b[k]-a[k]||b[t]-a[t])[0]};
- return `<details class="card np rot" ${S.fOpen?'open':''} ontoggle="S.fOpen=this.open"><summary><b>⚖️ Rotación del equipo</b> <span class="pill ${warn.length?'wn':'ok'}">${warn.length?'Revisar':'Equilibrada'}</span></summary>
-  <p><small>Periodo analizado: últimas ${FAIRN} semanas (${wk} con horario capturado).${warn.length?' Hay diferencias de 2 o más en: <b>'+warn.join(', ')+'</b>.':' Sin diferencias importantes entre el equipo.'}</small></p>
-  <h4>1. A quién le toca</h4>
-  <div class="kp">${[5,6].map(d=>{const x=sig(d),n=x?(d==5?x.rs:x.rd):0;return n?nxt('Le toca descansar el '+(d==5?'sábado':'domingo'),x,n+' seguidos sin descansarlo'):''}).join('')}${nxt('Próxima noche extra',nn,nn?nn.N+' noches en el periodo':'')}${nxt('Próximo domingo 12 h',nd,nd?'Último: '+ago(last(nd,r=>r.d12)).toLowerCase():'')}</div>
-  <h4>Quién trabajó el fin de semana</h4>
-  <div class="ov"><table><tr><th class="nm">Semana</th><th>Sábado</th><th>Domingo</th></tr>${trab}</table></div>
-  <small>Es una orientación: los turnos fijos, ausencias y reglas pueden cambiar el resultado.</small>
-  ${can('ed')?'<p><button class="b pri" onclick="balAsk()">✨ Sugerir ajuste para ponerse al día</button></p>':''}
-  <h4>2. A quién le toca sábado, domingo o ambos</h4>
-  <div class="ov"><table><tr><th>#</th><th class="nm">Empleado</th><th>Le toca descansar</th><th>Sábados trabajados</th><th>Domingos trabajados</th><th>Fines completos libres</th><th>Noches</th>${x43?'':'<th>Dom 12 h</th>'}<th></th></tr>${rows}</table></div>
-  <h4>3. Fines de semana, semana por semana</h4>
-  <div class="ov"><table><tr><th class="nm">Empleado</th>${ks.map(k=>`<th>${k?'Hace '+k:'Actual'}<br><small>${rangeLabel(addDays(S.week,-7*k))}</small></th>`).join('')}</tr>${Q.map(x=>`<tr><td class="nm"><b>${esc(x.e.n)}</b></td>${ks.map(k=>wcell(x,k)).join('')}</tr>`).join('')}</table></div>
-  <small>S = sábado · D = domingo · 🌙 noches de esa semana · ☀️ domingo de 12 h · «·» sin datos.</small>
-  <h4>4. Cómo decide el generador</h4>
-  <ol><li><b>Primero lo fijo:</b> turnos y descansos 📌, ausencias y reglas configuradas.</li>
-  <li><b>Noches:</b> se reparten parejo (sin contar encargados); la noche extra va a quien lleva menos.</li>
-  <li><b>Fines de semana:</b> ${x43?'quien más sábados y domingos ha trabajado recibe menos.':'se da preferencia de descanso a quien más ha trabajado en fin de semana.'}</li>
-  ${x43?'':'<li><b>Domingo 12 h:</b> va primero a quien lleva más tiempo sin hacerlo; no se repite dos semanas seguidas.</li>'}</ol></details>`}
+ const sig=d=>{const k=d==5?'rs':'rd',t=d==5?'sats':'suns',x=D.slice().sort((a,b)=>b[k]-a[k]||b[t]-a[t])[0];return x&&x[k]?x:null};
+ const box=(t,x)=>x?`<div><span>${t}</span><b>${esc(x.e.n)}</b></div>`:'';
+ const toca=x=>x.rs&&x.rd?['bad','Le toca sábado y domingo']:x.rs?['wn','Le toca sábado']:x.rd?['wn','Le toca domingo']:['ok','Al día'];
+ const sq=(r,d,l)=>{const t=r.a[d]?'w':r.u[d]?'a':'l';return `<i class="rq ${t}" title="${d==5?'Sábado':'Domingo'}: ${t=='w'?'trabajó':t=='a'?'ausente':'libre'}">${l}</i>`};
+ const tira=x=>ks.map(k=>{const r=x.rows.find(q=>q.k==k),t=esc(rangeLabel(addDays(S.week,-7*k)));return `<span class="rw${k?'':' hoyw'}" title="${t}">${r?sq(r,5,'S')+sq(r,6,'D'):'<i class="rq">·</i><i class="rq">·</i>'}</span>`}).join('');
+ const rows=Q.map(x=>{const t=toca(x);
+  return `<div class="rf"><div class="rn"><b>${esc(x.e.n)}</b><span class="pill ${t[0]}">${t[1]}</span></div><div class="rh">${tira(x)}</div><button class="b out sm" onclick="rotWhy('${x.e.id}')">¿Por qué?</button></div>`}).join('');
+ return `<details class="card np rot" ${S.fOpen?'open':''} ontoggle="S.fOpen=this.open"><summary><b>⚖️ Rotación del equipo</b> <span class="pill ${warn.length?'wn':'ok'}">${warn.length?'Revisar '+warn.join(' y '):'Pareja'}</span></summary>
+  <div class="rx"><strong>Lo que sigue</strong>${box('Descansa sábado',sig(5))}${box('Descansa domingo',sig(6))}${box('Noche extra',nn)}${box('Domingo 12 h',nd)}</div>
+  <p class="rl"><i class="rq w">S</i> trabajó <i class="rq l">S</i> descansó <i class="rq a">S</i> ausente. La columna marcada es la semana abierta.</p>
+  ${rows}
+  ${can('ed')?'<p><button class="b pri" onclick="balAsk()">✨ Emparejar fines de semana</button></p>':''}
+  <details><summary><small>¿Cómo se decide?</small></summary><p><small>Primero se respeta lo fijo (📌, ausencias y reglas). Después se reparten las noches parejo, sin contar encargados. ${x43?'Quien más fines de semana ha trabajado recibe menos.':'Descansa antes quien más fines ha trabajado, y el domingo de 12 h va a quien lleva más tiempo sin hacerlo.'} Se revisan las últimas ${FAIRN} semanas (${wk} con horario).</small></p></details></details>`}
 /* ----- Ajuste para equilibrar: propone intercambios en la semana abierta sin crear avisos nuevos ----- */
 const balScore=()=>{const D=rotAll(),dev=(L,k)=>{if(!L.length)return 0;const m=L.reduce((t,x)=>t+x[k],0)/L.length;return L.reduce((t,x)=>t+(x[k]-m)**2,0)};
  return dev(D.filter(x=>x.e.r!='Encargado'),'N')+dev(D,'sats')+dev(D,'suns')+2*dev(D,'free')+D.reduce((t,x)=>t+x.streak**2,0)*.5};
@@ -778,7 +789,7 @@ function summary(){
   ${nAu?`<div><b>🏖️ ${nAu}</b><small>día${nAu>1?'s':''} de ausencia</small></div>`:''}
   ${nFx?`<div><b>📌 ${nFx}</b><small>fijo${nFx>1?'s':''} (turnos y descansos)</small></div>`:''}</div>
   ${Object.keys(S.prev).length?'<small>🔗 Se toma en cuenta cómo terminó la semana anterior.</small>':''}
-  ${items.length?`<details ${S.sOpen===false?'':'open'} ontoggle="S.sOpen=this.open"><summary><b>Qué revisar (${items.length})</b></summary><ul class="al">${items.map(x=>`<li class="${x.c}">${esc(x.t)}</li>`).join('')}</ul></details>`:''}</div>`}
+  ${items.length?`<details ${S.sOpen?'open':''} ontoggle="S.sOpen=this.open"><summary><b>Qué revisar (${items.length})</b></summary><ul class="al">${items.map(x=>`<li class="${x.c}">${esc(x.t)}</li>`).join('')}</ul></details>`:''}</div>`}
 function viewV(){visEnsure();const nb=VIS_BASE.length,newId=S.visNew;S.visNew=null;
  return `<div class="card" id="visc"><h3>📍 Visitas y entregas <small>(se repiten cada semana, para 5x2 y 4x3)</small></h3><small>Valores, CEDIS, proveedores o lo que necesites. Se ven en el horario y en la impresión, pero NO salen en la imagen de «Capturar» (son solo para el administrador), y son las mismas para 5x2 y 4x3. Si no sabes la hora, déjala vacía. «Pasa de noche» marca además el turno de noche de ese día.</small>
  <div style="margin:10px 0;padding:10px;border:1px dashed #8886;border-radius:10px"><b>➕ Agregar visita</b> <small>toca un proveedor para añadirlo</small>
