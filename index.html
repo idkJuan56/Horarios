@@ -1594,50 +1594,47 @@ function liveStart(base,cfg){if(typeof EventSource=='undefined')return;
 async function saveFile(name,data,type){try{if(typeof claude!=='undefined'){const d=await claude.use('downloads');if(d){await d.save({filename:name,data});return}}}catch(e){if(e&&e.code=='declined')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 /* Captura del horario como imagen PNG (solo tabla: empleados, días y totales; sin eventos ni cobertura). Se dibuja en un canvas, sin librerías, y funciona sin internet. En el celular abre «Compartir/Guardar»; en la PC descarga el archivo. */
-function capHorario(){if(!can('sh'))return;
- const E=S.emp,W=2,pad=14,nw=170,dw=128,sw=58,hw=66,rh=70,hh=54+(DAYS.some((_,i)=>feriado(i))?16:0),top=48,F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
- const wT=pad*2+nw+dw*7+sw+hw,mx=document.createElement('canvas').getContext('2d');
- const wrapT=(t,m,font)=>{mx.font=font;const o=[];let l='';String(t).split(/\s+/).filter(Boolean).forEach(w=>{const tt=l?l+' '+w:w;if(!l||mx.measureText(tt).width<=m)l=tt;else{o.push(l);l=w}});if(l)o.push(l);return o};
- /* eventos de cada día: bloques con título, hora y nota, con salto de línea; la fila crece según el día con más texto */
- const EVF=['700 13px '+F],LH=17,evD=DAYS.map((_,d)=>evs(d).map(v=>{const ls=wrapT(evT(v),dw-24,EVF[0]).map(l=>[l,0]);return{ls,h:ls.length*LH+10}})),
-  evH=evD.some(a=>a.length)?Math.max(rh,Math.max(...evD.map(a=>a.reduce((t,b)=>t+b.h+4,0)))+8):0,
-  vD=DAYS.map(()=>[]),vH=0, /* las visitas son solo para el administrador: no salen en la captura */
-  hT=top+hh+vH+evH+rh*E.length+pad+24;
- const cv=document.createElement('canvas');cv.width=wT*W;cv.height=hT*W;const x=cv.getContext('2d');x.scale(W,W);
+const CAPK='oxxo_foto',CAPOP=[['fest','🎉 Días festivos',1],['imp','⭐ Fechas importantes',1],['cum','🎂 Cumpleaños',1],['ev','📌 Eventos',1],['vis','📍 Visitas',0],['fijo','Marca 📌 en turnos y descansos fijos',1],['hrs','Horas de cada turno',1],['tot','Columnas de días y horas',1]];
+const capOps=()=>{let g={};try{g=JSON.parse(localStorage.getItem(CAPK)||'{}')}catch(e){}return Object.fromEntries(CAPOP.map(([k,,d])=>[k,k in g?g[k]:d]))};
+const capList=()=>CAPOP.filter(([k])=>k!='vis'||can('vs'));
+function capHorario(){if(!can('sh'))return;const o=capOps();
+ $('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc"><h3>📷 ¿Qué quieres mostrar?</h3>${capList().map(([k,t])=>`<label class="row"><input type="checkbox" id="cap_${k}" ${o[k]?'checked':''}> ${t}</label>`).join('')}<div class="row"><button class="b pri" onclick="capGo()">Crear foto</button><button class="b" onclick="cl()">Cancelar</button></div></div></div>`}
+function capGo(){const o=capOps();capList().forEach(([k])=>o[k]=$('#cap_'+k).checked?1:0);try{localStorage.setItem(CAPK,JSON.stringify(o))}catch(e){}if(!can('vs'))o.vis=0;cl();capDibuja(o)}
+function capDibuja(o){
+ const E=S.emp,W=2,pad=16,nw=180,dw=128,sw=o.tot?54:0,hw=o.tot?64:0,rh=68,top=56,F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+ const tags=DAYS.map((_,i)=>{const s=addDays(S.week,i),t=[];if(o.fest&&feriado(i))t.push(['🎉 '+feriado(i),'#e30613']);if(o.imp&&impOf(s))t.push(['⭐ '+impOf(s),'#0f766e']);if(o.cum)cumDe(s).forEach(n=>t.push(['🎂 '+n,'#db2777']));return t});
+ const hh=54+Math.max(0,...tags.map(t=>t.length))*20;
+ const vis=DAYS.map((_,d)=>o.vis?visDay(d).map(v=>[v.e+' '+v.n+(v.t?' '+v.t:''),v.c+'33']):[]),ev=DAYS.map((_,d)=>o.ev?evs(d).map(v=>[evT(v),'#fde68a']):[]);
+ const alto=L=>{const m=Math.max(0,...L.map(a=>a.length));return m?m*22+10:0},vH=alto(vis),eH=alto(ev),y0=top+hh+vH+eH,hT=y0+rh*E.length+66,wT=pad*2+nw+dw*7+sw+hw;
+ const cv=document.createElement('canvas');cv.width=wT*W;cv.height=hT*W;const x=cv.getContext('2d');x.scale(W,W);x.textBaseline='middle';
  const fit=(t,m)=>{if(x.measureText(t).width<=m)return t;while(t.length>1&&x.measureText(t+'…').width>m)t=t.slice(0,-1);return t+'…'};
- const tx=(t,cx,cy,font,col,al='center',m=0)=>{x.font=font;x.fillStyle=col;x.textAlign=al;x.fillText(m?fit(t,m):t,cx,cy)};
- x.textBaseline='middle';x.fillStyle='#fff';x.fillRect(0,0,wT,hT);
- const dft=isDraft(),BC=dft?'#d97706':MODE=='43'?'#5b21b6':'#e30613',MD=MODE=='43'?'4x3':'5x2',stamp=new Date().toLocaleString('es-MX',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
- x.fillStyle=BC;x.fillRect(0,0,wT,top-6);
- tx((S.store||'Horarios')+' · '+MD+' · '+weekLabel(),pad,(top-6)/2,'700 20px '+F,'#fff','left',wT-pad*2-230);
- tx('🕒 '+stamp,wT-pad,(top-6)/2,'12px '+F,'#fff','right');
+ const tx=(t,a,b,font,col,al='center',m=0)=>{x.font=font;x.fillStyle=col;x.textAlign=al;x.fillText(m?fit(t,m):t,a,b)};
+ const box=(a,b,w,h,col,r=6)=>{x.fillStyle=col;x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);x.fill()};
+ const suave=(c,p)=>{const n=parseInt((c.length==4?c.replace(/[0-9a-f]/gi,'$&$&'):c).slice(1),16);return `rgb(${[n>>16,n>>8&255,n&255].map(v=>Math.round(255-(255-v)*p))})`};
+ const dft=isDraft(),BC=dft?'#d97706':MODE=='43'?'#5b21b6':'#c8102e',stamp=new Date().toLocaleString('es-MX',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+ x.fillStyle='#fff';x.fillRect(0,0,wT,hT);x.fillStyle=BC;x.fillRect(0,0,wT,4);
+ tx((S.store||'Horarios')+' · '+(MODE=='43'?'4x3':'5x2'),pad,23,'800 20px '+F,'#1a1d27','left');tx(weekLabel(),pad,43,'14px '+F,'#667085','left');
  const cx=[pad];[nw,...Array(7).fill(dw),sw,hw].forEach(w=>cx.push(cx[cx.length-1]+w));
- x.fillStyle='#f4f5f8';x.fillRect(pad,top,wT-pad*2,hh);
- tx('Empleado',cx[0]+nw/2,top+hh/2,'700 14px '+F,'#1a1d27');
- DAYS.forEach((d,i)=>{const m=cx[i+1]+dw/2;if(feriado(i)){x.fillStyle='#fde2e4';x.fillRect(cx[i+1],top,dw,hT-top-pad-24)}tx(d,m,top+hh/2-9,'700 15px '+F,'#1a1d27');tx(dateStr(i),m,top+hh/2+10,'12px '+F,'#667085');if(feriado(i))tx('🎉 '+feriado(i),m,top+hh/2+25,'700 10px '+F,'#e30613','center',dw-8)});
- tx('Días',cx[8]+sw/2,top+hh/2,'700 14px '+F,'#1a1d27');tx('Horas',cx[9]+hw/2,top+hh/2,'700 14px '+F,'#1a1d27');
- if(vH){tx('📍 Visitas',cx[0]+14,top+hh+vH/2,'700 14px '+F,'#1a1d27','left',nw-20);
-  vD.forEach((a,d)=>a.forEach((v,k)=>{const px=cx[d+1]+4,py=top+hh+6+k*22;x.fillStyle=v.c+'33';x.fillRect(px,py,dw-8,19);x.fillStyle=v.c;x.fillRect(px,py,4,19);tx(v.e+' '+v.n+(v.t?' '+v.t:'')+(v.w=='noche'?' 🌙':''),px+9,py+10,'700 11px '+F,'#1a1d27','left',dw-22)}))}
- if(evH){tx('📌 Eventos',cx[0]+14,top+hh+vH+22,'700 14px '+F,'#1a1d27','left',nw-20);
-  evD.forEach((a,d)=>{let yy=top+hh+vH+6;a.forEach(b=>{const px=cx[d+1]+4;x.fillStyle='#fde68a';x.fillRect(px,yy,dw-8,b.h);x.fillStyle='#f59e0b';x.fillRect(px,yy,4,b.h);
-   b.ls.forEach(([t,k],i)=>tx(t,px+10,yy+5+LH*i+LH/2,EVF[k],'#78350f','left',dw-24));yy+=b.h+4})})}
- E.forEach((e,r)=>{const y=top+hh+vH+evH+r*rh,s=stat(e);
-  x.fillStyle=e.c;x.fillRect(cx[0],y,6,rh);
-  tx(e.n,cx[0]+14,y+rh/2-9,'700 14px '+F,'#1a1d27','left',nw-20);
-  tx(e.r+(e.r!='Auxiliar'?esq(e):''),cx[0]+14,y+rh/2+10,'11px '+F,'#667085','left',nw-20);
-  DAYS.forEach((_,d)=>{const c=cell(e.id,d),px=cx[d+1];
-   if(c){const p=P(c.k);x.fillStyle=p?p.c:'#888';x.fillRect(px+3,y+3,dw-6,rh-6);
-    const ik=p?ink(p.c):'#fff';tx((c.fx?'📌 ':'')+(p?p.n:c.n||'Turno'),px+dw/2,y+rh/2-17,'700 12px '+F,ik,'center',dw-12);
-    tx(m2t(c.s)+'–'+m2t(c.f),px+dw/2,y+rh/2,'12px '+F,ik,'center',dw-12);
-    tx(hrs(c).toFixed(1)+' h',px+dw/2,y+rh/2+17,'11px '+F,ik)}
-   else if(ausOf(e.id,d)){const a=ausT(ausOf(e.id,d));x.fillStyle=a.c;x.fillRect(px+3,y+3,dw-6,rh-6);tx(a.i+' '+a.n,px+dw/2,y+rh/2,'700 13px '+F,ink(a.c),'center',dw-12)}else{if(isFr(e.id,d)){x.fillStyle='#9ca3af33';x.fillRect(px+3,y+3,dw-6,rh-6)}tx((isFr(e.id,d)?'📌 ':'')+'Descanso',px+dw/2,y+rh/2,'12px '+F,'#667085')}});
-  tx(String(s.d),cx[8]+sw/2,y+rh/2,'700 15px '+F,'#1a1d27');tx(s.h.toFixed(1),cx[9]+hw/2,y+rh/2,'700 15px '+F,'#1a1d27')});
- x.strokeStyle='#dfe3ea';x.lineWidth=1;
- for(let r=0;r<=E.length+2;r++){const y=top+(r==0?0:r==1?hh:hh+vH+evH+(r-2)*rh)+.5;x.beginPath();x.moveTo(pad,y);x.lineTo(wT-pad,y);x.stroke()}
- cx.forEach(c=>{x.beginPath();x.moveTo(c+.5,top);x.lineTo(c+.5,hT-pad-24);x.stroke()});
- tx('Capturado el '+stamp+' · '+(S.store||'')+' · '+MD+(dft?' · PRUEBA, NO OFICIAL':''),pad,hT-pad-10,(dft?'700 ':'')+'11px '+F,dft?'#b45309':'#667085','left',wT-pad*2);
- if(dft){x.save();x.translate(wT/2,hT/2);x.rotate(-.38);x.fillStyle='rgba(217,119,6,.17)';x.font='800 84px '+F;x.textAlign='center';for(let k=-3;k<=3;k++)x.fillText('PRUEBA · NO OFICIAL',0,k*210);x.restore()}
- const nm='horarios-'+S.week+'-'+MD+(dft?'-PRUEBA':'')+'.png';
+ x.fillStyle='#f6f7f9';x.fillRect(pad,top,wT-pad*2,hh);tx('Empleado',pad+nw/2,top+27,'700 14px '+F,'#1a1d27');
+ DAYS.forEach((d,i)=>{const m=cx[i+1]+dw/2;tx(d,m,top+17,'700 15px '+F,'#1a1d27');tx(dateStr(i),m,top+37,'12px '+F,'#667085');tags[i].forEach(([t,c],k)=>{box(cx[i+1]+5,top+50+k*20,dw-10,17,c,8);tx(t,m,top+59+k*20,'700 10px '+F,'#fff','center',dw-18)})});
+ if(o.tot){tx('Días',cx[8]+sw/2,top+27,'700 13px '+F,'#1a1d27');tx('Horas',cx[9]+hw/2,top+27,'700 13px '+F,'#1a1d27')}
+ const fila=(L,y,t)=>{tx(t,pad+12,y+18,'700 13px '+F,'#1a1d27','left');L.forEach((a,d)=>a.forEach(([s,c],k)=>{box(cx[d+1]+4,y+6+k*22,dw-8,19,c);tx(s,cx[d+1]+10,y+16+k*22,'700 11px '+F,'#1a1d27','left',dw-20)}))};
+ if(vH)fila(vis,top+hh,'📍 Visitas');if(eH)fila(ev,top+hh+vH,'📌 Eventos');
+ E.forEach((e,r)=>{const y=y0+r*rh,s=stat(e);
+  box(pad+8,y+18,32,32,e.c,16);tx(String(e.n).split(/\s+/).filter(Boolean).slice(0,2).map(a=>a[0]).join('').toUpperCase(),pad+24,y+35,'700 12px '+F,ink(e.c));
+  tx(e.n,pad+48,y+25,'700 14px '+F,'#1a1d27','left',nw-54);tx(e.r+(e.r!='Auxiliar'?esq(e):''),pad+48,y+44,'11px '+F,'#667085','left',nw-54);
+  DAYS.forEach((_,d)=>{const c=cell(e.id,d),px=cx[d+1],m=px+dw/2,au=ausOf(e.id,d);
+   if(c){const p=P(c.k),col=p?p.c:'#888888';box(px+4,y+4,dw-8,rh-8,suave(col,.18));box(px+7,y+9,4,rh-18,col,2);
+    tx((o.fijo&&c.fx?'📌 ':'')+(p?p.n:c.n||'Turno'),px+17,y+(o.hrs?18:23),'600 11px '+F,'#667085','left',dw-24);tx(m2t(c.s)+'–'+m2t(c.f),px+17,y+(o.hrs?35:44),'700 15px '+F,'#1a1d27','left',dw-22);
+    if(o.hrs)tx(hrs(c).toFixed(1)+' h',px+17,y+52,'11px '+F,'#1a1d27','left')}
+   else if(au){const a=ausT(au);box(px+4,y+4,dw-8,rh-8,suave(a.c,.3));tx(a.i+' '+a.n,m,y+rh/2,'700 12px '+F,'#1a1d27','center',dw-14)}
+   else tx((o.fijo&&isFr(e.id,d)?'📌 ':'')+'Descanso',m,y+rh/2,'12px '+F,'#98a2b3')});
+  if(o.tot){tx(String(s.d),cx[8]+sw/2,y+rh/2,'700 15px '+F,'#1a1d27');tx(s.h.toFixed(1),cx[9]+hw/2,y+rh/2,'700 15px '+F,'#1a1d27')}});
+ x.fillStyle='#e4e7ec';[top,top+hh,...(vH?[top+hh+vH]:[]),...E.map((_,r)=>y0+r*rh),y0+E.length*rh].forEach(y=>x.fillRect(pad,y,wT-pad*2,1));
+ [...new Set(cx)].forEach(c=>x.fillRect(c,top,1,y0+E.length*rh-top));
+ tx('Capturado el '+stamp+(dft?' · PRUEBA, NO OFICIAL':''),pad,hT-20,'11px '+F,dft?'#b45309':'#667085','left');
+ if(dft){x.save();x.translate(wT/2,hT/2);x.rotate(-.35);tx('PRUEBA · NO OFICIAL',0,0,'800 80px '+F,'rgba(217,119,6,.2)');x.restore()}
+ const nm='horarios-'+S.week+'-'+(MODE=='43'?'4x3':'5x2')+(dft?'-PRUEBA':'')+'.png';
  cv.toBlob(async b=>{const f=new File([b],nm,{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nm});return}catch(er){if(er&&er.name=='AbortError')return}}
   saveFile(nm,b,'image/png')},'image/png')}
