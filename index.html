@@ -1538,7 +1538,7 @@ function diffWeek(o,n){const L=[],emp=id=>(S.emp.find(e=>e.id==id)||{}).n||'Empl
  const ro=o.rest||{},rn=n.rest||{};new Set([...Object.keys(ro),...Object.keys(rn)]).forEach(id=>{for(let d=0;d<7;d++){const a=!!(ro[id]||[])[d],b=!!(rn[id]||[])[d];if(a!=b)L.push(emp(id)+' · '+DAYS[d]+': '+(b?'descanso fijo 📌':'quitó el descanso fijo'))}});
  for(let d=0;d<7;d++){const a=((o.ev||[])[d]||[]).map(x=>x.t),b=((n.ev||[])[d]||[]).map(x=>x.t);if(a.join('\n')!=b.join('\n')){b.filter(t=>!a.includes(t)).forEach(t=>L.push('Evento '+DAYS[d]+': + '+t));a.filter(t=>!b.includes(t)).forEach(t=>L.push('Evento '+DAYS[d]+': quitó '+t))}}
  return L}
-function logWeek(k,prev,j){try{const o=prev?JSON.parse(prev):null,n=j?JSON.parse(j):null;let x=diffWeek(o,n);if(!n&&!x.length)x=[];if(!n)x=['Se borró el horario de esta semana'].concat(x.slice(0,0));if(x.length)LOGQ.push({w:k,x})}catch(e){}}
+function logWeek(k,prev,j){try{const o=prev?JSON.parse(prev):null,n=j?JSON.parse(j):null;let x=diffWeek(o,n);if(!n&&!x.length)x=[];if(!n)x=['Se borró el horario de esta semana'].concat(x.slice(0,0));if(x.length)LOGQ.push({w:k,x,b:prev||'{}'})}catch(e){}}
 function logMain(prev,cur){try{if(!prev)return;const o=JSON.parse(prev),n=JSON.parse(cur),L=[];
  if(o.store!=n.store)L.push('Nombre de la tienda: «'+o.store+'» → «'+n.store+'»');
  const eo=o.emp||[],en=n.emp||[];en.filter(e=>!eo.some(x=>x.id==e.id)).forEach(e=>L.push('➕ Empleado: '+e.n+' ('+e.r+')'));eo.filter(e=>!en.some(x=>x.id==e.id)).forEach(e=>L.push('➖ Empleado quitado: '+e.n));
@@ -1561,7 +1561,7 @@ async function logSend(){if(!LOGQ.length)return;const q=LOGQ.splice(0),c=cfgGet(
  for(const e of q){const now=Date.now();let k,rec;
   if(LASTLOG&&LASTLOG.rec.t<=cut)LASTLOG=null;/* ese registro ya fue purgado: no se reescribe */
   if(LASTLOG&&LASTLOG.w===e.w&&now-LASTLOG.at<600000){LASTLOG.rec.x=LASTLOG.rec.x.concat(e.x).slice(0,150);LASTLOG.rec.c+=e.x.length;LASTLOG.rec.t=now;LASTLOG.at=now;k=LASTLOG.k;rec=LASTLOG.rec}
-  else{k=now.toString(36).padStart(9,'0')+rid().slice(0,3);rec={t:now,d:id,n:MYN||myUA(),w:e.w,m:MODE,x:e.x.slice(0,150),c:e.x.length};LASTLOG={k,rec,w:e.w,at:now}}
+  else{k=now.toString(36).padStart(9,'0')+rid().slice(0,3);rec={t:now,d:id,n:MYN||myUA(),w:e.w,m:MODE,x:e.x.slice(0,150),c:e.x.length};if(e.b)rec.b=e.b;LASTLOG={k,rec,w:e.w,at:now}}
   try{await fetch(logBase(c)+'/'+k+'.json',{method:'PUT',body:JSON.stringify(rec)})}catch(_){}}}
 async function logRefresh(){const c=cfgGet();if(!c||c.inv)return;LOGT=Date.now();
  try{const cut=await logCut(c);let r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&limitToLast=80&t='+Date.now(),NC);if(!r.ok)r=await fetch(logBase(c)+'.json?t='+Date.now(),NC);if(!r.ok)throw 0;const v=(await r.json())||{};
@@ -1627,12 +1627,16 @@ function logLines(e){const x=e.x||[],tot=Math.max(e.c||0,x.length),open=!!LOGOPE
  if(!open&&rest>0)h+='<br><small>… y '+rest+' cambios más</small>';
  if(tot>N)h+='<br><button class="b g" style="margin-top:4px" onclick="logTog('+(+e.t||0)+')">'+(open?'▲ Ver menos':'▼ Ver los '+tot+' cambios')+'</button>';
  return h}
+/* Restaurar una semana a como estaba antes de un cambio del historial */
+function logBack(t){const e=(LOGL||[]).find(x=>x.t==t);if(!e||!e.b||!can('ed'))return;if(!wkOk(e.w))return alert('Tu acceso no incluye semanas anteriores.');
+ ask('¿Regresar la '+WKL(e.w).toLowerCase()+' a como estaba antes de este cambio?\n\nTambién se quitan los cambios posteriores de esa semana. Puedes revertirlo con «Deshacer».',()=>{
+  const o=JSON.parse(e.b);S.auto=false;loadWeek(e.w);snap();S.sch=o.sch||{};S.rest=o.rest||{};S.aus=o.aus||{};S.ev=Array.from({length:7},(_,k)=>(o.ev&&o.ev[k])||[]);S.msg='';LASTLOG=null;S.tab='h';save();render()},'Sí, restaurar')}
 function logRows(){const a=LOGL;if(!a)return '<p><small>Cargando…</small></p>';
  const nm=id=>{const f=(ACC.list||[]).find(x=>x[0]==id);return f?f[1].n:null};
  const devs=[...new Map(a.map(e=>[e.d,nm(e.d)||e.n||'Dispositivo'])).entries()],wks=[...new Set(a.map(e=>e.w).filter(Boolean))].sort().reverse();
  const f=a.filter(e=>(!LOGF.d||e.d==LOGF.d)&&(!LOGF.w||e.w==LOGF.w));
  const sel=`<div class="row"><select onchange="LOGF.d=this.value;$('#alog').innerHTML=logRows()"><option value="">Todos los dispositivos</option>${devs.map(([id,n])=>`<option value="${esc(id)}"${LOGF.d==id?' selected':''}>${esc(n)}</option>`).join('')}</select><select onchange="LOGF.w=this.value;$('#alog').innerHTML=logRows()"><option value="">Todas las semanas</option>${wks.map(w=>`<option value="${esc(w)}"${LOGF.w==w?' selected':''}>${esc(WKL(w))}</option>`).join('')}</select></div>`;
- return sel+(f.map(e=>`<div style="border-left:3px solid #e30613;padding:2px 8px;margin:8px 0"><b>${esc(nm(e.d)||e.n||'Dispositivo')}</b> <small>· ${esc(fmtT(e.t))} · ${esc(WKL(e.w))}${e.m=='43'?' · 4x3':''}</small><br>${logLines(e)}</div>`).join('')||'<p><small>Aún no hay cambios registrados (solo se anotan los que se hagan desde ahora).</small></p>')}
+ return sel+(f.map(e=>`<div style="border-left:3px solid #e30613;padding:2px 8px;margin:8px 0"><b>${esc(nm(e.d)||e.n||'Dispositivo')}</b> <small>· ${esc(fmtT(e.t))} · ${esc(WKL(e.w))}${e.m=='43'?' · 4x3':''}</small><br>${logLines(e)}${e.b&&e.w&&(e.m||'')==MODE&&can('ed')?`<br><button class="b" onclick="logBack(${e.t})">↩ Volver a como estaba antes</button>`:''}</div>`).join('')||'<p><small>Aún no hay cambios registrados (solo se anotan los que se hagan desde ahora).</small></p>')}
 /* Aviso de cambios ajenos: texto al centro, estilo chat de videojuego (el más nuevo abajo y más claro; los anteriores suben y se apagan) */
 function logToast(t){let f=document.getElementById('lfeed');if(!f){f=document.createElement('div');f.id='lfeed';document.body.appendChild(f)}
  const l=document.createElement('div');l.className='ll';l.textContent=t;f.appendChild(l);
