@@ -211,17 +211,21 @@ tr.tot td{background:var(--bg);font-size:12px;padding:7px 4px}
 .cum{background:var(--cd);border:1px solid var(--bd);border-left:5px solid #db2777;border-radius:10px;padding:10px 12px;margin:0 0 12px}.imp.cu{background:#db2777}
 /* Teléfono: cambio de semana siempre a la mano, abajo */
 @media screen and (max-width:640px){
- .wkb{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;flex-wrap:nowrap;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--cd);border-top:1px solid var(--bd);box-shadow:0 -4px 14px #0002}
- .wkb .b{flex:none;min-width:52px;min-height:48px;margin:0;font-size:18px}
- .wkt{line-height:1.25}.wkt b{font-size:13px}.wkt small{font-size:11px}
- .wkb input{flex:none;width:48px;min-width:0;height:48px;margin:0;padding:0;color:transparent;-webkit-appearance:none;appearance:none;border:1px solid var(--bd);border-radius:8px;background:var(--cd) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") center/24px no-repeat}
- .wkb input::-webkit-datetime-edit,.wkb input::-webkit-calendar-picker-indicator{opacity:0}
- .wkb input::-webkit-calendar-picker-indicator{position:absolute;width:48px;height:48px;margin:0;padding:0}
- .wkb input{position:relative}
- main{padding-bottom:150px}
- .tips{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
- #tst{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+ html:not([data-bar="normal"]) .wkb{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;flex-wrap:nowrap;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--cd);border-top:1px solid var(--bd);box-shadow:0 -4px 14px #0002}
+ html:not([data-bar="normal"]) .wkb .b{flex:none;min-width:52px;min-height:48px;margin:0;font-size:18px}
+ html:not([data-bar="normal"]) .wkt{line-height:1.25}html:not([data-bar="normal"]) .wkt b{font-size:13px}html:not([data-bar="normal"]) .wkt small{font-size:11px}
+ html:not([data-bar="normal"]) .wkb input{flex:none;width:48px;min-width:0;height:48px;margin:0;padding:0;color:transparent;-webkit-appearance:none;appearance:none;border:1px solid var(--bd);border-radius:8px;background:var(--cd) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") center/24px no-repeat}
+ html:not([data-bar="normal"]) .wkb input::-webkit-datetime-edit,html:not([data-bar="normal"]) .wkb input::-webkit-calendar-picker-indicator{opacity:0}
+ html:not([data-bar="normal"]) .wkb input::-webkit-calendar-picker-indicator{position:absolute;width:48px;height:48px;margin:0;padding:0}
+ html:not([data-bar="normal"]) .wkb input{position:relative}
+ html[data-bar="abajo"] main{padding-bottom:150px}
+ html[data-bar="abajo"] #cst{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
+ html[data-bar="abajo"] .tips{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+ html[data-bar="abajo"] #tst{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+ html[data-bar="arriba"] .wkb{bottom:auto;top:0;border-top:0;border-bottom:1px solid var(--bd);padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px}
+ html[data-bar="arriba"] body{padding-top:72px}
 }
+html[data-tam="chico"] .hs table{zoom:.85}html[data-tam="grande"] .hs table{zoom:1.18}
 </style></head><body>
 <style>
 .dx{border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,92vw);max-height:86vh;overflow:auto;background:var(--cd);color:var(--tx);box-shadow:0 20px 50px #0005;text-align:center;font-family:system-ui,sans-serif}
@@ -308,7 +312,7 @@ function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'
 function addDays(s,n){const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)}
 function monday(s){const d=new Date(s+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)}
 /* semana que toca planear: de martes a domingo la siguiente; el lunes, la que acaba de empezar */
-function autoWeek(){const t=new Date();t.setHours(12,0,0,0);const m=monday(iso(t));return (t.getDay()+6)%7==0?m:addDays(m,7)}
+function autoWeek(){const t=new Date();t.setHours(12,0,0,0);const m=monday(iso(t));return (t.getDay()+6)%7>=((S.cfg&&S.cfg.wkDay)??1)?addDays(m,7):m}
 const hasRest=r=>Object.values(r||{}).some(a=>a&&a.some(Boolean));
 function hasSch(sch){return Object.values(sch||{}).some(a=>a&&a.some(Boolean))}
 function commit(){if(!S.v6||!S.week)return;const w={sch:S.sch,ev:S.ev,msg:S.msg,rest:S.rest||{},aus:S.aus||{}};if(!S.prevAuto&&hasSch(S.prevSch))w.prevSch=S.prevSch;
@@ -475,7 +479,7 @@ function viewT(){
  const row=x=>{const p=P(x.k)||{},col=p.c||'#888',tm=x.carry?'↩ hasta '+m2t(x.f):m2t(x.s)+' – '+m2t(x.f)+(x.f>1440?' <small>(+1)</small>':'');
   const ex=x.st=='now'?'sale en '+tdDur(x.left):x.st=='soon'?'entra en '+tdDur(x.in):x.st=='done'?'ya salió':x.carry?'viene de anoche':'';
   const pg=x.st=='now'?Math.min(100,Math.max(0,(nowM-x.s)/(x.f-x.s||1)*100)):null;
-  return `<div class="tr${x.st=='done'?' dn':''}" style="border-left:6px solid ${esc(col)}"><span class="tdot" style="background:${esc(x.e.c||'#888')}"></span><div class="tn"><b>${esc(x.e.n)}</b><small>${esc(x.e.r||'')}${p.n?' · '+esc(p.n):''} · ${tdDur(x.f-x.s)}</small>${pg==null?'':`<span class="pg"><i style="width:${pg}%"></i></span>`}</div><div class="tt"><b>${tm}</b><small>${ex}</small></div></div>`};
+  return `<div class="tr${x.st=='done'?' dn':''}" style="border-left:6px solid ${esc(col)}"><span class="tdot" style="background:${esc(x.e.c||'#888')}"></span><div class="tn"><b>${esc(x.e.n)}</b><small>${esc(puName(x.e))}${p.n?' · '+esc(p.n):''} · ${tdDur(x.f-x.s)}</small>${pg==null?'':`<span class="pg"><i style="width:${pg}%"></i></span>`}</div><div class="tt"><b>${tm}</b><small>${ex}</small></div></div>`};
  const by=(st,f)=>work.filter(x=>x.st==st).sort(f);
  const sec=(t,a,r)=>a.length?`<h3>${t} <small>(${a.length})</small></h3>${a.map(r).join('')}`:'';
  const all=work.slice().sort((a,b)=>a.s-b.s),nw=by('now',(a,b)=>a.f-b.f),enc=nw.filter(x=>x.e.r=='Encargado').map(x=>x.e.n);
@@ -493,8 +497,8 @@ function viewT(){
  }
  if(live)body+=sec('En turno ahora',nw,row)+sec('Todavía entran hoy',by('soon',(a,b)=>a.s-b.s),row)+sec('Ya salieron',by('done',(a,b)=>b.f-a.f),row);
  else body+=sec(TDO<0?'Quién estuvo':'Trabajan este día',all,row);
- body+=sec('Descansan',rest,e=>`<div class="tr"><span class="tdot" style="background:${esc(e.c||'#888')}"></span><div class="tn"><b>${esc(e.n)}</b><small>${esc(e.r||'')}</small></div></div>`)
-  +sec('Ausentes',aus,x=>`<div class="tr" style="border-left:6px solid ${esc(x.a.c)}"><span class="tdot" style="background:${esc(x.e.c||'#888')}"></span><div class="tn"><b>${esc(x.e.n)}</b><small>${esc(x.e.r||'')}</small></div><div class="tt"><b>${x.a.i} ${esc(x.a.n)}</b></div></div>`);
+ body+=sec('Descansan',rest,e=>`<div class="tr"><span class="tdot" style="background:${esc(e.c||'#888')}"></span><div class="tn"><b>${esc(e.n)}</b><small>${esc(puName(e))}</small></div></div>`)
+  +sec('Ausentes',aus,x=>`<div class="tr" style="border-left:6px solid ${esc(x.a.c)}"><span class="tdot" style="background:${esc(x.e.c||'#888')}"></span><div class="tn"><b>${esc(x.e.n)}</b><small>${esc(puName(x.e))}</small></div><div class="tt"><b>${x.a.i} ${esc(x.a.n)}</b></div></div>`);
  if(!work.length&&!aus.length&&!rest.length||!W&&!work.length)body=`<div class="card"><p>Todavía no hay horario cargado para esta semana.</p></div>`;
  const ev=W?(W.ev[I.d]||[]):[],vs=can('vs')&&Array.isArray(S.vis)?S.vis.filter(v=>v.d&&v.d[I.d]):[];
  if(ev.length||vs.length)body+=`<h3>📌 Eventos y visitas</h3><div class="card">${ev.map(x=>`<div>📌 ${esc(evT(x))}</div>`).join('')}${vs.map(v=>`<div>${esc(v.e||'📦')} ${esc(v.n)}${v.t?' · '+esc(v.t):''}${v.w=='noche'?' 🌙':''}</div>`).join('')}</div>`;
@@ -560,8 +564,8 @@ function viewH(){
   ${isGuest()?'':bkBanner()}
   ${weekBar()}
   ${!can('ed')?'':`<details class="tips np"><summary aria-label="Ayuda" title="Ayuda">?</summary><div><b>Cómo usar el horario</b><p><small>Para fijar un turno: clic en la celda y marca «Turno fijo». Para fijar un descanso: clic en la celda y «Descanso fijo». Al generar, lo fijado no cambia y el resto se acomoda alrededor.</small></p><p><small>Ausencias: clic en la celda y elige Vacaciones, Incapacidad, Permiso o Falta (puedes marcar varios días seguidos). El generador no asigna turnos en esos días.</small></p><p><small>Copiar: haz doble clic (o doble toque) en un turno o ausencia; queda marcado con borde azul. Arrástralo a otra celda para copiarlo ahí; puedes soltarlo en varias. Esc o ✕ para dejar de copiar.</small></p></div></details>`}</div>
- ${isGuest()&&!isEditor()?'':summary()}
- ${fairCard()}
+ ${(isGuest()&&!isEditor())||S.cfg.hideSum?'':summary()}
+ ${S.cfg.hideFair?'':fairCard()}
  <div class="prt">${esc(S.store)} · ${weekLabel()}</div>
  <div id="hw" class="${FS?'fs':''}"><div class="fsb np">${FS?`<span class="fsw"><button class="b g" onclick="wkGo(-1)" title="Semana anterior">◀</button><b>${esc(rangeLabel(S.week))}</b><button class="b g" onclick="wkGo(1)" title="Semana siguiente">▶</button></span>`:''}<small class="hint"><span class="mo">↔ Desliza: los nombres quedan fijos · </span>${CP?'📋 Copiado: arrastra la celda marcada a otra celda <button class="x" onclick="CP=null;render()" title="Dejar de copiar (Esc)">✕</button>':(isGuest()&&!can('ed'))?(gEmp()?'👁 Solo lectura · tu horario':'👁 Solo lectura'):'Doble clic en un turno para copiarlo y arrastrarlo a otra celda'}</small><span class="ub">${!can('ed')?'':`<button class="b out" onclick="undo()" ${UNDO.length?'':'disabled'} title="Deshacer (Ctrl+Z)">↩ Deshacer</button><button class="b out" onclick="redo()" ${REDO.length?'':'disabled'} title="Rehacer" aria-label="Rehacer">↪</button>`}<button class="b out" onclick="vizOpen()" title="Ver el horario como una captura, a pantalla completa">Ver completo</button></span></div>
  <div class="lg np"><span><i style="background:#e30613"></i>Festivo oficial (pago extra)</span><span><i style="background:#0f766e"></i>Fecha importante</span>${S.pre.filter(p=>S.emp.some(e=>(S.sch[e.id]||[]).some(c=>c&&c.k==p.k))).map(p=>`<span><i style="background:${p.c}"></i>${esc(p.n)}</span>`).join('')}</div>
@@ -569,7 +573,7 @@ function viewH(){
  ${(S.vis||[]).some(v=>v.d&&v.d.some(Boolean))?`<tr class="vrow"><td class="nm"><small>📍 Visitas</small> ${!can('vs')?'':`<button class="x np" onclick="tab('v')" title="Editar visitas y entregas">✏️</button>`}</td>${DAYS.map((_,d)=>`<td style="vertical-align:top;padding:3px">${visDay(d).map(v=>`<span class="vchip" title="${esc(visT(v,d))}" style="background:${v.c}22;border:1px solid ${v.c}">${esc(v.e)} ${esc(v.n)}${v.t?`<small> ${esc(v.t)}</small>`:''}${v.w=='noche'?' 🌙':''}</span>`).join('')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>`:''}
  <tr><td class="nm"><small>📌 Eventos</small></td>${DAYS.map((_,d)=>`<td ${!can('ev')?'':`onclick="evEdit(${d})"`} style="${!can('ev')?'':'cursor:pointer;'}font-size:12px;vertical-align:top">${evs(d).length?evs(d).map(x=>`<div class="evb">${esc(evT(x))}</div>`).join(''):(!can('ev')?'':'<span class="rest np">＋</span>')}</td>`).join('')}<td></td><td></td>${hasPrevH()?'<td></td><td></td>':''}</tr>
  ${S.emp.filter(e=>!gEmp()||e.id===gEmp()).map(e=>{const s=stat(e),aux=e.r=='Auxiliar',l=lim(e),okH=aux?(MODE=='43'?s.d<=5:s.d<=S.cfg.auxDays+1):nAus(e)?(s.h<=l.max&&s.d<=l.d):(s.h>=l.min&&s.h<=l.max&&s.d==l.d);
-  return `<tr><td class="nm" ><div class="em"><span class="iv" style="background:${e.c};color:${ink(e.c)}">${esc(String(e.n).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase())}</span><div><b>${esc(e.n)}</b><small>${e.r}${aux?'':esq(e)}${nAus(e)?' · '+nAus(e)+' aus.':''}${nN(e)?' · 🌙'+nN(e):''}${MODE=='43'&&!aux?' · S/D '+wN(e):''}</small></div></div><span class="hb ${okH?'':'x'}" title="${s.h.toFixed(1)} de ${l.max} h"><i style="width:${Math.min(100,s.h/(l.max||1)*100)}%"></i></span></td>${DAYS.map((_,d)=>{const c=cell(e.id,d),p=c&&P(c.k),w=c?restWarn(e,d):'';return c?`<td class="c tu${w?' av':''}${cpc(e.id,d)}" data-e="${e.id}" data-d="${d}" onclick="cellClk('${e.id}',${d})" ${w?`title="${esc(w)}"`:''} style="--k:${w?'#eab308':p?p.c:'#888'}"><span class="tn1">${c.fx?'📌 ':''}${esc(p?p.n:c.n||'Turno')}${isN(c.k)&&visNight(d).length?' '+visNight(d).map(v=>esc(v.e)).join(''):''}</span><span class="th1">${m2t(c.s)}–${m2t(c.f)}</span><span class="td1">${hrs(c).toFixed(1)} h${w?' · ⚠ '+esc(w):''}</span></td>`:ausOf(e.id,d)?ausCell(e.id,d):`<td class="c rest" data-e="${e.id}" data-d="${d}" onclick="cellClk('${e.id}',${d})" ${isFr(e.id,d)?'style="background:#9ca3af33;font-weight:700"':''}>${isFr(e.id,d)?'📌 ':''}Descanso</td>`}).join('')}
+  return `<tr><td class="nm" ><div class="em"><span class="iv" style="background:${e.c};color:${ink(e.c)}">${esc(String(e.n).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase())}</span><div><b>${esc(e.n)}</b><small>${esc(puName(e))}${aux?'':esq(e)}${nAus(e)?' · '+nAus(e)+' aus.':''}${nN(e)?' · 🌙'+nN(e):''}${MODE=='43'&&!aux?' · S/D '+wN(e):''}</small></div></div><span class="hb ${okH?'':'x'}" title="${s.h.toFixed(1)} de ${l.max} h"><i style="width:${Math.min(100,s.h/(l.max||1)*100)}%"></i></span></td>${DAYS.map((_,d)=>{const c=cell(e.id,d),p=c&&P(c.k),w=c?restWarn(e,d):'';return c?`<td class="c tu${w?' av':''}${cpc(e.id,d)}" data-e="${e.id}" data-d="${d}" onclick="cellClk('${e.id}',${d})" ${w?`title="${esc(w)}"`:''} style="--k:${w?'#eab308':p?p.c:'#888'}"><span class="tn1">${c.fx?'📌 ':''}${esc(p?p.n:c.n||'Turno')}${isN(c.k)&&visNight(d).length?' '+visNight(d).map(v=>esc(v.e)).join(''):''}</span><span class="th1">${m2t(c.s)}–${m2t(c.f)}</span><span class="td1">${hrs(c).toFixed(1)} h${w?' · ⚠ '+esc(w):''}</span></td>`:ausOf(e.id,d)?ausCell(e.id,d):`<td class="c rest" data-e="${e.id}" data-d="${d}" onclick="cellClk('${e.id}',${d})" ${isFr(e.id,d)?'style="background:#9ca3af33;font-weight:700"':''}>${isFr(e.id,d)?'📌 ':''}Descanso</td>`}).join('')}
   <td class="${okH?'ok':'bad'}">${s.d}${okH?'':' ⚠'}</td><td class="${okH?'ok':'bad'}">${s.h.toFixed(1)}</td>${cmpCols(e)}</tr>`}).join('')}${gEmp()?'':totRow()+covRow()}</table>
 </div></div>
 
@@ -938,7 +942,32 @@ function viewC(){const t=document.createElement('template');t.innerHTML=viewCard
  return `<div class="cf"><div class="cf-head"><h2>Configuración</h2><small>${esc(S.store)} · modo ${MODE=='43'?'4x3':'5x2'} · los cambios se guardan solos</small></div>
  <div class="cf-body"><nav class="cf-nav" role="tablist">${CF_TABS.map(([a,b],k)=>`<button role="tab" aria-selected="${k==CFT}" class="${k==CFT?'on':''}" onclick="cfTab(${k})"><span>${a}${n[k]!==''?`<em>${n[k]}</em>`:''}</span><small>${b}</small></button>`).join('')}</nav>
  <div class="cf-main">${g.map((x,k)=>`<div class="cf-p" ${k==CFT?'':'hidden'}>${x}</div>`).join('')}</div></div></div>`}
-function viewCards(){const c=S.cfg;return `${rlCard()}<div class="card"><h3>Tienda</h3><div class="row">Nombre <input value="${esc(S.store)}" onchange="S.store=this.value;save();render()"></div></div>
+/* ----- Personalizar ----- */
+const BASES=['Encargado','Ayudante','Auxiliar'];
+const puNames=()=>S.cfg.puNom||{},puExtra=()=>S.cfg.puExtra||[];
+function puName(e){const x=puExtra().find(p=>p.id==e.pu&&p.base==e.r);return x?x.n:(puNames()[e.r]||e.r)}
+function puOpts(e){const cur=puExtra().some(p=>p.id==e.pu&&p.base==e.r)?e.pu:e.r;return BASES.map(r=>[r,puNames()[r]||r]).concat(puExtra().map(p=>[p.id,p.n])).map(([v,n])=>`<option value="${v}" ${v==cur?'selected':''}>${esc(n)}</option>`).join('')}
+function puSet(i,v){const x=puExtra().find(p=>p.id==v),e=S.emp[i];e.r=x?x.base:v;if(x)e.pu=x.id;else delete e.pu;save();render()}
+function puRen(r,v){S.cfg.puNom={...puNames(),[r]:v.trim()||r};save();render()}
+function puAdd(){S.cfg.puExtra=[...puExtra(),{id:'p'+uid(),n:'Nuevo puesto',base:'Ayudante'}];save();render()}
+function puEdit(i,k,v){const L=puExtra(),p=L[i];p[k]=v;if(k=='base')S.emp.forEach(e=>{if(e.pu==p.id)e.r=v});save();render()}
+function puDel(i){const p=puExtra()[i];S.emp.forEach(e=>{if(e.pu==p.id)delete e.pu});S.cfg.puExtra.splice(i,1);save();render()}
+const VK='oxxo_vista';
+function vista(){try{return JSON.parse(localStorage.getItem(VK))||{}}catch(e){return{}}}
+function vistaApply(v){const d=document.documentElement.dataset;d.bar=v.bar||'abajo';d.tam=v.tam||'normal'}
+function vistaSet(k,val){const v=vista();v[k]=val;try{localStorage.setItem(VK,JSON.stringify(v))}catch(e){}vistaApply(v);render()}
+vistaApply(vista());
+function perCard(){const c=S.cfg,v=vista(),sel=(cur,o)=>o.map(([a,b])=>`<option value="${a}" ${String(a)==String(cur)?'selected':''}>${b}</option>`).join('');
+ return `<div class="card"><h3>Vista de este dispositivo</h3><div class="row">Tamaño del horario <select onchange="vistaSet('tam',this.value)">${sel(v.tam||'normal',[['chico','Chico'],['normal','Normal'],['grande','Grande']])}</select></div>
+ <div class="row">Barra de semanas en el teléfono <select onchange="vistaSet('bar',this.value)">${sel(v.bar||'abajo',[['abajo','Fija abajo'],['arriba','Fija arriba'],['normal','En su lugar (sin fijar)']])}</select></div></div>
+ <div class="card"><h3>Semana y secciones</h3><div class="row">Mostrar la semana siguiente a partir del <select onchange="S.cfg.wkDay=+this.value;save();if(S.auto){loadWeek(autoWeek());save()}render()">${sel(c.wkDay??1,[[0,'lunes'],[1,'martes'],[2,'miércoles'],[3,'jueves'],[4,'viernes'],[5,'sábado'],[6,'domingo'],[7,'nunca (siempre la actual)']])}</select></div>
+ <label class="row"><input type="checkbox" ${c.hideSum?'':'checked'} onchange="S.cfg.hideSum=!this.checked;save();render()"> Mostrar resumen</label>
+ <label class="row"><input type="checkbox" ${c.hideFair?'':'checked'} onchange="S.cfg.hideFair=!this.checked;save();render()"> Mostrar equidad</label></div>
+ <div class="card"><h3>Puestos</h3><small>Cambia los nombres o agrega puestos. Cada puesto nuevo sigue las reglas de horario de uno de los tres básicos.</small>
+ ${BASES.map(r=>`<div class="row">${r}: <input value="${esc(puNames()[r]||r)}" onchange="puRen('${r}',this.value)"></div>`).join('')}
+ ${puExtra().map((p,i)=>`<div class="row"><input value="${esc(p.n)}" onchange="puEdit(${i},'n',this.value)"> funciona como <select onchange="puEdit(${i},'base',this.value)">${sel(p.base,BASES.map(r=>[r,esc(puNames()[r]||r)]))}</select><button class="b r" onclick="puDel(${i})">✕</button></div>`).join('')}
+ <button class="b" onclick="puAdd()">➕ Agregar puesto</button></div>`}
+function viewCards(){const c=S.cfg;return `${perCard()}${rlCard()}<div class="card"><h3>Tienda</h3><div class="row">Nombre <input value="${esc(S.store)}" onchange="S.store=this.value;save();render()"></div></div>
  <div class="card"><h3>Jornada y reglas</h3><div class="row">${MODE=='43'?'Sección 4x3: todo el equipo trabaja 4 días y descansa 3. Cada día hay mañana (8–18), tarde (12–22) y noche (22–08). Sin turnos de 12 h, intermedio ni CEDIS.':'Jornada por defecto: 5 días de trabajo y 2 de descanso (5x2). A quien quieras en 6x1 (6 días de trabajo y 1 de descanso, hasta 48 h) cámbialo en «Empleados».'}</div>
  <div class="row">Horas semanales: mínimo <input type="number" style="width:70px" value="${c.min}" onchange="S.cfg.min=+this.value;save()"> máximo <input type="number" style="width:70px" value="${c.max}" onchange="S.cfg.max=+this.value;save()"></div>
  <div class="row">Descanso mínimo entre jornadas (h) <input type="number" style="width:70px" value="${c.rest}" onchange="S.cfg.rest=+this.value;save()"></div>
@@ -953,7 +982,7 @@ function viewCards(){const c=S.cfg;return `${rlCard()}<div class="card"><h3>Tien
  <div class="card"><h3>Turnos (editables)</h3>${MODE=='43'?'<small>M, T y N son para todos los días, sábado y domingo incluidos. Puedes cambiar horas, nombre y color, y agregar turnos para uso manual.</small>':''}<small ${MODE=='43'?'hidden':''}>M, T, N, NS (noche del sábado), N (también domingo en la noche), D (domingo 12 h, rota entre todo el equipo), R (intermedio: CEDIS miércoles y sábado, y domingo), DV (devoluciones + caja tarde del martes) el generador ya no lo pone solo: se respeta si tú lo asignas y lo fijas 📌 (cuenta como tarde); los demás los usa el generador; puedes cambiar horas, nombre y color, y agregar más para uso manual.</small>
  ${S.pre.map((p,i)=>p.aus?`<div class="row"><span>${p.i||'•'}</span><input style="width:120px" value="${esc(p.n)}" onchange="S.pre[${i}].n=this.value;save()"><small>ausencia (sin horario)</small><input type="color" value="${p.c}" onchange="S.pre[${i}].c=this.value;save()"></div>`:`<div class="row"><input style="width:120px" value="${esc(p.n)}" onchange="S.pre[${i}].n=this.value;save()"><input type="time" value="${m2t(p.s)}" onchange="pt(${i},'s',this.value)"> a <input type="time" value="${m2t(p.f)}" onchange="pt(${i},'f',this.value)"><input type="color" value="${p.c}" onchange="S.pre[${i}].c=this.value;save()">${(MODE=='43'?['M','T','N']:['M','T','N','NS','D','R','DV']).includes(p.k)?'':`<button class="b r" onclick="S.pre.splice(${i},1);save();render()">✕</button>`}</div>`).join('')}
  <button class="b" onclick="S.pre.push({k:'X'+uid(),n:'Nuevo turno',s:480,f:960,c:'#64748b'});save();render()">➕ Agregar turno</button></div>
- <div class="card"><h3>Empleados</h3>${S.emp.map((e,i)=>`<div class="row"><input value="${esc(e.n)}" onchange="S.emp[${i}].n=this.value;save()"><label title="Cumpleaños">🎂 <input type="date" value="${esc(e.cum||'')}" onchange="S.emp[${i}].cum=this.value;save()"></label><select onchange="S.emp[${i}].r=this.value;save();render()">${['Encargado','Ayudante','Auxiliar'].map(r=>`<option ${r==e.r?'selected':''}>${r}</option>`).join('')}</select>${e.r=='Auxiliar'||MODE=='43'?'':`<select title="Esquema de trabajo" onchange="S.emp[${i}].dias=+this.value;save()"><option value="5" ${e.dias==6?'':'selected'}>5x2</option><option value="6" ${e.dias==6?'selected':''}>6x1</option></select>`}<input type="color" value="${e.c}" onchange="S.emp[${i}].c=this.value;save()"><button class="b r" onclick="ask('¿Eliminar?',()=>{delete S.sch[S.emp[${i}].id];S.emp.splice(${i},1);save();render()})">✕</button></div>`).join('')}
+ <div class="card"><h3>Empleados</h3>${S.emp.map((e,i)=>`<div class="row"><input value="${esc(e.n)}" onchange="S.emp[${i}].n=this.value;save()"><label title="Cumpleaños">🎂 <input type="date" value="${esc(e.cum||'')}" onchange="S.emp[${i}].cum=this.value;save()"></label><select onchange="puSet(${i},this.value)">${puOpts(e)}</select>${e.r=='Auxiliar'||MODE=='43'?'':`<select title="Esquema de trabajo" onchange="S.emp[${i}].dias=+this.value;save()"><option value="5" ${e.dias==6?'':'selected'}>5x2</option><option value="6" ${e.dias==6?'selected':''}>6x1</option></select>`}<input type="color" value="${e.c}" onchange="S.emp[${i}].c=this.value;save()"><button class="b r" onclick="ask('¿Eliminar?',()=>{delete S.sch[S.emp[${i}].id];S.emp.splice(${i},1);save();render()})">✕</button></div>`).join('')}
  <button class="b" onclick="S.emp.push({id:uid(),n:'Nuevo empleado',r:'Ayudante',c:'#64748b'});save();render()">➕ Agregar empleado</button></div>`}
 function ask(m,f,lab,danger){window._f=f;$('#md').innerHTML=`<div class="mb"><div class="mc"><p style="white-space:pre-line">${esc(m)}</p><button class="b${danger?' r':''}" onclick="cl();_f()">${esc(lab||'Aceptar')}</button><button class="b g" onclick="cl()">Cancelar</button></div></div>`}
 function vaciar(){if(!can('vc'))return;const n=S.emp.reduce((t,e)=>t+(S.sch[e.id]||[]).filter(Boolean).length,0);
@@ -1635,7 +1664,7 @@ function capDibuja(o){
  if(vH)fila(vis,top+hh,'📍 Visitas');if(eH)fila(ev,top+hh+vH,'📌 Eventos');
  E.forEach((e,r)=>{const y=y0+r*rh,s=stat(e);
   box(pad+8,y+18,32,32,e.c,16);tx(String(e.n).split(/\s+/).filter(Boolean).slice(0,2).map(a=>a[0]).join('').toUpperCase(),pad+24,y+35,'700 12px '+F,ink(e.c));
-  tx(e.n,pad+48,y+25,'700 14px '+F,'#1a1d27','left',nw-54);tx(e.r+(e.r!='Auxiliar'?esq(e):''),pad+48,y+44,'11px '+F,'#667085','left',nw-54);
+  tx(e.n,pad+48,y+25,'700 14px '+F,'#1a1d27','left',nw-54);tx(puName(e)+(e.r!='Auxiliar'?esq(e):''),pad+48,y+44,'11px '+F,'#667085','left',nw-54);
   DAYS.forEach((_,d)=>{const c=cell(e.id,d),px=cx[d+1],m=px+dw/2,au=ausOf(e.id,d);
    if(c){const p=P(c.k),col=p?p.c:'#888888';box(px+4,y+4,dw-8,rh-8,suave(col,.18));box(px+7,y+9,4,rh-18,col,2);
     tx((o.fijo&&c.fx?'📌 ':'')+(p?p.n:c.n||'Turno'),px+17,y+(o.hrs?18:23),'600 11px '+F,'#667085','left',dw-24);tx(m2t(c.s)+'–'+m2t(c.f),px+17,y+(o.hrs?35:44),'700 15px '+F,'#1a1d27','left',dw-22);
