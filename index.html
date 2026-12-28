@@ -244,6 +244,9 @@ html[data-tam="chico"] .hs table{zoom:.85}html[data-tam="grande"] .hs table{zoom
  html:not([data-bar="normal"]) .wku .b{box-shadow:0 3px 10px #0003;font-size:14px;min-height:44px;padding:4px 12px}
  html[data-bar="arriba"] .wkb .wku{bottom:auto;top:calc(100% + 8px)}
 }
+.mc.vm{width:min(900px,96vw);max-height:90vh;display:flex;flex-direction:column}.vt{overflow:auto;min-height:0;margin-bottom:10px}
+.vt table{border-collapse:collapse;font-size:12px}.vt th,.vt td{border:1px solid var(--bd);padding:6px;min-width:84px;text-align:center}
+.vt th:first-child{position:sticky;left:0;background:var(--cd);text-align:left}.vt td.vc{background:#fde68a;color:#422006}.vt .vc s,.vt .vc b{display:block}.vt .vc s{opacity:.65}
 </style></head><body>
 <style>
 .dx{border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,92vw);max-height:86vh;overflow:auto;background:var(--cd);color:var(--tx);box-shadow:0 20px 50px #0005;text-align:center;font-family:system-ui,sans-serif}
@@ -1551,7 +1554,7 @@ function diffWeek(o,n){const L=[],emp=id=>(S.emp.find(e=>e.id==id)||{}).n||'Empl
  const ro=o.rest||{},rn=n.rest||{};new Set([...Object.keys(ro),...Object.keys(rn)]).forEach(id=>{for(let d=0;d<7;d++){const a=!!(ro[id]||[])[d],b=!!(rn[id]||[])[d];if(a!=b)L.push(emp(id)+' · '+DAYS[d]+': '+(b?'descanso fijo 📌':'quitó el descanso fijo'))}});
  for(let d=0;d<7;d++){const a=((o.ev||[])[d]||[]).map(x=>x.t),b=((n.ev||[])[d]||[]).map(x=>x.t);if(a.join('\n')!=b.join('\n')){b.filter(t=>!a.includes(t)).forEach(t=>L.push('Evento '+DAYS[d]+': + '+t));a.filter(t=>!b.includes(t)).forEach(t=>L.push('Evento '+DAYS[d]+': quitó '+t))}}
  return L}
-function logWeek(k,prev,j){try{const o=prev?JSON.parse(prev):null,n=j?JSON.parse(j):null;let x=diffWeek(o,n);if(!n&&!x.length)x=[];if(!n)x=['Se borró el horario de esta semana'].concat(x.slice(0,0));if(x.length)LOGQ.push({w:k,x,b:prev||'{}'})}catch(e){}}
+function logWeek(k,prev,j){try{const o=prev?JSON.parse(prev):null,n=j?JSON.parse(j):null;let x=diffWeek(o,n);if(!n&&!x.length)x=[];if(!n)x=['Se borró el horario de esta semana'].concat(x.slice(0,0));if(x.length)LOGQ.push({w:k,x,b:logCopia(prev),a:logCopia(j)})}catch(e){}}
 function logMain(prev,cur){try{if(!prev)return;const o=JSON.parse(prev),n=JSON.parse(cur),L=[];
  if(o.store!=n.store)L.push('Nombre de la tienda: «'+o.store+'» → «'+n.store+'»');
  const eo=o.emp||[],en=n.emp||[];en.filter(e=>!eo.some(x=>x.id==e.id)).forEach(e=>L.push('➕ Empleado: '+e.n+' ('+e.r+')'));eo.filter(e=>!en.some(x=>x.id==e.id)).forEach(e=>L.push('➖ Empleado quitado: '+e.n));
@@ -1573,8 +1576,8 @@ async function logCut(c){try{const r=await fetch(logCutUrl(c)+'?t='+Date.now(),N
 async function logSend(){if(!LOGQ.length)return;const q=LOGQ.splice(0),c=cfgGet();if(!c)return;const id=c.inv||c.id||'?',cut=await logCut(c);
  for(const e of q){const now=Date.now();let k,rec;
   if(LASTLOG&&LASTLOG.rec.t<=cut)LASTLOG=null;/* ese registro ya fue purgado: no se reescribe */
-  if(LASTLOG&&LASTLOG.w===e.w&&now-LASTLOG.at<600000){LASTLOG.rec.x=LASTLOG.rec.x.concat(e.x).slice(0,150);LASTLOG.rec.c+=e.x.length;LASTLOG.rec.t=now;LASTLOG.at=now;k=LASTLOG.k;rec=LASTLOG.rec}
-  else{k=now.toString(36).padStart(9,'0')+rid().slice(0,3);rec={t:now,d:id,n:MYN||myUA(),w:e.w,m:MODE,x:e.x.slice(0,150),c:e.x.length};if(e.b)rec.b=e.b;LASTLOG={k,rec,w:e.w,at:now}}
+  if(LASTLOG&&LASTLOG.w===e.w&&now-LASTLOG.at<600000){LASTLOG.rec.x=LASTLOG.rec.x.concat(e.x).slice(0,150);LASTLOG.rec.c+=e.x.length;LASTLOG.rec.t=now;if(e.a)LASTLOG.rec.a=e.a;LASTLOG.at=now;k=LASTLOG.k;rec=LASTLOG.rec}
+  else{k=now.toString(36).padStart(9,'0')+rid().slice(0,3);rec={t:now,d:id,n:MYN||myUA(),w:e.w,m:MODE,x:e.x.slice(0,150),c:e.x.length};if(e.b){rec.b=e.b;rec.a=e.a}LASTLOG={k,rec,w:e.w,at:now}}
   try{await fetch(logBase(c)+'/'+k+'.json',{method:'PUT',body:JSON.stringify(rec)})}catch(_){}}}
 async function logRefresh(){const c=cfgGet();if(!c||c.inv)return;LOGT=Date.now();
  try{const cut=await logCut(c);let r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&limitToLast=80&t='+Date.now(),NC);if(!r.ok)r=await fetch(logBase(c)+'.json?t='+Date.now(),NC);if(!r.ok)throw 0;const v=(await r.json())||{};
@@ -1640,7 +1643,7 @@ function logLines(e){const x=e.x||[],tot=Math.max(e.c||0,x.length),open=!!LOGOPE
  return `<ul class="hl">${vis.map(logLine).join('')}</ul>${open&&tot>x.length?`<small>… y ${tot-x.length} más (ya no se guardaron)</small>`:''}${tot>N?`<button class="hm" onclick="logTog(${+e.t||0})">${open?'Ver menos':`Ver los ${tot} cambios`}</button>`:''}`}
 const logDia=t=>{const d=new Date(t),n=new Date();return d.toDateString()==n.toDateString()?'Hoy':d.toDateString()==new Date(n-864e5).toDateString()?'Ayer':d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})};
 function logCards(f,nm){let dia='';return f.map(e=>{const n=nm(e.d)||e.n||'Dispositivo',D=logDia(e.t),h=D!=dia?`<h4 class="hdia">${esc(D)}</h4>`:'',c=Math.max(e.c||0,(e.x||[]).length);dia=D;
- return `${h}<div class="hc"><div class="hch"><span class="hav">${esc([...n][0].toUpperCase())}</span><div><b>${esc(n)}</b><small>${new Date(e.t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}, ${c} cambio${c==1?'':'s'}</small></div><span class="hw">${esc(WKL(e.w))}${e.m=='43'?' (4x3)':''}</span></div>${logLines(e)}${e.w&&(e.m||'')==MODE&&can('ed')?(e.b?`<button class="b hr" onclick="logBack(${+e.t})">↩ Deshacer desde aquí</button>`:(e.x||[]).some(logTurno)?`<button class="b hr" onclick="logRev(${+e.t})">↩ Deshacer estos turnos</button>`:''):''}</div>`}).join('')}
+ return `${h}<div class="hc"><div class="hch"><span class="hav">${esc([...n][0].toUpperCase())}</span><div><b>${esc(n)}</b><small>${new Date(e.t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}, ${c} cambio${c==1?'':'s'}</small></div><span class="hw">${esc(WKL(e.w))}${e.m=='43'?' (4x3)':''}</span></div>${logLines(e)}${e.w&&e.b&&(e.m||'')==MODE?`<button class="b hr" onclick="logVer(${+e.t})">👁 Ver antes y después</button>`:''}${e.w&&(e.m||'')==MODE&&can('ed')?(e.b?`<button class="b hr" onclick="logBack(${+e.t})">↩ Deshacer desde aquí</button>`:(e.x||[]).some(logTurno)?`<button class="b hr" onclick="logRev(${+e.t})">↩ Deshacer estos turnos</button>`:''):''}</div>`}).join('')}
 /* Restaurar una semana a como estaba antes de un cambio del historial */
 function logBack(t){const e=(LOGL||[]).find(x=>x.t==t);if(!e||!e.b||!can('ed'))return;if(!wkOk(e.w))return alert('Tu acceso no incluye semanas anteriores.');
  ask('¿Regresar la '+WKL(e.w).toLowerCase()+' a como estaba antes de este cambio?\n\nTambién se quitan los cambios posteriores de esa semana. Puedes revertirlo con «Deshacer».',()=>{
@@ -1654,6 +1657,12 @@ function logRev(t){const e=(LOGL||[]).find(x=>x.t==t);if(!e||!can('ed'))return;i
   S.auto=false;loadWeek(e.w);snap();let n=0;const sig=c=>c?[c.k,c.s,c.f].join('|'):'';
   e.x.map(logTurno).filter(Boolean).reverse().forEach(c=>{const L=S.sch[c.id]||(S.sch[c.id]=Array(7).fill(null));if(sig(L[c.d])==sig(c.n)){L[c.d]=c.o;n++}});
   S.msg='';LASTLOG=null;S.tab='h';save();render();if(!n)alert('No se cambió nada: esos turnos ya se modificaron después.')},'Sí, deshacer')}
+/* Copia ligera de una semana (sin la semana anterior) y vista antes / después */
+function logCopia(j){const o=j?JSON.parse(j):{};delete o.prevSch;return JSON.stringify(o)}
+function logVer(t){const e=(LOGL||[]).find(x=>x.t==t);if(!e||!e.b)return;const A=JSON.parse(e.b),D=JSON.parse(e.a||'{}');
+ const cel=(w,id,d)=>{const au=((w.aus||{})[id]||[])[d];if(au){const p=S.pre.find(x=>x.aus&&x.k==au);return p?p.n:'Ausencia'}const c=((w.sch||{})[id]||[])[d];if(c){const p=S.pre.find(x=>x.k==c.k);return (p?p.n:'Turno')+' '+m2t(c.s)+'–'+m2t(c.f)}return ((w.rest||{})[id]||[])[d]?'Descanso fijo':'Descanso'};
+ let n=0;const filas=S.emp.map(m=>`<tr><th>${esc(m.n)}</th>${DAYS.map((_,d)=>{const x=cel(A,m.id,d),y=cel(D,m.id,d);if(x==y)return `<td>${esc(y)}</td>`;n++;return `<td class="vc"><s>${esc(x)}</s><b>${esc(y)}</b></td>`}).join('')}</tr>`).join('');
+ $('#md').innerHTML=`<div class="mb"><div class="mc vm"><h3>${esc(WKL(e.w))}</h3><p><small>${n} casilla${n==1?'':'s'} con cambios. Tachado: antes. En negritas: después.</small></p><div class="vt"><table><tr><th></th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr>${filas}</table></div><button class="b" onclick="cl()">Cerrar</button></div></div>`}
 function logRows(){const a=LOGL;if(!a)return '<p><small>Cargando…</small></p>';
  const nm=id=>{const f=(ACC.list||[]).find(x=>x[0]==id);return f?f[1].n:null};
  const devs=[...new Map(a.map(e=>[e.d,nm(e.d)||e.n||'Dispositivo'])).entries()],wks=[...new Set(a.map(e=>e.w).filter(Boolean))].sort().reverse();
