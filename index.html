@@ -425,10 +425,10 @@ function varOpts(k){const p=P(k),base=[[p.s,p.f]];if(!p||MODE=='43'||S.cfg.flex=
  const S0=k=='R'?[0,...rg(...vv('R','s'))]:k=='T'?[0,...rg(...vv('T','s'))]:[0],F0=k=='R'?[0,...rg(...vv('R','f'))]:k=='M'?[0,...rg(...vv('M','f'))]:[0];
  const o=[];S0.forEach(a=>F0.forEach(b=>{const s=p.s+a*60,f=p.f+b*60;if(!(a==0&&b==0)&&f>s)o.push([s,f])}));return base.concat(o)}
 const isN=k=>NK.includes(k);/* turno de noche: noche tras noche no exige el descanso especial de después de noche */
-/* esquema por colaborador: 5x2 (default) o 6x1; en 6x1 el máximo semanal sube a 48 h (tope legal de jornada diurna) */
+/* esquema por colaborador: 5x2 (default) o 6x1; en 6x1 el máximo semanal sube al tope configurado (S.cfg.max6) */
 const INT=()=>MODE!='43';/* ¿se usa intermedio? (en 4x3 no) */
 const esq=e=>MODE!='43'&&e.dias==6?' · 6x1':'';
-const lim=e=>MODE=='43'?{d:4,min:S.cfg.min,max:S.cfg.max}:e.dias==6?{d:6,min:S.cfg.min,max:Math.max(S.cfg.max,48)}:{d:5,min:S.cfg.min,max:S.cfg.max};
+const lim=e=>MODE=='43'?{d:4,min:S.cfg.min,max:S.cfg.max}:e.dias==6?{d:6,min:S.cfg.min,max:S.cfg.max6??46}:{d:5,min:S.cfg.min,max:S.cfg.max};
 const hasPrevH=()=>can('pv')&&hasSch(S.prevSch);
 const statP=e=>{const a=S.prevSch[e.id]||[];return{d:a.filter(Boolean).length,h:a.reduce((t,c)=>t+hrs(c),0)}};
 /* comparativa con la semana anterior: horas de la semana pasada y diferencia contra la actual (solo si hay semana anterior cargada) */
@@ -597,7 +597,8 @@ function cumEn(c,y){return c?iso(new Date(y,+c.slice(5,7)-1,+c.slice(8,10),12)):
 const cumDe=s=>S.emp.filter(e=>cumEn(e.cum,+s.slice(0,4))==s).map(e=>e.n);
 function cumAviso(){const h=iso(new Date()),y=+h.slice(0,4),L=S.emp.filter(e=>e.cum).map(e=>{let f=cumEn(e.cum,y);if(f<h)f=cumEn(e.cum,y+1);return{n:e.n,f,d:Math.round((new Date(f+'T12:00')-new Date(h+'T12:00'))/864e5)}}).filter(x=>x.d<=30).sort((a,b)=>a.d-b.d);
  return L.length?`<div class="cum np">${L.map(x=>`<div>🎂 <b>${esc(x.n)}</b> ${x.d==0?'cumple años hoy':x.d==1?'cumple años mañana':'cumple años en '+x.d+' días'} <small>(${new Date(x.f+'T12:00').toLocaleDateString('es-MX',{day:'numeric',month:'long'})})</small></div>`).join('')}</div>`:''}
-function ferOf(s){const y=+s.slice(0,4),md=s.slice(5);
+function ferOf(s){const x=(S.cfg.ferExtra||[]).find(f=>f.f==s||(f.anual&&f.f.slice(5)==s.slice(5)));if(x)return x.n;const b=ferBase(s);return (S.cfg.ferOff||[]).includes(b)?'':b}
+function ferBase(s){const y=+s.slice(0,4),md=s.slice(5);
  if(md=='01-01')return'Año Nuevo';
  if(md=='05-01')return'Día del Trabajo';
  if(md=='09-16')return'Independencia';
@@ -684,9 +685,9 @@ function checkList(){const out=[],all=S.emp.flatMap(e=>(S.sch[e.id]||[]).map((c,
   if(MODE=='43'){if(d<5&&!x.some(a=>a.k=='M'&&a.e.r=='Encargado'))out.push(`${DAYS[d]}: falta encargado en la mañana.`)}
   else if(d<6){if(!x.some(a=>a.k=='M'&&a.e.r=='Encargado'))out.push(`${DAYS[d]}: falta encargado en la mañana.`)}
   else if(x.length!=3)out.push(`Domingo: deben trabajar exactamente 3 personas: turno de 12 h, intermedio y noche (hay ${x.length}).`);
-  if(INT()&&(d==2||d==5)&&!x.some(a=>a.k=='R'))out.push(`${DAYS[d]}: falta el intermedio (CEDIS).`);
+  if(INT()&&(S.cfg.cedis||[2,5]).includes(d)&&!x.some(a=>a.k=='R'))out.push(`${DAYS[d]}: falta el intermedio (CEDIS).`);
   if(d<6&&enc.length>1&&!x.some(a=>a.e.r=='Encargado'))out.push(`${DAYS[d]}: ningún encargado trabaja.`);
-  x.forEach(a=>{if(a.e.r=='Auxiliar'&&(d>=5||isN(a.k)))out.push(`${DAYS[d]}: el auxiliar no puede trabajar fin de semana ni de noche.`)})}
+  x.forEach(a=>{if(a.e.r=='Auxiliar'&&((d>=5&&!S.cfg.auxFinde)||(isN(a.k)&&!S.cfg.auxNoche)))out.push(`${DAYS[d]}: el auxiliar no puede trabajar ${d>=5&&!S.cfg.auxFinde?'en fin de semana':'de noche'}.`)})}
  covGaps().forEach((gp,d)=>gp.forEach(g=>{const h=(g[1]-g[0])/60;out.push(`${DAYS[d]}: sin cobertura de ${m2t(g[0])} a ${m2t(g[1])} (${fh(h)} h). Nadie en caja en ese horario.`)}));
  covOver().forEach((os,d)=>os.forEach(g=>out.push(`${DAYS[d]}: ${fh((g[1]-g[0])/60)} h sobrecubiertas en caja de ${m2t(g[0])} a ${m2t(g[1])} (coinciden dos turnos distintos; revisa si hace falta).`)));
  covR().forEach((r,d)=>{if(INT()&&r.x.length){r.gaps.forEach(g=>out.push(`${DAYS[d]}: la ventana del intermedio queda sin cubrir de ${m2t(g[0])} a ${m2t(g[1])}.`));r.over.forEach(g=>out.push(`${DAYS[d]}: dos intermedios coinciden de ${m2t(g[0])} a ${m2t(g[1])}.`))}});
@@ -967,8 +968,24 @@ function perCard(){const c=S.cfg,v=vista(),sel=(cur,o)=>o.map(([a,b])=>`<option 
  ${BASES.map(r=>`<div class="row">${r}: <input value="${esc(puNames()[r]||r)}" onchange="puRen('${r}',this.value)"></div>`).join('')}
  ${puExtra().map((p,i)=>`<div class="row"><input value="${esc(p.n)}" onchange="puEdit(${i},'n',this.value)"> funciona como <select onchange="puEdit(${i},'base',this.value)">${sel(p.base,BASES.map(r=>[r,esc(puNames()[r]||r)]))}</select><button class="b r" onclick="puDel(${i})">✕</button></div>`).join('')}
  <button class="b" onclick="puAdd()">➕ Agregar puesto</button></div>`}
-function viewCards(){const c=S.cfg;return `${perCard()}${rlCard()}<div class="card"><h3>Tienda</h3><div class="row">Nombre <input value="${esc(S.store)}" onchange="S.store=this.value;save();render()"></div></div>
- <div class="card"><h3>Jornada y reglas</h3><div class="row">${MODE=='43'?'Sección 4x3: todo el equipo trabaja 4 días y descansa 3. Cada día hay mañana (8–18), tarde (12–22) y noche (22–08). Sin turnos de 12 h, intermedio ni CEDIS.':'Jornada por defecto: 5 días de trabajo y 2 de descanso (5x2). A quien quieras en 6x1 (6 días de trabajo y 1 de descanso, hasta 48 h) cámbialo en «Empleados».'}</div>
+/* ----- Reglas editables: 6x1, auxiliar, intermedio y festivos ----- */
+function cedisTog(d,on){const L=new Set(S.cfg.cedis||[2,5]);on?L.add(d):L.delete(d);S.cfg.cedis=[...L];save();render()}
+function ferTog(i,on){const n=ferNames()[i],L=new Set(S.cfg.ferOff||[]);on?L.delete(n):L.add(n);S.cfg.ferOff=[...L];save();render()}
+function ferNames(){const y=new Date().getFullYear(),L=new Set();for(let i=0;i<366;i++){const b=ferBase(iso(new Date(y,0,1+i,12)));if(b)L.add(b)}return [...L]}
+function ferAdd(){const f=$('#ferf').value,n=$('#fern').value.trim();if(!f||!n)return alert('Escribe la fecha y el nombre.');S.cfg.ferExtra=[...(S.cfg.ferExtra||[]),{f,n,anual:$('#fera').checked}];save();render()}
+function ferDel(i){S.cfg.ferExtra.splice(i,1);save();render()}
+function regCard(){const c=S.cfg;return `<div class="card"><h3>Jornada: topes y excepciones</h3>
+ <div class="row" ${MODE=='43'?'hidden':''}>Máximo de horas semanales en 6x1 <input type="number" style="width:70px" value="${c.max6??46}" onchange="S.cfg.max6=+this.value||46;save();render()"></div>
+ <div class="row" ${MODE=='43'?'hidden':''}>Avisar si el auxiliar trabaja más de <input type="number" min="1" max="7" style="width:60px" value="${c.auxDays+1}" onchange="S.cfg.auxDays=Math.max(0,this.value-1);save();render()"> días</div>
+ <label class="row"><input type="checkbox" ${c.auxNoche?'checked':''} onchange="S.cfg.auxNoche=this.checked;save();render()"> El auxiliar puede trabajar de noche</label>
+ <label class="row"><input type="checkbox" ${c.auxFinde?'checked':''} onchange="S.cfg.auxFinde=this.checked;save();render()"> El auxiliar puede trabajar en fin de semana</label>
+ <div class="row" ${MODE=='43'?'hidden':''}>Avisar si falta el intermedio (CEDIS) en: ${DAYS.map((n,d)=>`<label class="ck"><input type="checkbox" ${(c.cedis||[2,5]).includes(d)?'checked':''} onchange="cedisTog(${d},this.checked)"> ${n}</label>`).join('')}</div></div>
+ <div class="card"><h3>Días festivos</h3><small>Desmarca los que no quieras que se muestren, o agrega los de tu tienda.</small>
+ <div>${ferNames().map((n,i)=>`<label class="ck"><input type="checkbox" ${(c.ferOff||[]).includes(n)?'':'checked'} onchange="ferTog(${i},this.checked)"> ${esc(n)}</label>`).join('')}</div>
+ ${(c.ferExtra||[]).map((f,i)=>`<div class="row">${esc(f.n)} <small>${esc(f.f)}${f.anual?' (cada año)':''}</small><button class="b r" onclick="ferDel(${i})">✕</button></div>`).join('')}
+ <div class="row"><input type="date" id="ferf"> <input id="fern" placeholder="Nombre"> <label><input type="checkbox" id="fera"> cada año</label> <button class="b" onclick="ferAdd()">➕ Agregar</button></div></div>`}
+function viewCards(){const c=S.cfg;return `${perCard()}${regCard()}${rlCard()}<div class="card"><h3>Tienda</h3><div class="row">Nombre <input value="${esc(S.store)}" onchange="S.store=this.value;save();render()"></div></div>
+ <div class="card"><h3>Jornada y reglas</h3><div class="row">${MODE=='43'?'Sección 4x3: todo el equipo trabaja 4 días y descansa 3. Cada día hay mañana (8–18), tarde (12–22) y noche (22–08). Sin turnos de 12 h, intermedio ni CEDIS.':'Jornada por defecto: 5 días de trabajo y 2 de descanso (5x2). A quien quieras en 6x1 (6 días de trabajo y 1 de descanso, hasta ${c.max6??46} h) cámbialo en «Empleados».'}</div>
  <div class="row">Horas semanales: mínimo <input type="number" style="width:70px" value="${c.min}" onchange="S.cfg.min=+this.value;save()"> máximo <input type="number" style="width:70px" value="${c.max}" onchange="S.cfg.max=+this.value;save()"></div>
  <div class="row">Descanso mínimo entre jornadas (h) <input type="number" style="width:70px" value="${c.rest}" onchange="S.cfg.rest=+this.value;save()"></div>
  <div class="row">Descanso mínimo después de un turno de noche (h) <small>(no aplica si el siguiente turno también es de noche)</small> <input type="number" style="width:70px" value="${c.restN}" onchange="S.cfg.restN=+this.value;save()"></div>
