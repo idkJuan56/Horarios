@@ -237,6 +237,13 @@ html[data-tam="chico"] .hs table{zoom:.85}html[data-tam="grande"] .hs table{zoom
 .hw{margin-left:auto;font-size:12px;padding:3px 9px;border-radius:99px;background:#8882}
 .hl{list-style:none;padding:0;margin:8px 0 0}.hl li{border-top:1px solid var(--bd);padding:7px 0;font-size:14px}.hd{color:var(--mu);margin-left:4px}.hl s{color:var(--mu)}
 .hm{background:none;border:0;padding:6px 0;color:var(--ac);font:inherit;font-weight:600;cursor:pointer;min-height:40px}.hr{display:block;width:100%;margin:6px 0 0}
+.wku{display:none}
+@media screen and (max-width:640px){
+ .wkb .wku{display:flex;gap:6px;justify-content:center;width:100%}
+ html:not([data-bar="normal"]) .wkb .wku{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 8px);width:max-content}
+ html:not([data-bar="normal"]) .wku .b{box-shadow:0 3px 10px #0003;font-size:14px;min-height:44px;padding:4px 12px}
+ html[data-bar="arriba"] .wkb .wku{bottom:auto;top:calc(100% + 8px)}
+}
 </style></head><body>
 <style>
 .dx{border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,92vw);max-height:86vh;overflow:auto;background:var(--cd);color:var(--tx);box-shadow:0 20px 50px #0005;text-align:center;font-family:system-ui,sans-serif}
@@ -369,7 +376,7 @@ const weekLabel=()=>'Semana del '+rangeLabel(S.week)+(isDraft()?' · 🧪 PRUEBA
 function draftTog(){if(!can('ed'))return;S.draft=S.draft||{};if(S.draft[S.week])delete S.draft[S.week];else S.draft[S.week]=1;save();render()}
 function weekBar(){const n=Math.round((new Date(S.week+'T12:00')-new Date(monday(iso(new Date()))+'T12:00'))/6048e5),
   rel=n==0?'Semana en curso':n==1?'Próxima semana':n==-1?'Semana pasada':n>1?'Dentro de '+n+' semanas':'Hace '+(-n)+' semanas';
- return `${isDraft()?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f;font-size:16px"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial, no lo tomes en cuenta.</span></div>':''}<div class="wkb"><button class="b" onclick="wkGo(-1)" title="Semana anterior">◀</button><div class="wkt"><small>${rel}</small><b>${weekLabel()}</b></div><button class="b" onclick="wkGo(1)" title="Semana siguiente">▶</button><input type="date" value="${S.week}" onchange="wkSet(this.value)" title="Ir a una fecha">${can('gn')?`<button class="b pri wkg" onclick="genAsk()" aria-label="Generar horario" title="Generar horario">⚡<small>Generar</small></button>`:''}</div>
+ return `${isDraft()?'<div class="note" style="border-left-color:#d97706;background:#fef3c7;color:#78350f;font-size:16px"><span><b>🧪 HORARIO DE PRUEBA</b> · Todavía no es el oficial, no lo tomes en cuenta.</span></div>':''}<div class="wkb"><button class="b" onclick="wkGo(-1)" title="Semana anterior">◀</button><div class="wkt"><small>${rel}</small><b>${weekLabel()}</b></div><button class="b" onclick="wkGo(1)" title="Semana siguiente">▶</button><input type="date" value="${S.week}" onchange="wkSet(this.value)" title="Ir a una fecha">${can('gn')?`<button class="b pri wkg" onclick="genAsk()" aria-label="Generar horario" title="Generar horario">⚡<small>Generar</small></button>`:''}${can('ed')&&(UNDO.length||REDO.length)?`<span class="wku"><button class="b" onclick="undo()" ${UNDO.length?'':'disabled'}>↩ Deshacer</button>${REDO.length?`<button class="b" onclick="redo()">↪ Rehacer</button>`:''}</span>`:''}</div>
  ${S.auto?'':`<div class="row"><button class="b" onclick="wkAuto()">Volver a la semana que toca</button></div>`}`}
 /* ===== Visitas y entregas (valores, CEDIS, proveedores…): se repiten cada semana y se comparten entre 5x2 y 4x3 en este navegador ===== */
 function visKey(){return 'oxxo_visitas_v1'}
@@ -523,7 +530,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab=='t
 /* ----- Vistas ----- */
 function render(){if((S.tab=='c'&&!can('cf'))||(S.tab=='v'&&!can('vs')))S.tab='h';document.body.classList.toggle('ro',isGuest()&&!canCell());const t2=$('#t2'),t3=$('#t3');{const sw=$('#sw52');if(sw&&sw.parentNode)sw.parentNode.style.display=isGuest()?'none':''}if(t2)t2.style.display=can('cf')?'':'none';if(t3)t3.style.display=can('vs')?'':'none';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+' | Horarios'+(MODE=='43'?' · 4x3':'');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';$('#t5').className=S.tab=='t'?'on':'';
  const sc=$('#hw .hs'),pos=sc&&[sc.scrollLeft,sc.scrollTop];document.body.style.overflow=FS&&S.tab=='h'?'hidden':'';
- $('#m').innerHTML=S.tab=='t'?viewT():S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(S.tab=='h'){ferMark();hoyMark()}if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack();if(document.getElementById('viz'))vizRefresh()}
+ $('#m').innerHTML=S.tab=='t'?viewT():S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(S.tab=='h'){ferMark();hoyMark()}if(S.tab=='a'&&ATB=='h'&&!LOGL&&Date.now()-LOGT>5000)logRefresh();if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack();if(document.getElementById('viz'))vizRefresh()}
 
 /* ----- Aviso de cambios para invitados: se compara cada semana (la actual y las próximas) con lo que el invitado vio la última vez (guardado solo en este dispositivo) ----- */
 let CHG=[];
@@ -944,10 +951,10 @@ function rlCard(){const R=RL(),chk=(k,t)=>`<label class="row" style="cursor:poin
  <button class="b" style="width:100%;margin-top:14px;padding:12px" onclick="bibAbrir()">🔎 Buscar en la biblioteca de reglas</button>
  <h4 class="rl-h">Mis reglas (${R.list.length})</h4>${R.list.map((r,x)=>`<div class="rl-row${r.on?'':' off'}"><input type="checkbox" aria-label="Activar regla" ${r.on?'checked':''} onchange="rlTog(${x},'on')"><div><span>${esc(rlText(r))}</span><small>${r.hard?'Obligatoria':'Preferida'}${r.on?'':' · apagada'}</small></div><button class="b g" onclick="rlEdit(${x})">Editar</button><button class="b g" onclick="rlDel(${x})">Quitar</button></div>`).join('')||'<small>Toca «+ Nueva regla» o busca una en la biblioteca.</small>'}</div>`}
 /* ----- Configuración por pestañas: reparte las tarjetas según su título ----- */
-let CFT=0;
+let CFT=0;try{CFT=+localStorage.getItem('oxxo_cft')||0}catch(e){}
 const CF_TABS=[['Reglas','Qué debe respetar el generador'],['Jornada','Horas, descansos y ajustes'],['Turnos','Nombres, horas y colores'],['Equipo','Empleados y puestos'],['General','Tienda y otras opciones']];
 const cfIdx=h=>/Reglas del generador/.test(h)?0:/Jornada|Ajuste de horas/.test(h)?1:/^Turnos/.test(h)?2:/^Empleados/.test(h)?3:4;
-function cfTab(n){CFT=n;document.querySelectorAll('.cf-nav button').forEach((b,k)=>{b.classList.toggle('on',k==n);b.setAttribute('aria-selected',k==n)});document.querySelectorAll('.cf-p').forEach((p,k)=>p.hidden=k!=n)}
+function cfTab(n){CFT=n;try{localStorage.setItem('oxxo_cft',n)}catch(e){}document.querySelectorAll('.cf-nav button').forEach((b,k)=>{b.classList.toggle('on',k==n);b.setAttribute('aria-selected',k==n)});document.querySelectorAll('.cf-p').forEach((p,k)=>p.hidden=k!=n)}
 function viewC(){const t=document.createElement('template');t.innerHTML=viewCards();const g=CF_TABS.map(()=>'');
  [...t.content.children].forEach(el=>{const h=el.querySelector('h3');g[cfIdx(h?h.textContent.replace(/^[^A-Za-zÁ-ú]+/,''):'')]+=el.outerHTML});
  const n=[RL().list.filter(r=>r.on).length,'',S.pre.filter(p=>!p.aus).length,S.emp.length,''];
@@ -1438,8 +1445,8 @@ setInterval(()=>{const c=cfgGet();if(c&&c.inv&&c.x&&Date.now()>c.x)kickOut('Tu t
 const devBox=h=>$('#md').innerHTML=`<div class="mb" onclick="if(event.target===this)cl()"><div class="mc">${h}</div></div>`;
 const durOpts=sel=>DURS.map((d,i)=>`<option value="${i}"${i==sel?' selected':''}>${d[0]}</option>`).join('');
 let ACC={list:null,t:0,link:'',ln:''};
-let AQ='',ATB='d';
-function accTab(t){ATB=t;document.querySelectorAll('[data-at]').forEach(x=>x.hidden=x.dataset.at!=t);document.querySelectorAll('.at .b').forEach(x=>x.className='b'+(x.dataset.t==t?' pri':' out'))}
+let AQ='',ATB='d';try{ATB=localStorage.getItem('oxxo_atb')||'d'}catch(e){}
+function accTab(t){ATB=t;try{localStorage.setItem('oxxo_atb',t)}catch(e){}if(t=='h'&&!LOGL)logRefresh();document.querySelectorAll('[data-at]').forEach(x=>x.hidden=x.dataset.at!=t);document.querySelectorAll('.at .b').forEach(x=>x.className='b'+(x.dataset.t==t?' pri':' out'))}
 function accFind(v){AQ=v.toLowerCase();document.querySelectorAll('.dv').forEach(x=>x.hidden=!x.dataset.n.includes(AQ))}
 function accRows(){const c=cfgGet()||{},a=ACC.list;if(!a)return '<p><small>'+(DDB?'Cargando…':'Conectando…')+'</small></p>';const now=Date.now();
  const isOn=d=>d.s&&now-d.s<150000,grp=d=>!d.inv?0:d.x&&d.x<=now?3:d.p?2:1;
@@ -1633,11 +1640,20 @@ function logLines(e){const x=e.x||[],tot=Math.max(e.c||0,x.length),open=!!LOGOPE
  return `<ul class="hl">${vis.map(logLine).join('')}</ul>${open&&tot>x.length?`<small>… y ${tot-x.length} más (ya no se guardaron)</small>`:''}${tot>N?`<button class="hm" onclick="logTog(${+e.t||0})">${open?'Ver menos':`Ver los ${tot} cambios`}</button>`:''}`}
 const logDia=t=>{const d=new Date(t),n=new Date();return d.toDateString()==n.toDateString()?'Hoy':d.toDateString()==new Date(n-864e5).toDateString()?'Ayer':d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})};
 function logCards(f,nm){let dia='';return f.map(e=>{const n=nm(e.d)||e.n||'Dispositivo',D=logDia(e.t),h=D!=dia?`<h4 class="hdia">${esc(D)}</h4>`:'',c=Math.max(e.c||0,(e.x||[]).length);dia=D;
- return `${h}<div class="hc"><div class="hch"><span class="hav">${esc([...n][0].toUpperCase())}</span><div><b>${esc(n)}</b><small>${new Date(e.t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}, ${c} cambio${c==1?'':'s'}</small></div><span class="hw">${esc(WKL(e.w))}${e.m=='43'?' (4x3)':''}</span></div>${logLines(e)}${e.b&&e.w&&(e.m||'')==MODE&&can('ed')?`<button class="b hr" onclick="logBack(${+e.t})">↩ Volver a como estaba antes</button>`:''}</div>`}).join('')}
+ return `${h}<div class="hc"><div class="hch"><span class="hav">${esc([...n][0].toUpperCase())}</span><div><b>${esc(n)}</b><small>${new Date(e.t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}, ${c} cambio${c==1?'':'s'}</small></div><span class="hw">${esc(WKL(e.w))}${e.m=='43'?' (4x3)':''}</span></div>${logLines(e)}${e.w&&(e.m||'')==MODE&&can('ed')?(e.b?`<button class="b hr" onclick="logBack(${+e.t})">↩ Deshacer desde aquí</button>`:(e.x||[]).some(logTurno)?`<button class="b hr" onclick="logRev(${+e.t})">↩ Deshacer estos turnos</button>`:''):''}</div>`}).join('')}
 /* Restaurar una semana a como estaba antes de un cambio del historial */
 function logBack(t){const e=(LOGL||[]).find(x=>x.t==t);if(!e||!e.b||!can('ed'))return;if(!wkOk(e.w))return alert('Tu acceso no incluye semanas anteriores.');
  ask('¿Regresar la '+WKL(e.w).toLowerCase()+' a como estaba antes de este cambio?\n\nTambién se quitan los cambios posteriores de esa semana. Puedes revertirlo con «Deshacer».',()=>{
   const o=JSON.parse(e.b);S.auto=false;loadWeek(e.w);snap();S.sch=o.sch||{};S.rest=o.rest||{};S.aus=o.aus||{};S.ev=Array.from({length:7},(_,k)=>(o.ev&&o.ev[k])||[]);S.msg='';LASTLOG=null;S.tab='h';save();render()},'Sí, restaurar')}
+/* Registros sin copia de la semana: se deshacen los turnos leyendo el texto del cambio */
+function logTurno(t){const m=t.match(/^(.*) · ([^:·]+): (.*) → (.*)$/);if(!m)return null;const e=S.emp.find(x=>x.n==m[1]),d=DAYS.indexOf(m[2]);if(!e||d<0)return null;
+ const val=v=>{if(v=='Descanso')return null;const r=v.match(/^(.*) (\d\d?):(\d\d)–(\d\d?):(\d\d)$/),p=r&&S.pre.find(x=>!x.aus&&x.n==r[1]);if(!p)return;const a=r[2]*60+ +r[3];let b=r[4]*60+ +r[5];if(b<=a)b+=1440;return{k:p.k,s:a,f:b}},o=val(m[3]),n=val(m[4]);
+ return o===undefined||n===undefined?null:{id:e.id,d,o,n}}
+function logRev(t){const e=(LOGL||[]).find(x=>x.t==t);if(!e||!can('ed'))return;if(!wkOk(e.w))return alert('Tu acceso no incluye semanas anteriores.');
+ ask('¿Deshacer los turnos de este registro en la '+WKL(e.w).toLowerCase()+'?\n\nSolo se tocan los que sigan igual que como quedaron.',()=>{
+  S.auto=false;loadWeek(e.w);snap();let n=0;const sig=c=>c?[c.k,c.s,c.f].join('|'):'';
+  e.x.map(logTurno).filter(Boolean).reverse().forEach(c=>{const L=S.sch[c.id]||(S.sch[c.id]=Array(7).fill(null));if(sig(L[c.d])==sig(c.n)){L[c.d]=c.o;n++}});
+  S.msg='';LASTLOG=null;S.tab='h';save();render();if(!n)alert('No se cambió nada: esos turnos ya se modificaron después.')},'Sí, deshacer')}
 function logRows(){const a=LOGL;if(!a)return '<p><small>Cargando…</small></p>';
  const nm=id=>{const f=(ACC.list||[]).find(x=>x[0]==id);return f?f[1].n:null};
  const devs=[...new Map(a.map(e=>[e.d,nm(e.d)||e.n||'Dispositivo'])).entries()],wks=[...new Set(a.map(e=>e.w).filter(Boolean))].sort().reverse();
