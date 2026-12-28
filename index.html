@@ -244,9 +244,21 @@ html[data-tam="chico"] .hs table{zoom:.85}html[data-tam="grande"] .hs table{zoom
  html:not([data-bar="normal"]) .wku .b{box-shadow:0 3px 10px #0003;font-size:14px;min-height:44px;padding:4px 12px}
  html[data-bar="arriba"] .wkb .wku{bottom:auto;top:calc(100% + 8px)}
 }
-.mc.vm{width:min(900px,96vw);max-height:90vh;display:flex;flex-direction:column}.vt{overflow:auto;min-height:0;margin-bottom:10px}
-.vt table{border-collapse:collapse;font-size:12px}.vt th,.vt td{border:1px solid var(--bd);padding:6px;min-width:84px;text-align:center}
-.vt th:first-child{position:sticky;left:0;background:var(--cd);text-align:left}.vt td.vc{background:#fde68a;color:#422006}.vt .vc s,.vt .vc b{display:block}.vt .vc s{opacity:.65}
+.vm{width:min(920px,100%);max-height:90vh;display:flex;flex-direction:column;background:var(--cd);color:var(--tx);border-radius:16px;overflow:hidden;box-shadow:0 24px 60px #0005}
+.vmb{padding:16px}.vhd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 16px 0}.vhd h3{margin:0;font-size:19px}.vhd small,.vres{color:var(--mu)}
+.vx2{width:40px;height:40px;border-radius:50%;border:1px solid var(--bd);background:none;color:inherit;cursor:pointer}.vres{padding:8px 16px 0;font-size:13px}
+.vseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:10px 16px;padding:4px;background:#8881;border-radius:10px}
+.vseg button{border:0;background:none;color:var(--mu);font:inherit;font-weight:600;min-height:38px;border-radius:8px;cursor:pointer}.vseg button.on{background:var(--cd);color:var(--tx);box-shadow:0 1px 4px #0002}
+.vbody{overflow:auto;min-height:0;padding:0 16px 16px}
+.vper{border:1px solid var(--bd);border-radius:12px;margin-bottom:10px;overflow:hidden}.vper header{all:unset;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#8881;font-size:14px}
+.vper header i{width:10px;height:10px;border-radius:50%}.vper header>span{margin-left:auto;color:var(--mu);font-size:13px}.vper em{font-style:normal;font-weight:700;margin-left:4px}.vper em.mas{color:#15803d}.vper em.men{color:#b91c1c}
+.vfila{display:grid;grid-template-columns:34px minmax(0,1fr) 14px minmax(0,1fr);gap:6px;align-items:center;padding:8px 12px;border-top:1px solid var(--bd)}.vd{font-weight:700;font-size:13px}.vfl{color:var(--mu);text-align:center}
+.vp2{display:flex;flex-direction:column;justify-content:center;min-height:42px;padding:4px 8px;border-radius:8px;border-left:4px solid var(--t);background:color-mix(in srgb,var(--t) 14%,transparent);font-size:12px;line-height:1.3;text-align:left}
+.vp2.off{border-left-style:dashed}.vp2.ant{opacity:.55}.vp2.ant b{text-decoration:line-through}
+.vt{overflow:auto}.vt table{border-collapse:separate;border-spacing:4px;font-size:12px}.vt th{padding:4px;color:var(--mu)}.vt td{min-width:92px;border-radius:10px}
+.vt th:first-child{position:sticky;left:0;background:var(--cd);text-align:left;color:var(--tx);z-index:1}.vt td.vc{outline:2px solid #f59e0b}.vnada{color:var(--mu);text-align:center}
+.vm [hidden]{display:none}
+@media(max-width:640px){.vmb{padding:0;align-items:flex-end}.vm{max-height:92vh;height:92vh;border-radius:18px 18px 0 0}}
 </style></head><body>
 <style>
 .dx{border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,92vw);max-height:86vh;overflow:auto;background:var(--cd);color:var(--tx);box-shadow:0 20px 50px #0005;text-align:center;font-family:system-ui,sans-serif}
@@ -1491,7 +1503,7 @@ function viewA(){const c=cfgGet();
  <div class="row" id="iv5" style="display:none">Empleado <select id="iv6">${S.emp.map(e=>`<option value="${esc(e.id)}">${esc(e.n)}</option>`).join('')}</select></div>
  <div class="row">Acceso por <select id="iv2">${durOpts(4)}</select> <button class="b" id="ivb" onclick="accMake()" ${MAKING?'disabled':''}>Crear enlace</button></div>
  ${ACC.link?`<div style="margin-top:8px"><small>✅ Enlace para «${esc(ACC.ln)}» (funciona en un solo dispositivo; mándalo por un medio privado):</small><input id="iv3" readonly style="width:100%;margin-top:4px" value="${esc(ACC.link)}" onclick="this.select()"><div class="row" style="margin-top:6px"><button class="b" onclick="devCopy()">📋 Copiar enlace</button><button class="b g" onclick="ACC.link='';render()">Ocultar</button></div></div>`:''}</div></div><div data-at="h"${ATB=='h'?'':' hidden'}><div class="card"><h3>📝 Historial de cambios <span style="float:right"><button class="b g" onclick="purgeDlg()">🧹 Purgar</button> <button class="b g" onclick="logRefresh()">↻ Actualizar</button></span></h3>
- <small>Quién movió qué y en qué semana. Se guardan los últimos cambios de todos los dispositivos (se borran solos a los 14 días).</small>
+ <small>Quién movió qué y en qué semana. Se guardan los últimos cambios de todos los dispositivos (se conservan hasta que tú los purgues).</small>
  <div id="alog">${logRows()}</div></div></div><div data-at="s"${ATB=='s'?'':' hidden'}><div class="card"><h3>📊 Uso de la base de datos <button class="b g" onclick="usageRefresh(true)" style="float:right">↻ Actualizar</button></h3><div id="aus">${usageHtml()}</div></div><div class="card"><h3>🛠 Conexión y seguridad</h3>
  <div class="row" style="margin-top:8px"><button class="b g" onclick="syncLink()">📋 Enlace de administrador</button><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button></div>
  <small>El enlace de administrador da acceso total y no vence: úsalo solo para tus propios dispositivos.</small>
@@ -1580,12 +1592,13 @@ async function logSend(){if(!LOGQ.length)return;const q=LOGQ.splice(0),c=cfgGet(
   else{k=now.toString(36).padStart(9,'0')+rid().slice(0,3);rec={t:now,d:id,n:MYN||myUA(),w:e.w,m:MODE,x:e.x.slice(0,150),c:e.x.length};if(e.b){rec.b=e.b;rec.a=e.a}LASTLOG={k,rec,w:e.w,at:now}}
   try{await fetch(logBase(c)+'/'+k+'.json',{method:'PUT',body:JSON.stringify(rec)})}catch(_){}}}
 async function logRefresh(){const c=cfgGet();if(!c||c.inv)return;LOGT=Date.now();
- try{const cut=await logCut(c);let r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&limitToLast=80&t='+Date.now(),NC);if(!r.ok)r=await fetch(logBase(c)+'.json?t='+Date.now(),NC);if(!r.ok)throw 0;const v=(await r.json())||{};
+ try{const cut=await logCut(c);let r=await fetch(logBase(c)+'.json?orderBy='+encodeURIComponent('"$key"')+'&limitToLast='+LOGN+'&t='+Date.now(),NC);if(!r.ok)r=await fetch(logBase(c)+'.json?t='+Date.now(),NC);if(!r.ok)throw 0;const v=(await r.json())||{};
   LOGL=Object.keys(v).sort().reverse().map(k=>v[k]).filter(e=>e&&typeof e=='object'&&(e.t||0)>cut)}catch(e){if(!LOGL)LOGL=[]}
  const el=$('#alog');if(el)el.innerHTML=logRows();logTrim()}
-let LTRIM=0;
-/* limpieza automática (solo el administrador, máx. una vez por hora): borra lo de más de 14 días y deja como máximo 200 entradas */
-async function logTrim(){if(Date.now()-LTRIM<36e5)return;LTRIM=Date.now();await logDel(14,false);await logCap(200)}
+let LTRIM=0,LOGN=80;
+function logMas(){LOGN+=80;logRefresh()}
+/* el historial no se borra solo: únicamente con «Purgar» */
+async function logTrim(){if(Date.now()-LTRIM<36e5)return;LTRIM=Date.now();}
 async function logCap(max){const c=cfgGet();if(!c||c.inv)return;try{const r=await fetch(logBase(c)+'.json?shallow=true&t='+Date.now(),NC);if(!r.ok)return;const ks=Object.keys((await r.json())||{}).sort(),ex=ks.slice(0,Math.max(0,ks.length-max));
  for(let i=0;i<ex.length;i+=300)await fetch(logBase(c)+'.json',{method:'PATCH',body:JSON.stringify(Object.fromEntries(ex.slice(i,i+300).map(k=>[k,null])))})}catch(e){}}
 /* borra entradas del historial más viejas que N días (0 = todo). mark=true deja la marca de purga para que nada viejo reaparezca */
@@ -1631,7 +1644,7 @@ function usageHtml(){const c=cfgGet();if(!c||c.inv)return '';
  <details class="ug-d" ${UG.open?'open':''} ontoggle="UG.open=this.open"><summary>Descargas por dispositivo (${devs.length})</summary>
  ${devs.map(([n,v])=>`<div class="ug-dev"><span>${esc(n)}</span><b>${fmtB(v)}</b><div><i style="width:${dl?v/dl*100:0}%"></i></div></div>`).join('')}</details>
  <p class="ug-fine">Cifras aproximadas: no incluyen el cifrado de la conexión ni los dispositivos con una versión anterior de la página.</p>`}
-function purgeDlg(){devBox(`<h3>🧹 Purgar historial</h3><p><small>Borra entradas del historial de cambios de la nube para liberar espacio. No toca tus horarios, empleados ni accesos. Sin esto, el historial ya se limpia solo: borra lo de más de 14 días y guarda como máximo 200 entradas.</small></p>
+function purgeDlg(){devBox(`<h3>🧹 Purgar historial</h3><p><small>Borra entradas del historial de cambios de la nube para liberar espacio. No toca tus horarios, empleados ni accesos. El historial ya no se borra solo. Lo que purgues ya no se podrá deshacer.</small></p>
  <select id="pg1" style="width:100%"><option value="14">Más de 14 días</option><option value="7">Más de 7 días</option><option value="1">Más de 1 día</option><option value="0">Todo el historial</option></select>
  <div class="row" style="margin-top:8px"><button class="b r" onclick="logPurge(+$('#pg1').value)">Purgar</button><button class="b g" onclick="cl()">Cancelar</button></div>`)}
 async function logPurge(days){const ok=await logDel(days);if(!ok){alert('No se pudo purgar. Revisa tu conexión e intenta de nuevo.');return}LASTLOG=null;LOGL=null;cl();logRefresh();alert(days?'Listo: se borró el historial de más de '+days+(days==1?' día.':' días.'):'Listo: se borró todo el historial.')}
@@ -1660,15 +1673,24 @@ function logRev(t){const e=(LOGL||[]).find(x=>x.t==t);if(!e||!can('ed'))return;i
 /* Copia ligera de una semana (sin la semana anterior) y vista antes / después */
 function logCopia(j){const o=j?JSON.parse(j):{};delete o.prevSch;return JSON.stringify(o)}
 function logVer(t){const e=(LOGL||[]).find(x=>x.t==t);if(!e||!e.b)return;const A=JSON.parse(e.b),D=JSON.parse(e.a||'{}');
- const cel=(w,id,d)=>{const au=((w.aus||{})[id]||[])[d];if(au){const p=S.pre.find(x=>x.aus&&x.k==au);return p?p.n:'Ausencia'}const c=((w.sch||{})[id]||[])[d];if(c){const p=S.pre.find(x=>x.k==c.k);return (p?p.n:'Turno')+' '+m2t(c.s)+'–'+m2t(c.f)}return ((w.rest||{})[id]||[])[d]?'Descanso fijo':'Descanso'};
- let n=0;const filas=S.emp.map(m=>`<tr><th>${esc(m.n)}</th>${DAYS.map((_,d)=>{const x=cel(A,m.id,d),y=cel(D,m.id,d);if(x==y)return `<td>${esc(y)}</td>`;n++;return `<td class="vc"><s>${esc(x)}</s><b>${esc(y)}</b></td>`}).join('')}</tr>`).join('');
- $('#md').innerHTML=`<div class="mb"><div class="mc vm"><h3>${esc(WKL(e.w))}</h3><p><small>${n} casilla${n==1?'':'s'} con cambios. Tachado: antes. En negritas: después.</small></p><div class="vt"><table><tr><th></th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr>${filas}</table></div><button class="b" onclick="cl()">Cerrar</button></div></div>`}
+ const info=(w,id,d)=>{const au=((w.aus||{})[id]||[])[d];if(au){const p=S.pre.find(x=>x.aus&&x.k==au)||{};return{n:p.n||'Ausencia',h:'',c:p.c}}const c=((w.sch||{})[id]||[])[d];if(c){const p=S.pre.find(x=>x.k==c.k)||{};return{n:p.n||'Turno',h:m2t(c.s)+'–'+m2t(c.f),c:p.c}}return{n:((w.rest||{})[id]||[])[d]?'Descanso fijo':'Descanso',h:'',c:''}};
+ const chip=(x,cls)=>`<span class="vp2 ${cls||''} ${x.c?'':'off'}" style="--t:${esc(x.c||'#94a3b8')}"><b>${esc(x.n)}</b>${x.h?`<small>${x.h}</small>`:''}</span>`;
+ const hs=(w,id)=>((w.sch||{})[id]||[]).reduce((t,c)=>t+hrs(c),0);
+ const P=S.emp.map(m=>({m,c:DAYS.map((_,d)=>{const x=info(A,m.id,d),y=info(D,m.id,d);return{d,x,y,ch:x.n!=y.n||x.h!=y.h}}),h0:hs(A,m.id),h1:hs(D,m.id)}));
+ const mod=P.filter(p=>p.c.some(c=>c.ch)),n=mod.reduce((t,p)=>t+p.c.filter(c=>c.ch).length,0);
+ const lista=mod.map(p=>{const df=p.h1-p.h0;return `<section class="vper"><header><i style="background:${esc(p.m.c)}"></i><b>${esc(p.m.n)}</b><span>${p.h0} h → <b>${p.h1} h</b>${df?` <em class="${df>0?'mas':'men'}">${df>0?'+':''}${+df.toFixed(1)}</em>`:''}</span></header>${p.c.filter(c=>c.ch).map(c=>`<div class="vfila"><span class="vd">${DAYS[c.d]}</span>${chip(c.x,'ant')}<span class="vfl" aria-label="cambió a">→</span>${chip(c.y)}</div>`).join('')}</section>`}).join('')||'<p class="vnada">Los turnos quedaron igual. Este cambio fue en eventos o notas.</p>';
+ const tabla=k=>`<div class="vt" data-vv="${k}" hidden><table><tr><th>Equipo</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr>${P.map(p=>`<tr><th>${esc(p.m.n)}</th>${p.c.map(c=>`<td class="${c.ch?'vc':''}">${chip(c[k])}</td>`).join('')}</tr>`).join('')}</table></div>`;
+ $('#md').innerHTML=`<div class="mb vmb"><div class="vm" role="dialog" aria-label="Antes y después"><div class="vhd"><div><h3>${esc(WKL(e.w))}</h3><small>${esc(e.n||'Dispositivo')}, ${esc(fmtT(e.t))}</small></div><button class="vx2" onclick="cl()" aria-label="Cerrar">✕</button></div>
+ <div class="vres">${n} cambio${n==1?'':'s'} en ${mod.length} persona${mod.length==1?'':'s'}</div>
+ <div class="vseg">${[['l','Cambios'],['x','Antes'],['y','Después']].map(([k,l])=>`<button data-k="${k}" class="${k=='l'?'on':''}" onclick="logVista('${k}')">${l}</button>`).join('')}</div>
+ <div class="vbody"><div data-vv="l">${lista}</div>${tabla('x')}${tabla('y')}</div></div></div>`}
+function logVista(k){document.querySelectorAll('[data-vv]').forEach(x=>x.hidden=x.dataset.vv!=k);document.querySelectorAll('.vseg button').forEach(b=>b.classList.toggle('on',b.dataset.k==k))}
 function logRows(){const a=LOGL;if(!a)return '<p><small>Cargando…</small></p>';
  const nm=id=>{const f=(ACC.list||[]).find(x=>x[0]==id);return f?f[1].n:null};
  const devs=[...new Map(a.map(e=>[e.d,nm(e.d)||e.n||'Dispositivo'])).entries()],wks=[...new Set(a.map(e=>e.w).filter(Boolean))].sort().reverse();
  const f=a.filter(e=>(!LOGF.d||e.d==LOGF.d)&&(!LOGF.w||e.w==LOGF.w));
  const sel=`<div class="row"><select onchange="LOGF.d=this.value;$('#alog').innerHTML=logRows()"><option value="">Todos los dispositivos</option>${devs.map(([id,n])=>`<option value="${esc(id)}"${LOGF.d==id?' selected':''}>${esc(n)}</option>`).join('')}</select><select onchange="LOGF.w=this.value;$('#alog').innerHTML=logRows()"><option value="">Todas las semanas</option>${wks.map(w=>`<option value="${esc(w)}"${LOGF.w==w?' selected':''}>${esc(WKL(w))}</option>`).join('')}</select></div>`;
- return sel+(logCards(f,nm)||'<p><small>Aún no hay cambios registrados (solo se anotan los que se hagan desde ahora).</small></p>')}
+ return sel+(logCards(f,nm)||'<p><small>Aún no hay cambios registrados (solo se anotan los que se hagan desde ahora).</small></p>')+(a.length>=LOGN?'<button class="b" style="order:9" onclick="logMas()">Cargar registros más antiguos</button>':'')}
 /* Aviso de cambios ajenos: texto al centro, estilo chat de videojuego (el más nuevo abajo y más claro; los anteriores suben y se apagan) */
 function logToast(t){let f=document.getElementById('lfeed');if(!f){f=document.createElement('div');f.id='lfeed';document.body.appendChild(f)}
  const l=document.createElement('div');l.className='ll';l.textContent=t;f.appendChild(l);
