@@ -231,6 +231,12 @@ html[data-tam="chico"] .hs table{zoom:.85}html[data-tam="grande"] .hs table{zoom
  .wkb .wkg{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.wkg small{font-size:10px}
  html:not([data-bar="normal"]) .wkb{gap:4px}html:not([data-bar="normal"]) .wkb .b{min-width:46px;padding:4px 6px}
 }
+.hdia{margin:18px 0 6px;font-size:14px}.hdia::first-letter{text-transform:uppercase}
+.hc{border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0}.hch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hch small{display:block;color:var(--mu)}
+.hav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#fff;font-weight:700}
+.hw{margin-left:auto;font-size:12px;padding:3px 9px;border-radius:99px;background:#8882}
+.hl{list-style:none;padding:0;margin:8px 0 0}.hl li{border-top:1px solid var(--bd);padding:7px 0;font-size:14px}.hd{color:var(--mu);margin-left:4px}.hl s{color:var(--mu)}
+.hm{background:none;border:0;padding:6px 0;color:var(--ac);font:inherit;font-weight:600;cursor:pointer;min-height:40px}.hr{display:block;width:100%;margin:6px 0 0}
 </style></head><body>
 <style>
 .dx{border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,92vw);max-height:86vh;overflow:auto;background:var(--cd);color:var(--tx);box-shadow:0 20px 50px #0005;text-align:center;font-family:system-ui,sans-serif}
@@ -1475,7 +1481,7 @@ function viewA(){const c=cfgGet();
  <div class="row" id="iv5" style="display:none">Empleado <select id="iv6">${S.emp.map(e=>`<option value="${esc(e.id)}">${esc(e.n)}</option>`).join('')}</select></div>
  <div class="row">Acceso por <select id="iv2">${durOpts(4)}</select> <button class="b" id="ivb" onclick="accMake()" ${MAKING?'disabled':''}>Crear enlace</button></div>
  ${ACC.link?`<div style="margin-top:8px"><small>✅ Enlace para «${esc(ACC.ln)}» (funciona en un solo dispositivo; mándalo por un medio privado):</small><input id="iv3" readonly style="width:100%;margin-top:4px" value="${esc(ACC.link)}" onclick="this.select()"><div class="row" style="margin-top:6px"><button class="b" onclick="devCopy()">📋 Copiar enlace</button><button class="b g" onclick="ACC.link='';render()">Ocultar</button></div></div>`:''}</div></div><div data-at="h"${ATB=='h'?'':' hidden'}><div class="card"><h3>📝 Historial de cambios <span style="float:right"><button class="b g" onclick="purgeDlg()">🧹 Purgar</button> <button class="b g" onclick="logRefresh()">↻ Actualizar</button></span></h3>
- <small>Quién movió qué y en qué semana. Se guardan los últimos cambios de todos los dispositivos (se borran solos a los 30 días).</small>
+ <small>Quién movió qué y en qué semana. Se guardan los últimos cambios de todos los dispositivos (se borran solos a los 14 días).</small>
  <div id="alog">${logRows()}</div></div></div><div data-at="s"${ATB=='s'?'':' hidden'}><div class="card"><h3>📊 Uso de la base de datos <button class="b g" onclick="usageRefresh(true)" style="float:right">↻ Actualizar</button></h3><div id="aus">${usageHtml()}</div></div><div class="card"><h3>🛠 Conexión y seguridad</h3>
  <div class="row" style="margin-top:8px"><button class="b g" onclick="syncLink()">📋 Enlace de administrador</button><button class="b g" onclick="syncOff()">Desconectar este dispositivo</button></div>
  <small>El enlace de administrador da acceso total y no vence: úsalo solo para tus propios dispositivos.</small>
@@ -1621,12 +1627,13 @@ function purgeDlg(){devBox(`<h3>🧹 Purgar historial</h3><p><small>Borra entrad
 async function logPurge(days){const ok=await logDel(days);if(!ok){alert('No se pudo purgar. Revisa tu conexión e intenta de nuevo.');return}LASTLOG=null;LOGL=null;cl();logRefresh();alert(days?'Listo: se borró el historial de más de '+days+(days==1?' día.':' días.'):'Listo: se borró todo el historial.')}
 let LOGOPEN={};
 function logTog(t){LOGOPEN[t]=!LOGOPEN[t];$('#alog').innerHTML=logRows()}
-function logLines(e){const x=e.x||[],tot=Math.max(e.c||0,x.length),open=!!LOGOPEN[e.t],N=5,vis=open?x:x.slice(0,N),rest=tot-vis.length;
- let h='<small>'+vis.map(esc).join('<br>')+'</small>';
- if(open&&tot>N)h='<div style="max-height:60vh;overflow-y:auto;padding-right:4px;margin-top:2px">'+h+(tot>x.length?'<br><small>… y '+(tot-x.length)+' más (ya no se guardaron en el historial)</small>':'')+'</div>';
- if(!open&&rest>0)h+='<br><small>… y '+rest+' cambios más</small>';
- if(tot>N)h+='<br><button class="b g" style="margin-top:4px" onclick="logTog('+(+e.t||0)+')">'+(open?'▲ Ver menos':'▼ Ver los '+tot+' cambios')+'</button>';
- return h}
+function logLine(t){const m=t.match(/^(.*?) · ([^:·]+): (.*)$/);if(!m)return `<li>${esc(t)}</li>`;const [,q,d,c]=m,v=c.split(' → ');
+ return `<li><b>${esc(q)}</b> <span class="hd">${esc(d)}</span><div>${v.length==2?`<s>${esc(v[0])}</s> <span aria-label="cambió a">→</span> <strong>${esc(v[1])}</strong>`:esc(c)}</div></li>`}
+function logLines(e){const x=e.x||[],tot=Math.max(e.c||0,x.length),open=!!LOGOPEN[e.t],N=3,vis=open?x:x.slice(0,N);
+ return `<ul class="hl">${vis.map(logLine).join('')}</ul>${open&&tot>x.length?`<small>… y ${tot-x.length} más (ya no se guardaron)</small>`:''}${tot>N?`<button class="hm" onclick="logTog(${+e.t||0})">${open?'Ver menos':`Ver los ${tot} cambios`}</button>`:''}`}
+const logDia=t=>{const d=new Date(t),n=new Date();return d.toDateString()==n.toDateString()?'Hoy':d.toDateString()==new Date(n-864e5).toDateString()?'Ayer':d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})};
+function logCards(f,nm){let dia='';return f.map(e=>{const n=nm(e.d)||e.n||'Dispositivo',D=logDia(e.t),h=D!=dia?`<h4 class="hdia">${esc(D)}</h4>`:'',c=Math.max(e.c||0,(e.x||[]).length);dia=D;
+ return `${h}<div class="hc"><div class="hch"><span class="hav">${esc([...n][0].toUpperCase())}</span><div><b>${esc(n)}</b><small>${new Date(e.t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}, ${c} cambio${c==1?'':'s'}</small></div><span class="hw">${esc(WKL(e.w))}${e.m=='43'?' (4x3)':''}</span></div>${logLines(e)}${e.b&&e.w&&(e.m||'')==MODE&&can('ed')?`<button class="b hr" onclick="logBack(${+e.t})">↩ Volver a como estaba antes</button>`:''}</div>`}).join('')}
 /* Restaurar una semana a como estaba antes de un cambio del historial */
 function logBack(t){const e=(LOGL||[]).find(x=>x.t==t);if(!e||!e.b||!can('ed'))return;if(!wkOk(e.w))return alert('Tu acceso no incluye semanas anteriores.');
  ask('¿Regresar la '+WKL(e.w).toLowerCase()+' a como estaba antes de este cambio?\n\nTambién se quitan los cambios posteriores de esa semana. Puedes revertirlo con «Deshacer».',()=>{
@@ -1636,7 +1643,7 @@ function logRows(){const a=LOGL;if(!a)return '<p><small>Cargando…</small></p>'
  const devs=[...new Map(a.map(e=>[e.d,nm(e.d)||e.n||'Dispositivo'])).entries()],wks=[...new Set(a.map(e=>e.w).filter(Boolean))].sort().reverse();
  const f=a.filter(e=>(!LOGF.d||e.d==LOGF.d)&&(!LOGF.w||e.w==LOGF.w));
  const sel=`<div class="row"><select onchange="LOGF.d=this.value;$('#alog').innerHTML=logRows()"><option value="">Todos los dispositivos</option>${devs.map(([id,n])=>`<option value="${esc(id)}"${LOGF.d==id?' selected':''}>${esc(n)}</option>`).join('')}</select><select onchange="LOGF.w=this.value;$('#alog').innerHTML=logRows()"><option value="">Todas las semanas</option>${wks.map(w=>`<option value="${esc(w)}"${LOGF.w==w?' selected':''}>${esc(WKL(w))}</option>`).join('')}</select></div>`;
- return sel+(f.map(e=>`<div style="border-left:3px solid #e30613;padding:2px 8px;margin:8px 0"><b>${esc(nm(e.d)||e.n||'Dispositivo')}</b> <small>· ${esc(fmtT(e.t))} · ${esc(WKL(e.w))}${e.m=='43'?' · 4x3':''}</small><br>${logLines(e)}${e.b&&e.w&&(e.m||'')==MODE&&can('ed')?`<br><button class="b" onclick="logBack(${e.t})">↩ Volver a como estaba antes</button>`:''}</div>`).join('')||'<p><small>Aún no hay cambios registrados (solo se anotan los que se hagan desde ahora).</small></p>')}
+ return sel+(logCards(f,nm)||'<p><small>Aún no hay cambios registrados (solo se anotan los que se hagan desde ahora).</small></p>')}
 /* Aviso de cambios ajenos: texto al centro, estilo chat de videojuego (el más nuevo abajo y más claro; los anteriores suben y se apagan) */
 function logToast(t){let f=document.getElementById('lfeed');if(!f){f=document.createElement('div');f.id='lfeed';document.body.appendChild(f)}
  const l=document.createElement('div');l.className='ll';l.textContent=t;f.appendChild(l);
