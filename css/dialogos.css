@@ -1,0 +1,9 @@
+.dx{border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,92vw);max-height:86vh;overflow:auto;background:var(--cd);color:var(--tx);box-shadow:0 20px 50px #0005;text-align:center;font-family:system-ui,sans-serif}
+.dx::backdrop{background:#0009}
+.dx i{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin:0 auto 12px;border-radius:50%;font:700 24px system-ui,sans-serif;font-style:normal;color:#fff;background:var(--c)}
+.dx h3{margin:0 0 6px;font-size:18px}
+.dx p{margin:0 0 20px;font-size:14px;line-height:1.5;color:var(--mu);white-space:pre-line;overflow-wrap:anywhere}
+.dx div{display:flex;flex-direction:column;gap:8px}
+.dx button{min-height:44px;border:1px solid var(--bd);border-radius:10px;background:transparent;color:var(--tx);font:600 15px system-ui,sans-serif;cursor:pointer}
+.dx button.si{background:var(--ac);border-color:var(--ac);color:#fff}
+.dx button:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
