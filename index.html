@@ -1133,7 +1133,7 @@ function gen(){snap();S.cfg.days=5;TIMEUP=TOUT=false;TLIM=Date.now()+GEN_MS;cons
   const capD=slots.map(x=>nM-x);if(capD.some(x=>x<0))return[];const exact=B.cap==B.req,J21=MODE=='43'&&RPAT()=='j21';
   const encI=main.map((e,i)=>i).filter(i=>main[i].r=='Encargado'),ayI=main.map((e,i)=>i).filter(i=>main[i].r=='Ayudante'),nE=encI.length,nA=ayI.length;
   const encLim=slots.map((_,d)=>(sl[d].some(x=>x.enc)||(RL().encD&&nE>=2&&d<6))?nE-1:nE),ayLim=slots.map((_,d)=>(!B.encN&&sl[d].some(x=>isN(x.k)&&x.noenc))?nA-1:nA);
-  const tr=main.map(prevTrail),recW=main.map(e=>{let c=0;for(let w=1;w<=FAIRN;w++){const x=S.weeks[addDays(S.week,-7*w)];if(x)((x.sch||{})[e.id]||[]).forEach((q,d)=>{if(q&&d>=5)c++})}return c});
+  const tr=main.map(prevTrail),recW=main.map(e=>{let c=0;for(let w=1;w<=FAIRN;w++){const x=S.weeks[addDays(S.week,-7*w)]||otherPrev(addDays(S.week,-7*(w-1)));/* si esa semana se hizo en la otra sección, también cuenta */if(x)((x.sch||{})[e.id]||[]).forEach((q,d)=>{if(q&&d>=5)c++})}return c});
   const opts=[];
   for(let i=0;i<nM;i++){const e=main[i],L=7-Dv[i];if(L<=0){opts.push([{R:[],c:0,sc:0,w:0}]);continue}if(L>5)return[];
    let Wm=0,Fm=0;fxMain.forEach(f=>{if(f.i==i)Wm|=1<<f.d});for(let d=0;d<7;d++)if(((B.useFx&&((S.rest||{})[e.id]||[])[d]))||ausOf(e.id,d)||rlOff(e,d))Fm|=1<<d;
@@ -1143,7 +1143,10 @@ function gen(){snap();S.cfg.days=5;TIMEUP=TOUT=false;TLIM=Date.now()+GEN_MS;cons
     /* regla «2 juntos + 1 aparte» (3 juntos solo si tiene 3 noches): '21' = un par y uno suelto (ideal), '3' = los tres juntos (se usa con 3 noches), 'x' = fuera de la regla */
     if(J21&&L==3){const mer=b.runs[0]&&b.runs[0][0]==0&&tr[i]>0?b.runs[0].length+tr[i]:0;
      if(b.blocks==1){t='3';c=2}else if(b.runs.length==2&&mer<=3){t='21';c=0}else{t='x';c=10}}
-    all.push({R,c,t,sc:0,w:R.filter(d=>d>=5).length})}
+    /* cambio 5x2 ↔ 4x3: evita juntar más de 5 días seguidos de trabajo entre la semana anterior y esta */
+    let wt=0;const pa=(S.prevSch||{})[e.id]||[];while(wt<7&&pa[6-wt])wt++;
+    const sc=S.prevFrom&&wt&&R.length?Math.max(0,wt+R[0]-5)*8:0;
+    all.push({R,c,t,sc,w:R.filter(d=>d>=5).length})}
    if(!all.length)return[];const mc=Math.min(...all.map(o=>o.c));let keep=J21&&L==3?all.filter(o=>o.c<=Math.max(2,mc)):all.filter(o=>o.c==mc);
    if(J21)keep=keep.map(o=>[Math.random(),o]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);opts.push(keep)}
   /* ¿se pueden repartir las 7 noches entre los que trabajan cada día, dentro del mínimo y máximo de noches de cada quien? (solo se revisa si no hay noches fijas) */
@@ -1191,7 +1194,7 @@ function gen(){snap();S.cfg.days=5;TIMEUP=TOUT=false;TLIM=Date.now()+GEN_MS;cons
    return{cells:pick.map((p,j)=>opts[j][p]),c:cur.c,h:cur.h,adj:pick.filter(p=>p>0).length}};
   /* reparto parejo de noches: entre quienes pueden hacer noche, la diferencia es de 1 como máximo; la noche «extra» le toca a quien menos noches hizo en las últimas 4 semanas */
   const mkNb=withWk=>{const nM=main.length,E=main.map((e,i)=>i).filter(i=>main[i].r!='Encargado'),
-    recOf=f=>main.map(e=>{let c=0;for(let w=1;w<=FAIRN;w++){const x=S.weeks[addDays(S.week,-7*w)];if(x)((x.sch||{})[e.id]||[]).forEach((q,d)=>{if(q&&f(q,d))c++})}return c}),
+    recOf=f=>main.map(e=>{let c=0;for(let w=1;w<=FAIRN;w++){const x=S.weeks[addDays(S.week,-7*w)]||otherPrev(addDays(S.week,-7*(w-1)));/* si esa semana se hizo en la otra sección, también cuenta */if(x)((x.sch||{})[e.id]||[]).forEach((q,d)=>{if(q&&f(q,d))c++})}return c}),
     split=(idx,N,rec)=>{const base=Math.floor(N/idx.length),ex=N-base*idx.length,hi=main.map(()=>99),lo=main.map(()=>0);
      idx.forEach(i=>{hi[i]=base;lo[i]=base});idx.map(i=>[i,rec[i]+Math.random()*.5]).sort((x,y)=>x[1]-y[1]).slice(0,ex).forEach(([i])=>{hi[i]=base+1;lo[i]=base+1});return{hi,lo}};
    const o={hi:main.map(()=>99),lo:main.map(()=>0),nOn:false};
