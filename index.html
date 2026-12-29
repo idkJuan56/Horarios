@@ -293,6 +293,22 @@ body.dk .hoy .s52{color:#fda4af}body.dk .hoy .s43{color:#c4b5fd}
 .hoy .tr .pg{position:absolute;left:0;right:0;bottom:0;margin:0;border-radius:0}
 .hoy .gt{border-radius:14px;padding:14px}.hoy .gl{height:18px;border-radius:99px;background:repeating-linear-gradient(90deg,var(--bd) 0 1px,transparent 1px 25%),var(--bg)}.hoy .gl i{border-radius:99px}
 .hoy .al{border-radius:10px;padding:10px 14px}.hoy .card{border-radius:14px}
+/* ----- Visitas ----- */
+.vis .vhero{background:linear-gradient(150deg,#115e59,#0f766e 55%,#0e7490);color:#fff;border-radius:20px;padding:18px}.vis h2{margin:0;font-size:22px}.vis .vhero p{margin:4px 0 12px;color:#ccfbf1;font-size:13px}
+.vis .vk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.vis .vk div{background:#ffffff1a;border-radius:12px;padding:8px;text-align:center}.vis .vk b{display:block;font-size:22px}
+.vis h3{margin:22px 0 8px;font-size:15px;color:var(--ac)}
+.vis .vweek{display:grid;grid-template-columns:repeat(7,minmax(58px,1fr));gap:4px;overflow-x:auto}.vis .vday{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:6px 3px;text-align:center;display:flex;flex-direction:column;gap:4px;min-width:0}
+.vis .vday.hy{border:2px solid var(--ac)}.vis .vday b{font-size:12px}.vis .vday i{color:var(--mu)}.vis .vday span{border-bottom:3px solid;font-size:18px;padding-bottom:2px;min-width:0}.vis .vday small{display:block;font-size:10px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vis .vadd,.vis .vcard{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin:10px 0}.vis summary{cursor:pointer;font-weight:700}
+.vis .vpre{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.vis .vpre button:not(.x){background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-left:4px solid var(--vc);border-radius:10px;padding:8px 10px;cursor:pointer;display:inline-flex;gap:6px}
+.vis .vnew{display:flex;gap:6px}.vis .vnew input{flex:1;min-width:0}
+.vis .vtop{display:flex;align-items:center;gap:12px}.vis .vico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--vc) 18%,transparent);flex:none}
+.vis .vnm{flex:1;min-width:0}.vis .vnm b{display:block}.vis .vnm small,.vis .vtop em{color:var(--mu);font-size:12px;font-style:normal}
+.vis .vdays{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0}.vis .vdays button{background:var(--bg);color:var(--mu);border:1px solid var(--bd);border-radius:10px;padding:9px 0;font-size:12px;font-weight:700;cursor:pointer}.vis .vdays button.on{background:var(--ac);border-color:var(--ac);color:#fff}body.dk .vis .vdays button.on{color:#042f2a}
+.vis .vwarn{color:#d97706;font-size:12px;font-weight:700;margin-bottom:8px}.vis .vcard summary{font-size:13px;color:var(--ac)}
+.vis .vf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.vis .vf label{font-size:12px;color:var(--mu);min-width:0}.vis .vf input{display:block;width:100%;box-sizing:border-box;margin-top:3px}
+.vis .vck{display:block;font-size:13px}.vis .vact{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.vis .vdel{color:#dc2626;margin-left:auto}
+.vis .vnote,.vis .vempty{color:var(--mu);font-size:12px}
 </style></head><body>
 <style>
 .dx{border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,92vw);max-height:86vh;overflow:auto;background:var(--cd);color:var(--tx);box-shadow:0 20px 50px #0005;text-align:center;font-family:system-ui,sans-serif}
@@ -507,7 +523,7 @@ const cmpCols=e=>{if(!hasPrevH())return'';const p=statP(e).h,n=stat(e).h,df=n-p,
 const stat=e=>{const a=S.sch[e.id]||[];return{d:a.filter(Boolean).length,h:a.reduce((t,c)=>t+hrs(c),0)}};
 let FS=false;function hwFsTog(){FS=!FS;render()}
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&FS&&!$('#md').innerHTML.trim()&&!document.getElementById('viz'))hwFsTog()});
-async function modeSet(m){if(isGuest())return;if(m==MODE){if(S.tab=='t')tab('h');return}if(S.tab=='t')S.tab='h';if(lsT)lsNow();clearTimeout(cSaveT);cSaveT=null;
+async function modeSet(m){if(isGuest())return;if(m==MODE){if(S.tab=='t'||S.tab=='v')tab('h');return}if(S.tab=='t'||S.tab=='v')S.tab='h';if(lsT)lsNow();clearTimeout(cSaveT);cSaveT=null;
  if(CLOUD){try{await cloudFlush();while(cBusy)await new Promise(r=>setTimeout(r,80))}catch(e){}}
  try{const c=cfgGet();if(c&&!c.inv&&DDB){const r=await DDB.collection('').get(),ps=[];r.forEach(x=>{const d=x.data();if(d&&d.inv)ps.push(DDB.doc(x.id+'/sec').set(m).catch(()=>{}))});await Promise.all(ps)}}catch(e){}
  try{localStorage.setItem(MK,m);localStorage.setItem('oxxo_week_sw',S.auto?'':S.week);localStorage.setItem('oxxo_tab_sw',S.tab)}catch(e){}location.reload()}
@@ -609,7 +625,7 @@ setInterval(tdTick,1000);
 ['visibilitychange','focus','pageshow'].forEach(ev=>(ev=='visibilitychange'?document:window).addEventListener(ev,()=>tdTick(true)));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab=='t'&&TDO==0&&!$('#md').innerHTML.trim())$('#m').innerHTML=viewT()});
 /* ----- Vistas ----- */
-function render(){if((S.tab=='c'&&!can('cf'))||(S.tab=='v'&&!can('vs')))S.tab='h';document.body.classList.toggle('ro',isGuest()&&!canCell());const t2=$('#t2'),t3=$('#t3');{const sw=$('#sw52');if(sw&&sw.parentNode)sw.parentNode.style.display=isGuest()?'none':''}if(t2)t2.style.display=can('cf')?'':'none';if(t3)t3.style.display=can('vs')?'':'none';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+(S.tab=='t'?' | Hoy':' | Horarios'+(MODE=='43'?' · 4x3':''));document.body.classList.toggle('th',S.tab=='t');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';$('#t5').className=S.tab=='t'?'on':'';
+function render(){if((S.tab=='c'&&!can('cf'))||(S.tab=='v'&&!can('vs')))S.tab='h';document.body.classList.toggle('ro',isGuest()&&!canCell());const t2=$('#t2'),t3=$('#t3');{const sw=$('#sw52');if(sw&&sw.parentNode)sw.parentNode.style.display=isGuest()?'none':''}if(t2)t2.style.display=can('cf')?'':'none';if(t3)t3.style.display=can('vs')?'':'none';ensureAus();visEnsure();document.body.classList.toggle('dk',S.dk);$('#ttl').textContent=S.store+(S.tab=='t'?' | Hoy':S.tab=='v'?' | Visitas':' | Horarios'+(MODE=='43'?' · 4x3':''));document.body.classList.toggle('th',S.tab=='t'||S.tab=='v');document.body.classList.toggle('m43',MODE=='43');$('#sw52').className=MODE=='52'?'on':'';$('#sw43').className=MODE=='43'?'on':'';$('#t1').className=S.tab=='h'?'on':'';$('#t2').className=S.tab=='c'?'on':'';$('#t3').className=S.tab=='v'?'on':'';$('#t4').className=S.tab=='a'?'on':'';$('#t5').className=S.tab=='t'?'on':'';
  const sc=$('#hw .hs'),pos=sc&&[sc.scrollLeft,sc.scrollTop];document.body.style.overflow=FS&&S.tab=='h'?'hidden':'';
  $('#m').innerHTML=S.tab=='t'?viewT():S.tab=='h'?viewH():S.tab=='v'?viewV():S.tab=='a'?viewA():viewC();if(S.tab=='h'){ferMark();hoyMark()}if(S.tab=='a'&&ATB=='h'&&!LOGL&&Date.now()-LOGT>5000)logRefresh();if(isGuest()&&S.tab=='h')chgMark();const sn=$('#hw .hs');if(pos&&sn){sn.scrollLeft=pos[0];sn.scrollTop=pos[1]}seenTrack();if(document.getElementById('viz'))vizRefresh()}
 
@@ -922,14 +938,29 @@ function summary(){
   ${nFx?`<div><b>📌 ${nFx}</b><small>fijo${nFx>1?'s':''} (turnos y descansos)</small></div>`:''}</div>
   ${Object.keys(S.prev).length?'<small>🔗 Se toma en cuenta cómo terminó la semana anterior.</small>':''}
   ${items.length?`<details ${S.sOpen?'open':''} ontoggle="S.sOpen=this.open"><summary><b>Qué revisar (${items.length})</b></summary><ul class="al">${items.map(x=>`<li class="${x.c}">${esc(x.t)}</li>`).join('')}</ul></details>`:''}</div>`}
-function viewV(){visEnsure();const nb=VIS_BASE.length,newId=S.visNew;S.visNew=null;
- return `<div class="card" id="visc"><h3>📍 Visitas y entregas <small>(se repiten cada semana, para 5x2 y 4x3)</small></h3><small>Valores, CEDIS, proveedores o lo que necesites. Se ven en el horario y en la impresión, pero NO salen en la imagen de «Capturar» (son solo para el administrador), y son las mismas para 5x2 y 4x3. Si no sabes la hora, déjala vacía. «Pasa de noche» marca además el turno de noche de ese día.</small>
- <div style="margin:10px 0;padding:10px;border:1px dashed #8886;border-radius:10px"><b>➕ Agregar visita</b> <small>toca un proveedor para añadirlo</small>
-  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${visPre().map((p,i)=>`<span style="display:inline-flex;align-items:center"><button class="b out" style="padding:4px 9px;border-color:${p[2]}" onclick="visAdd(${i})">${p[1]} ${esc(p[0])}</button>${i>=nb?`<button class="x" style="margin-left:2px" title="Quitar de mis proveedores" onclick="visCatDel(${i-nb})">✕</button>`:''}</span>`).join('')}</div>
-  <div class="row" style="flex-wrap:wrap;gap:6px"><select id="vise" title="Emoji">${VIS_EMO.map(e=>`<option>${e}</option>`).join('')}</select><input id="visn" style="flex:1;min-width:160px" placeholder="Otro proveedor o visita (ej. Gamesa, gas, fumigación)" onkeydown="if(event.key=='Enter')visNew()"><button class="b" onclick="visNew()">➕ Agregar</button></div>
-  <small>Lo que escribas aquí se guarda como botón para la próxima vez.</small></div>
- ${(S.vis||[]).length?'':'<div class="row"><small>Aún no hay visitas. Agrega la primera arriba.</small></div>'}
- ${(S.vis||[]).map(v=>`<div id="vr_${v.id}" class="row ${v.id==newId?'vflash':''}" style="flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid #8883;padding:8px 0"><input style="width:46px;text-align:center" value="${esc(v.e)}" title="Emoji" onchange="visSet('${v.id}','e',this.value)"><input data-n style="width:150px" value="${esc(v.n)}" onchange="visSet('${v.id}','n',this.value)"><input type="color" value="${v.c}" onchange="visSet('${v.id}','c',this.value)">${DAYS.map((d,i)=>`<button class="b ${v.d[i]?'':'out'}" style="padding:3px 7px" onclick="visTog('${v.id}',${i})">${d}</button>`).join('')}<button class="b out" style="padding:3px 6px" title="Lunes a viernes" onclick="visDays('${v.id}','lv')">L–V</button><button class="b out" style="padding:3px 6px" onclick="visDays('${v.id}','all')">Todos</button><button class="b out" style="padding:3px 6px" onclick="visDays('${v.id}','none')">Ninguno</button><input style="width:130px" placeholder="Hora (opcional)" value="${esc(v.t||'')}" onchange="visSet('${v.id}','t',this.value)"><label style="cursor:pointer"><input type="checkbox" ${v.w=='noche'?'checked':''} onchange="visSet('${v.id}','w',this.checked?'noche':'')"> pasa de noche 🌙</label><button class="b out" style="padding:3px 7px" title="Duplicar (por ejemplo, otro día con otra hora)" onclick="visDup('${v.id}')">⧉</button><button class="x" onclick="visDel('${v.id}')" title="Quitar">✕</button>${v.d.some(Boolean)?'':'<small style="color:#ca8a04;font-weight:700">⚠ elige los días para que salga en el horario</small>'}</div>`).join('')}</div>`}
+let VOPEN={},VADD=false;
+function viewV(){visEnsure();const nb=VIS_BASE.length,newId=S.visNew;S.visNew=null;if(newId)VOPEN[newId]=true;
+ const L=S.vis||[],hoy=(new Date().getDay()+6)%7,sin=L.filter(v=>!v.d.some(Boolean)).length;
+ const dia=d=>L.filter(v=>v.d[d]);
+ const agenda=DAYS.map((n,d)=>`<div class="vday${d==hoy?' hy':''}"><b>${d==hoy?'Hoy':n}</b>${dia(d).map(v=>`<span style="border-color:${esc(v.c)}" title="${esc(v.n)}${v.t?' · '+esc(v.t):''}">${esc(v.e||'📦')}<small>${esc(v.n)}</small></span>`).join('')||'<i>—</i>'}</div>`).join('');
+ const card=v=>`<div id="vr_${v.id}" class="vcard${v.id==newId?' vflash':''}" style="--vc:${esc(v.c)}">
+  <div class="vtop"><span class="vico">${esc(v.e||'📦')}</span><div class="vnm"><b>${esc(v.n)}</b><small>${v.t?'🕒 '+esc(v.t):'Sin hora'}${v.w=='noche'?' · 🌙 pasa de noche':''}</small></div><em>${v.d.filter(Boolean).length} por semana</em></div>
+  <div class="vdays">${DAYS.map((d,i)=>`<button class="${v.d[i]?'on':''}" aria-pressed="${!!v.d[i]}" onclick="visTog('${v.id}',${i})">${d}</button>`).join('')}</div>
+  ${v.d.some(Boolean)?'':'<div class="vwarn">Elige los días para que salga en el horario.</div>'}
+  <details ${VOPEN[v.id]?'open':''} ontoggle="VOPEN['${v.id}']=this.open"><summary>Editar detalles</summary>
+   <div class="vf"><label>Nombre<input data-n value="${esc(v.n)}" onchange="visSet('${v.id}','n',this.value);render()"></label><label>Hora (opcional)<input value="${esc(v.t||'')}" onchange="visSet('${v.id}','t',this.value);render()"></label><label>Emoji<input value="${esc(v.e)}" onchange="visSet('${v.id}','e',this.value);render()"></label><label>Color<input type="color" value="${esc(v.c)}" onchange="visSet('${v.id}','c',this.value);render()"></label></div>
+   <label class="vck"><input type="checkbox" ${v.w=='noche'?'checked':''} onchange="visSet('${v.id}','w',this.checked?'noche':'');render()"> Pasa de noche (marca además el turno de noche)</label>
+   <div class="vact"><button class="b" onclick="visDays('${v.id}','lv')">Lunes a viernes</button><button class="b" onclick="visDays('${v.id}','all')">Todos</button><button class="b" onclick="visDays('${v.id}','none')">Ninguno</button><button class="b" onclick="visDup('${v.id}')">Duplicar</button><button class="b vdel" onclick="ask('¿Quitar esta visita?',()=>visDel('${v.id}'),'Quitar',true)">Quitar</button></div>
+  </details></div>`;
+ return `<div class="vis" id="visc">
+ <div class="vhero"><h2>Visitas y entregas</h2><p>Se repiten cada semana, en 5x2 y 4x3</p><div class="vk"><div><b>${dia(hoy).length}</b><small>Hoy</small></div><div><b>${L.reduce((t,v)=>t+v.d.filter(Boolean).length,0)}</b><small>En la semana</small></div><div><b>${sin}</b><small>Sin días</small></div></div></div>
+ <h3>Tu semana</h3><div class="vweek">${agenda}</div>
+ <details class="vadd" ${VADD||!L.length?'open':''} ontoggle="VADD=this.open"><summary>➕ Agregar visita</summary>
+  <div class="vpre">${visPre().map((p,i)=>`<span><button style="--vc:${esc(p[2])}" onclick="visAdd(${i})"><span>${esc(p[1])}</span>${esc(p[0])}</button>${i>=nb?`<button class="x" title="Quitar de mis proveedores" onclick="visCatDel(${i-nb})">✕</button>`:''}</span>`).join('')}</div>
+  <div class="vnew"><select id="vise" title="Emoji">${VIS_EMO.map(e=>`<option>${e}</option>`).join('')}</select><input id="visn" placeholder="Otro proveedor o visita" onkeydown="if(event.key=='Enter')visNew()"><button class="b pri" onclick="visNew()">Agregar</button></div>
+ </details>
+ <h3>Tus visitas (${L.length})</h3>${L.length?L.map(card).join(''):'<p class="vempty">Aún no hay visitas. Toca un proveedor para agregar la primera.</p>'}
+ <p class="vnote">Se ven en el horario y en la impresión, pero no en la imagen de «Capturar».</p></div>`}
 /* ----- Reglas editables (por modo, en S.cfg.rl). k=[] cualquier turno, d=[] cualquier día ----- */
 let RLOFF=false,RLSOFT=true,RLE=null;
 function RL(){const R=S.cfg.rl||(S.cfg.rl={encM:true,encD:true,encN:false,list:[]});
