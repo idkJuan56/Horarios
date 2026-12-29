@@ -366,6 +366,9 @@ function ser(){commit();const o={...S};['sch','ev','msg','prevSch','prev','prevA
 function init(){if(!S.v6){/* migración v6: lo que había (una sola semana) pasa a S.weeks */
   const lw=S.week?monday(S.week):autoWeek();if(hasSch(S.sch)||(S.ev||[]).some(a=>a&&a.length))S.weeks[lw]={sch:S.sch||{},ev:S.ev||[],msg:S.msg||'',prevSch:S.prevSch||{}};
   S.week=S.week?lw:'';S.auto=!S.week;delete S.hol;delete S.dLast;delete S.wk;S.v6=1}
+ /* al cambiar 5x2 ↔ 4x3 se abre la misma semana que se estaba viendo */
+ try{const w=localStorage.getItem('oxxo_week_sw');if(w!==null){localStorage.removeItem('oxxo_week_sw');S.auto=!w;if(w)S.week=w}}catch(e){}
+ try{const t=localStorage.getItem('oxxo_tab_sw');if(t){localStorage.removeItem('oxxo_tab_sw');S.tab=t}}catch(e){}
  const tw=S.auto?autoWeek():(S.week||autoWeek());S.week='';S.weeks=S.weeks||{};loadWeek(tw)}
 const wkOk=w=>can('pv')||w>=monday(iso(new Date()));
 function wkGo(n){const w=addDays(S.week,7*n);if(!wkOk(w))return alert('Tu acceso no incluye semanas anteriores.');S.auto=false;loadWeek(w);save();render()}
@@ -473,7 +476,7 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape'&&FS&&!$('#md').innerH
 async function modeSet(m){if(m==MODE||isGuest())return;if(lsT)lsNow();clearTimeout(cSaveT);cSaveT=null;
  if(CLOUD){try{await cloudFlush();while(cBusy)await new Promise(r=>setTimeout(r,80))}catch(e){}}
  try{const c=cfgGet();if(c&&!c.inv&&DDB){const r=await DDB.collection('').get(),ps=[];r.forEach(x=>{const d=x.data();if(d&&d.inv)ps.push(DDB.doc(x.id+'/sec').set(m).catch(()=>{}))});await Promise.all(ps)}}catch(e){}
- try{localStorage.setItem(MK,m)}catch(e){}location.reload()}
+ try{localStorage.setItem(MK,m);localStorage.setItem('oxxo_week_sw',S.auto?'':S.week);localStorage.setItem('oxxo_tab_sw',S.tab)}catch(e){}location.reload()}
 function tab(t){if((t=='c'&&!can('cf'))||(t=='v'&&!can('vs')))t='h';if(t=='t')TDO=0;S.tab=t;save();render()}
 /* ----- Vista «Hoy»: quién trabaja hoy, quién entra y quién sale (se actualiza sola cada medio minuto) ----- */
 let TDO=0;/* desplazamiento en días respecto a hoy (0 = hoy) */
