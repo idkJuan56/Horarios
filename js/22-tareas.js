@@ -91,7 +91,7 @@ function tarArrastre(b){let a=null;
  b.addEventListener('pointermove',e=>{if(!a)return;const dx=e.clientX-a.x,dy=e.clientY-a.y;if(!a.mov&&Math.hypot(dx,dy)<6)return;a.mov=true;if(TARP)tarMenu(false);
   b.style.left=Math.min(Math.max(8,a.l+dx),innerWidth-66)+'px';b.style.top=Math.min(Math.max(8,a.t+dy),innerHeight-66)+'px'});
  b.addEventListener('pointerup',()=>{if(!a)return;const mov=a.mov;a=null;
-  if(mov){try{localStorage.setItem(TARPK,JSON.stringify({x:(b.offsetLeft-8)/Math.max(1,innerWidth-74),y:(b.offsetTop-8)/Math.max(1,innerHeight-74)}))}catch(e){}}else tarMenu(!TARP)});
+  if(mov){try{localStorage.setItem(TARPK,JSON.stringify({x:b.offsetLeft+29<innerWidth/2?0:1,y:(b.offsetTop-8)/Math.max(1,innerHeight-74)}))}catch(e){}b.style.transition='left .2s ease';b.style.left=tarPos().x+'px';setTimeout(()=>{b.style.transition=''},220)}else tarMenu(!TARP)});
  b.addEventListener('pointercancel',()=>{a=null});
  b.addEventListener('click',e=>{if(!e.detail)tarMenu(!TARP)});/* teclado */}
 addEventListener('resize',()=>{if(document.getElementById('tarb'))tarBurbuja()});
