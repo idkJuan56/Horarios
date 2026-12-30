@@ -355,3 +355,21 @@ body.th .hoy .hh .kp small{color:#fff}
 #tarp{position:fixed;z-index:8;overflow:auto;background:var(--cd);color:var(--tx);border:2px solid #e30613;border-radius:14px;box-shadow:0 12px 34px #0007}
 #tarp .tar-h{position:sticky;top:0}#tarp .tar-h::after{content:none}#tarp .tar-h button{border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer;padding:2px 6px}
 #tarp .tar-l{padding:8px 14px 10px}#tarp h4{margin:12px 0 2px;font-size:13px;color:#d97706}#tarp small{color:var(--mu)}
+
+/* ----- Paleta sobria para Hoy, Visitas y Análisis: azul marino + neutros; el rojo solo como acento ----- */
+body.th{--ac:#1f3a5f;--bg:#f4f5f7;--bd:#e2e5ea}
+body.th.dk{--ac:#8fb3e0;--bg:#111318;--bd:#2c313c}
+body.th.dk .b.pri{color:#0f172a}
+body.th .hoy .hh,.vis .vhero{background:#1b2a41;box-shadow:0 8px 20px -14px #0009;border:0;border-top:4px solid #c8102e;border-radius:14px}
+body.th.dk .hoy .hh,body.dk .vis .vhero{background:#1c2433}
+body.th .hoy .nu,body.th .hoy .clk{color:#fff}
+body.th .hoy .hh .sub,body.th .hoy .st,.vis .vhero p{color:#b8c4d6}
+body.th .hoy .hh .kp div,.vis .vk div{background:#ffffff0f;border:1px solid #ffffff1c;border-radius:10px}
+body.th .hoy .hh .kp small{color:#b8c4d6}
+body.th .hoy h3,.vis h3{color:var(--tx);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+body.th .hoy .card,.vis .vadd,.vis .vcard,.hoy .tr{border-radius:12px;box-shadow:0 1px 2px #0000000a}
+body.th header{background:#1b2a41;border-color:#1b2a41;border-bottom:3px solid #c8102e}
+body.th header .tabs button.on{background:#fff;color:#1b2a41}
+.hoy .hh .kp:has(>div:nth-child(6)){display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+body.th .hoy .hh .kp{background:transparent;border-color:transparent}
+.hoy .hh .kp small{display:block;font-size:11px}
