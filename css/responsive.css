@@ -1,0 +1,31 @@
+/* Rediseño etapa 1: menú y tabla del horario. Para deshacerlo, quita su <link> en index.html */
+header button:focus-visible,.b:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+
+/* Día y nombres siempre visibles al desplazarse */
+@media screen{
+  #hw:not(.fs) .card.hs{max-height:calc(100dvh - 120px);overflow:auto}
+}
+
+/* Computadora */
+@media screen and (min-width:1024px){
+  main{max-width:1500px;padding:20px 24px}
+  header{position:sticky;top:0;z-index:7;padding:8px 24px;flex-wrap:nowrap}
+  #hw:not(.fs) .card.hs{max-height:calc(100dvh - 100px)}
+  .hs td.c{height:58px;font-size:13px}
+  .hs td.nm{min-width:180px}
+  .hs tr:hover td.nm{background:color-mix(in srgb,var(--ac) 8%,var(--cd))}
+}
+
+/* Teléfono: menú abajo, al alcance del pulgar */
+@media screen and (max-width:640px){
+  header .tabs:first-of-type{position:fixed;left:0;right:0;bottom:0;z-index:7;gap:0;
+    background:var(--cd);border-top:1px solid var(--bd);
+    padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+  header .tabs:first-of-type button{min-height:52px}
+  header .tabs .sep{display:none}
+  header h1{flex:1 1 0;min-width:0}
+  header .tabs:nth-of-type(2){margin:0}
+  main{padding:10px 8px calc(88px + env(safe-area-inset-bottom,0px))}
+  #hw:not(.fs) .card.hs{max-height:72dvh;margin-left:-8px;margin-right:-8px}
+  .acc .b{min-height:50px}
+}
