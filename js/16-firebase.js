@@ -62,21 +62,42 @@ const genKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>(x%36)
 let LASTPOLL=0;async function cloudPoll(force){if(!force&&(document.hidden||Date.now()-LASTPOLL<15000))return;LASTPOLL=Date.now();devPing();if(!CLOUD||cBusy||cSaveT)return;const t0=Date.now();
  try{const[ms,qs]=await Promise.all([CLOUD.doc('app/main').get(),CLOUD.collection('weeks').get()]);
   if(cBusy||cSaveT||lastWrite>t0||LV>t0)return;rMS=ms;rQS=qs;PT=t0;remoteSched()}catch(e){}}
-async function cloudInit(){const cfg=cfgGet();if(!cfg){cStatus('off');return}
+/* ----- Base = última versión sincronizada. Con ella, al recargar se distinguen los cambios pendientes de este dispositivo ----- */
+const baseKey=c=>'oxxo_base_'+MODE+'_'+c.key;
+const baseGet=c=>{try{return JSON.parse(localStorage.getItem(baseKey(c))||'null')}catch(e){return null}};
+function baseSave(){const c=cfgGet();if(!c||!CLOUD||!canWrite()||!lastMain)return;
+ try{localStorage.setItem(K,ser());localStorage.setItem(baseKey(c),JSON.stringify({m:lastMain,wk:lastWk}))}catch(e){try{localStorage.removeItem(baseKey(c))}catch(_){}}}
+/* combina base, lo local y la nube; devuelve el mismo formato que la nube */
+function joinPending(base,m,wk){const p=cloudParts(),cf={n:0},weeks={};
+ const main=J(mergeMain(JSON.parse(base.m),JSON.parse(p.m),JSON.parse(m),cf));
+ new Set([...Object.keys(base.wk),...Object.keys(p.wk),...Object.keys(wk)]).forEach(k=>{const b=base.wk[k],l=k in p.wk?J(p.wk[k]):undefined,t=wk[k];
+  const v=l===b?t:t===b||t===undefined?l:l===undefined?t:J(mergeWeek(b?JSON.parse(b):null,JSON.parse(l),JSON.parse(t),cf));
+  if(v!==undefined)weeks[k]=v});
+ return{m:main,wk:weeks}}
+/* si la conexión falla, se reintenta sola */
+let initBusy=false,initT=null,initWait=5000;
+async function cloudInit(){if(CLOUD||initBusy||kicked)return;initBusy=true;clearTimeout(initT);
+ try{await cloudConnect()}finally{initBusy=false}}
+const cloudRetry=()=>{if(!CLOUD&&initT)cloudInit()};
+addEventListener('online',cloudRetry);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudRetry()});
+async function cloudConnect(){const cfg=cfgGet();if(!cfg){cStatus('off');return}
  if(cfg.inv&&cfg.x&&Date.now()>cfg.x){kickOut('Tu tiempo de acceso terminó. Los horarios se quitaron de este dispositivo.',true);return}
  try{cStatus('cn');if(!await auEnsure(cfg)){cStatus('off');gateShow(cfg.inv?'🔒 No se pudo abrir el enlace. Pide uno nuevo.':'🔒 Inicia sesión para ver los horarios.',cfg.inv?'':'Iniciar sesión');return}DDB=fbDb(devBase(cfg));if(!await devJoin(cfg))return;if(cfg.inv)render();const base=cfg.url.replace(/\/+$/,'')+'/horarios/'+encodeURIComponent(cfg.key)+(MODE=='43'?'_43':''),db=fbDb(base);
   const ms=await db.doc('app/main').get(),qs=await db.collection('weeks').get();
   let useCloud=ms.exists;
   if(ms.exists&&!cfg.ok&&Object.keys(S.weeks||{}).length)useCloud=await dialogo('La nube ya tiene horarios guardados. ¿Cuáles quieres conservar? Los otros se reemplazan.','Usar los de la nube','Usar los de este dispositivo',true);
-  if(useCloud){const j=ms.data().json,keep={};LOCAL.forEach(k=>keep[k]=S[k]);
+  const prevBase=ms.exists&&cfg.ok&&canWrite()?baseGet(cfg):null;
+  if(useCloud){let j=ms.data().json,weeks={};const keep={};qs.forEach(d=>{weeks[d.id]=d.data().json});
+   const cloud={m:j,wk:{...weeks}};if(prevBase){const r=joinPending(prevBase,j,weeks);j=r.m;weeks=r.wk}LOCAL.forEach(k=>keep[k]=S[k]);
    S=Object.assign(DEF(),JSON.parse(j),keep);S.cfg=Object.assign(DEF().cfg,S.cfg);S.prev={};S.prevSch={};S.weeks={};lastWk={};
-   qs.forEach(d=>{const w=d.data().json;S.weeks[d.id]=JSON.parse(w);lastWk[d.id]=w});lastMain=j;
+   Object.keys(weeks).forEach(k=>{S.weeks[k]=JSON.parse(weeks[k])});lastMain=cloud.m;lastWk=cloud.wk;
    const w=S.week;S.week='';loadWeek(w||autoWeek());render()}
   else{lastMain='';lastWk={};qs.forEach(d=>{lastWk[d.id]=d.data().json})}
   CLOUD=db;if(!cfg.ok)cfgSet({...cfg,ok:1});
   setInterval(cloudPoll,90000);liveStart(base,cfg);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPoll()});
-  if(useCloud)cStatus('ok');else cloudFlush()
- }catch(e){cStatus('err')}}
+  initT=null;initWait=5000;
+  if(useCloud&&!prevBase){cStatus('ok');baseSave()}else cloudFlush()
+ }catch(e){cStatus('err');clearTimeout(initT);initT=setTimeout(cloudInit,initWait);initWait=Math.min(initWait*2,60000)}}
 function syncDlg(){cl();tab('a')}
 function syncSave(){let u=$('#sy1').value.trim(),k=$('#sy2').value.trim();if(!/^https:\/\/.+/.test(u))return alert('Pega la URL completa de la base de datos (empieza con https://)');if(k.length<12)return alert('La clave debe tener al menos 12 caracteres. Usa «Generar clave».');cfgSet({url:u,key:k});location.reload()}
 function syncOff(){const c=cfgGet()||{},id=c.inv||c.id;dialogo('¿Desconectar la nube en este dispositivo? Tus datos se quedan guardados aquí y en la nube.','Desconectar','Cancelar').then(ok=>{if(ok){(id&&DDB?DDB.doc(id).delete().catch(()=>{}).then(()=>c.inv&&AU?fetch(c.url.replace(/\/+$/,'')+'/grants/'+AU.uid+'.json',{method:'DELETE'}).catch(()=>{}):0):Promise.resolve()).then(()=>{cfgSet(null);location.reload()})}})}

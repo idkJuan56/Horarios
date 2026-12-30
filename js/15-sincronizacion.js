@@ -28,15 +28,17 @@ async function cloudMerge(){const cf={n:0};let did=false,cur=false;
   for(const k of Object.keys(p.wk)){const mj=J(p.wk[k]);if(lastWk[k]===mj)continue;
    const r=await CLOUD.doc('weeks/'+k).get();
    if(r.exists){const rj=r.data().json;if(rj!==lastWk[k]&&rj!==mj){S.weeks[k]=mergeWeek(lastWk[k]?JSON.parse(lastWk[k]):null,p.wk[k],JSON.parse(rj),cf);lastWk[k]=rj;did=true;if(k==S.week)cur=true}}}
+  }finally{/* si falla, se conserva lo ya combinado y el error detiene el guardado */
   if(cur){const w=S.week;S.week='';loadWeek(w)}
   if(did){render();mergeNote(cf.n?'⚠ Otro administrador editó a la vez. Se combinaron los cambios; en '+cf.n+' punto(s) tocaron lo mismo y se conservó lo tuyo.':'🔀 Se combinaron tus cambios con los de otro administrador.')}
- }catch(e){}}
+ }}
 async function cloudFlush(){if(!CLOUD||!canWrite())return;if(cBusy){cAgain=true;return}cBusy=true;let ok=true;
  try{await cloudMerge();const p=cloudParts();
   if(p.m!==lastMain){const prev=lastMain;lastMain=p.m;try{await CLOUD.doc('app/main').set({json:p.m});logMain(prev,p.m)}catch(e){lastMain=prev;throw e}}
   for(const k of Object.keys(p.wk)){const j=JSON.stringify(p.wk[k]);if(lastWk[k]!==j){const prev=lastWk[k];lastWk[k]=j;try{await CLOUD.doc('weeks/'+k).set({json:j});logWeek(k,prev,j)}catch(e){lastWk[k]=prev;throw e}}}
   for(const k of Object.keys(lastWk)){if(!(k in p.wk)){await CLOUD.doc('weeks/'+k).delete();logWeek(k,lastWk[k],null);delete lastWk[k]}}
  }catch(e){ok=false}
+ if(ok)baseSave();
  logSend();lastWrite=Date.now();cBusy=false;cStatus(ok?'ok':'err');
  if(!ok&&!cSaveT){cSaveT=setTimeout(()=>{cSaveT=null;cloudFlush()},8000)}
  if(cAgain){cAgain=false;cloudFlush()}}
@@ -47,4 +49,4 @@ function reconcile(){if(!CLOUD)return;if(LV>PT){rMS=rQS=null;return}if(!rMS&&!rQ
  if(_ms&&_ms.exists&&_ms.data().json!==lastMain){const j=_ms.data().json,keep={};LOCAL.forEach(k=>keep[k]=S[k]);commit();const wk=S.weeks;
   S=Object.assign(DEF(),JSON.parse(j),keep);S.cfg=Object.assign(DEF().cfg,S.cfg);S.prev={};S.prevSch={};S.weeks=wk;lastMain=j;ch=true}
  if(_qs)_qs.forEach(d=>{const j=d.data().json;if(lastWk[d.id]!==j){S.weeks[d.id]=JSON.parse(j);lastWk[d.id]=j;ch=true}});
- if(ch){const w=S.week;S.week='';loadWeek(w);render();if(isGuest())updOverlay()}}
+ if(ch){const w=S.week;S.week='';loadWeek(w);baseSave();render();if(isGuest())updOverlay()}}
