@@ -29,3 +29,13 @@ header button:focus-visible,.b:focus-visible{outline:3px solid #2563eb;outline-o
   #hw:not(.fs) .card.hs{max-height:72dvh;margin-left:-8px;margin-right:-8px}
   .acc .b{min-height:50px}
 }
+
+/* La barra de semana y Generar va justo encima del menú */
+@media screen and (max-width:640px){
+  :root{--menu:calc(61px + env(safe-area-inset-bottom,0px))}
+  html:not([data-bar="normal"]):not([data-bar="arriba"]) .wkb{bottom:var(--menu);padding-bottom:8px!important}
+  html:not([data-bar="normal"]):not([data-bar="arriba"]) main{padding-bottom:calc(var(--menu) + 85px)}
+  html:not([data-bar="normal"]):not([data-bar="arriba"]) :is(.tips,#cst){bottom:calc(var(--menu) + 80px)!important}
+  #tst{bottom:calc(var(--menu) + 140px)!important}
+  #hw:not(.fs) .card.hs{max-height:62dvh}
+}
