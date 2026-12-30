@@ -21,6 +21,7 @@ function logMain(prev,cur){try{if(!prev)return;const o=JSON.parse(prev),n=JSON.p
  const po=o.pre||[],pn=n.pre||[];pn.forEach(p=>{const x=po.find(q=>q.k==p.k);if(!x)L.push('➕ Turno: '+p.n);else if(x.s!=p.s||x.f!=p.f)L.push('Turno '+p.n+': '+m2t(x.s)+'–'+m2t(x.f)+' → '+m2t(p.s)+'–'+m2t(p.f));else if(x.n!=p.n)L.push('Turno «'+x.n+'» → «'+p.n+'»')});po.filter(p=>!pn.some(q=>q.k==p.k)).forEach(p=>L.push('➖ Turno quitado: '+p.n));
  const co=o.cfg||{},cn=n.cfg||{};Object.keys(cn).forEach(k=>{if(JSON.stringify(co[k])!=JSON.stringify(cn[k]))L.push('Configuración · '+k+(typeof cn[k]!='object'?': '+co[k]+' → '+cn[k]:' modificada'))});
  if(JSON.stringify(o.vis)!=JSON.stringify(n.vis)||JSON.stringify(o.visCat)!=JSON.stringify(n.visCat))L.push('Visitas y entregas editadas');
+ if(JSON.stringify(o.tar)!=JSON.stringify(n.tar))L.push('Tareas de la mañana editadas');
  if(L.length)LOGQ.push({w:'',x:L})}catch(e){}}
 /* ===== Consumo: bytes descargados hoy por este dispositivo (el día de Firebase corta a medianoche del Pacífico) ===== */
 const DLK='oxxo_dl',dlDay=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});

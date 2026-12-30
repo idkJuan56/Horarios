@@ -335,3 +335,11 @@ body.th .hoy .hh .kp small{color:#fff}
 .an-dona text{text-anchor:middle;fill:var(--tx);font-size:22px;font-weight:700}.an-dona text.an-sm{font-size:11px;font-weight:400;fill:var(--mu)}
 .an-dona ul{list-style:none;margin:0;padding:0;font-size:14px}.an-dona li{margin:6px 0}.an-dona li b{margin:0 6px 0 10px}
 .an-det{margin:12px 0}.an-det summary{cursor:pointer;font-weight:700;padding:10px 0}
+/* ----- Tareas de la mañana ----- */
+.tar-c summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;min-height:28px;list-style:none}
+.tar-c summary::after{content:"▾"}.tar-c[open] summary::after{content:"▴"}.tar-c summary::-webkit-details-marker{display:none}
+.tar-c summary span{flex:1}.tar-c summary em{font-style:normal;font-size:12px;color:#d97706}
+.tar-c h4{margin:12px 0 2px;font-size:13px;color:#d97706}.tar-c small{color:var(--mu)}
+.tar{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--bd);cursor:pointer}.tar input{width:20px;height:20px;margin:0;flex:none}
+.tar.ok span{text-decoration:line-through;color:var(--mu)}
+.tar-e{border-top:1px solid var(--bd);padding:8px 0}.tar-e>input{width:100%}.tar-e div{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tar-e .b{padding:4px 8px;font-size:12px;margin:0}
