@@ -4,6 +4,7 @@ function liveKick(){clearTimeout(liveT);liveT=setTimeout(()=>{if(cBusy||cSaveT){
 /* eco: el aviso en vivo de algo que este mismo dispositivo acaba de guardar (o el estado inicial idéntico) no necesita volver a descargar todo */
 function isEcho(ev){try{const m=JSON.parse(ev.data),p=String(m.path||''),d=m.data,wk=p.match(/^\/weeks\/([^\/]+)(\/json)?$/);
  if(p=='/'){if(!d)return false;if(d.app&&d.app.main&&d.app.main.json!==lastMain)return false;if(!d.app&&lastMain)return false;const w=d.weeks||{};const a=Object.keys(w),b=Object.keys(lastWk);if(a.length!=b.length)return false;return a.every(k=>w[k]&&w[k].json===lastWk[k])}
+ if(p.startsWith('/app/tareas')){tarPull();return true}
  if(p=='/app/main')return !!d&&d.json===lastMain;if(p=='/app/main/json')return d===lastMain;
  if(wk)return wk[2]?d===lastWk[wk[1]]:(d==null?!(wk[1] in lastWk):d.json===lastWk[wk[1]]);
  }catch(e){}return false}

@@ -349,3 +349,9 @@ body.th .hoy .hh .kp small{color:#fff}
 .tar{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--bd);cursor:pointer}.tar input{width:20px;height:20px;margin:0;flex:none}
 .tar.ok span{text-decoration:line-through;color:var(--mu)}
 .tar-e{border-top:1px solid var(--bd);padding:8px 0}.tar-e>input{width:100%}.tar-e div{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tar-e .b{padding:4px 8px;font-size:12px;margin:0}
+/* burbuja y menú de tareas (Horario) */
+#tarb{position:fixed;z-index:8;width:58px;height:58px;border-radius:50%;border:3px solid #fff;background:#e30613;font-size:26px;cursor:grab;touch-action:none;user-select:none;box-shadow:0 6px 18px #0006;padding:0}
+#tarb b{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;border-radius:999px;background:#ffc20e;color:#1a1d27;font:800 13px/24px system-ui,sans-serif;padding:0 6px}#tarb b.ok{background:#16a34a;color:#fff}
+#tarp{position:fixed;z-index:8;overflow:auto;background:var(--cd);color:var(--tx);border:2px solid #e30613;border-radius:14px;box-shadow:0 12px 34px #0007}
+#tarp .tar-h{position:sticky;top:0}#tarp .tar-h::after{content:none}#tarp .tar-h button{border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer;padding:2px 6px}
+#tarp .tar-l{padding:8px 14px 10px}#tarp h4{margin:12px 0 2px;font-size:13px;color:#d97706}#tarp small{color:var(--mu)}
