@@ -27,22 +27,26 @@ function tarMarca(s,id,v){if(!canWrite())return;
  const lim=addDays(iso(new Date()),-21);Object.keys(S).forEach(k=>{if(k.startsWith('tk_')&&k.slice(3,13)<lim)delete S[k]});
  S['tk_'+s+'_'+id]=v?1:0;save();render()}
 /* tarjeta de la pestaña Hoy: cerrada es una sola línea */
-function tarHoy(I,L){
+function tarHoy(I,L,enHorario){
  const g=gEmp(),hoy=iso(new Date()),manana=x=>tdEmps(x).filter(e=>((x.sch[e.id]||[])[I.d]||{}).k=='M').map(e=>e.n);
  const quien=[...new Set(L.flatMap(manana))];
  if(g&&!quien.length)return'';/* «solo mi fila»: únicamente si ese día le toca la mañana */
  const tareas=tarList().filter(t=>t.d[I.d]),atr=[];
  if(I.s==hoy)for(let s=monday(hoy);s<hoy;s=addDays(s,1))tarList().forEach(t=>{if(t.d[tarDia(s)]&&s>=(t.a||'')&&!tarHecha(s,t.id))atr.push([s,t])});
  if(!tareas.length&&!atr.length)return'';
+ if(enHorario&&!atr.length&&tareas.every(t=>tarHecha(I.s,t.id)))return'';/* en Horario solo sale si falta algo */
  const puede=canWrite()&&I.s<=hoy,n=tareas.filter(t=>tarHecha(I.s,t.id)).length;
  const fila=(s,t,extra)=>`<label class="tar${tarHecha(s,t.id)?' ok':''}"><input type="checkbox" ${tarHecha(s,t.id)?'checked':''} ${puede?'':'disabled'} onchange="tarMarca('${s}','${esc(t.id)}',this.checked)"><span>${esc(t.t)}${extra||''}</span></label>`;
   const pend=tareas.filter(t=>!tarHecha(I.s,t.id)),ahora=new Date(),min=ahora.getHours()*60+ahora.getMinutes(),M=P('M')||{s:420,f:900};
- const abierta=TAROPEN??(I.s==hoy&&min>=M.s&&min<M.f&&(pend.length+atr.length)>0),listo=!pend.length&&!atr.length;
+ const abierta=enHorario?TARH:TAROPEN??(I.s==hoy&&min>=M.s&&min<M.f&&(pend.length+atr.length)>0),listo=!pend.length&&!atr.length;
  const sigue=pend[0]?'Sigue: '+pend[0].t:atr.length?'Falta: '+atr[0][1].t:'¡Todo listo!';
- return `<details class="tar-c${listo?' listo':''}"${abierta?' open':''}><summary onclick="TAROPEN=!this.parentNode.open"><span class="tar-h"><span>📋 Tareas de la mañana</span><b>${n} de ${tareas.length}</b></span><span class="tar-b"><i style="width:${tareas.length?n/tareas.length*100:100}%"></i></span><span class="tar-s">${esc(sigue)}</span>${atr.length?`<em>⚠ ${atr.length} atrasada${atr.length>1?'s':''}</em>`:''}</summary><div class="tar-l">
+ return `<details class="tar-c np${listo?' listo':''}"${abierta?' open':''}><summary onclick="${enHorario?'TARH':'TAROPEN'}=!this.parentNode.open"><span class="tar-h"><span>📋 ${enHorario?'Tareas pendientes de hoy':'Tareas de la mañana'}</span><b>${enHorario?(pend.length+atr.length)+(pend.length+atr.length==1?' falta':' faltan'):n+' de '+tareas.length}</b></span><span class="tar-b"><i style="width:${tareas.length?n/tareas.length*100:100}%"></i></span><span class="tar-s">${esc(sigue)}</span>${atr.length?`<em>⚠ ${atr.length} atrasada${atr.length>1?'s':''}</em>`:''}</summary><div class="tar-l">
  ${quien.length?`<small>De mañana: ${esc(quien.join(', '))}</small>`:''}
  ${tareas.map(t=>fila(I.s,t)).join('')||'<small>No hay tareas para este día.</small>'}
  ${atr.length?`<h4>Atrasadas de esta semana</h4>${atr.map(([s,t])=>fila(s,t,` <small>(${DAYS[tarDia(s)]})</small>`)).join('')}`:''}</div></details>`}
+/* en la pestaña Horario: recordatorio de lo de hoy, cerrado hasta que se toque */
+let TARH=false;
+function tarHorario(){const I=tdInfo(0);return tarHoy(I,tdSrc(I.w),true)}
 /* edición en Configuración */
 function tarEdit(f){const l=tarList().map(t=>({...t,d:t.d.slice()}));f(l);S.tar=l;save();render()}
 function tarTexto(id,v){v=v.trim();if(v)tarEdit(l=>{const t=l.find(x=>x.id==id);if(t)t.t=v});else render()}
