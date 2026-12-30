@@ -336,10 +336,16 @@ body.th .hoy .hh .kp small{color:#fff}
 .an-dona ul{list-style:none;margin:0;padding:0;font-size:14px}.an-dona li{margin:6px 0}.an-dona li b{margin:0 6px 0 10px}
 .an-det{margin:12px 0}.an-det summary{cursor:pointer;font-weight:700;padding:10px 0}
 /* ----- Tareas de la mañana ----- */
-.tar-c summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;min-height:28px;list-style:none}
-.tar-c summary::after{content:"▾"}.tar-c[open] summary::after{content:"▴"}.tar-c summary::-webkit-details-marker{display:none}
-.tar-c summary span{flex:1}.tar-c summary em{font-style:normal;font-size:12px;color:#d97706}
-.tar-c h4{margin:12px 0 2px;font-size:13px;color:#d97706}.tar-c small{color:var(--mu)}
+.tar-c{margin:10px 0 12px;background:var(--cd);border:2px solid #e30613;border-radius:14px;overflow:hidden;box-shadow:0 6px 18px #e3061333}
+.tar-c summary{display:block;cursor:pointer;list-style:none}.tar-c summary::-webkit-details-marker{display:none}
+.tar-h{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#e30613;color:#fff;font-weight:800;font-size:17px}
+.tar-h>span{flex:1}.tar-h b{background:#ffc20e;color:#1a1d27;border-radius:999px;padding:3px 12px;font-size:15px;white-space:nowrap}
+.tar-h::after{content:"▾"}.tar-c[open] .tar-h::after{content:"▴"}
+.tar-b{display:block;height:7px;background:#8883}.tar-b i{display:block;height:100%;background:#ffc20e}
+.tar-s{display:block;padding:10px 14px;font-weight:600}.tar-c[open] .tar-s{display:none}
+.tar-c summary em{display:block;margin:8px 14px;padding:6px 10px;border-radius:8px;background:#ffc20e33;font-style:normal;font-weight:700;font-size:13px}
+.tar-l{padding:4px 14px 10px}.tar-l h4{margin:12px 0 2px;font-size:13px;color:#d97706}.tar-l small{color:var(--mu)}
+.tar-c.listo{border-color:#16a34a;box-shadow:none}.tar-c.listo .tar-h{background:#15803d}.tar-c.listo .tar-b i{background:#16a34a}
 .tar{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--bd);cursor:pointer}.tar input{width:20px;height:20px;margin:0;flex:none}
 .tar.ok span{text-decoration:line-through;color:var(--mu)}
 .tar-e{border-top:1px solid var(--bd);padding:8px 0}.tar-e>input{width:100%}.tar-e div{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tar-e .b{padding:4px 8px;font-size:12px;margin:0}

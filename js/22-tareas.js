@@ -1,7 +1,7 @@
 /* ===== Tareas del turno de la mañana (pestaña Hoy y Configuración → General) =====
    S.tar = lista editable. Cada marca se guarda suelta (S['tk_fecha_id']) para que dos personas
    que marcan a la vez no se pisen al combinarse los cambios en la nube. */
-let TAROPEN=false;
+let TAROPEN=null;/* null = automático: abierta en el turno de la mañana si hay pendientes */
 const TAR_DEF=()=>[
  ['Validar la hoja de efectivo (fichas de valores)',0],
  ['Seguimiento a OXXO Top y checklist de Propuesta de Valor (pedir calificación al correo)',0],
@@ -36,10 +36,13 @@ function tarHoy(I,L){
  if(!tareas.length&&!atr.length)return'';
  const puede=canWrite()&&I.s<=hoy,n=tareas.filter(t=>tarHecha(I.s,t.id)).length;
  const fila=(s,t,extra)=>`<label class="tar${tarHecha(s,t.id)?' ok':''}"><input type="checkbox" ${tarHecha(s,t.id)?'checked':''} ${puede?'':'disabled'} onchange="tarMarca('${s}','${esc(t.id)}',this.checked)"><span>${esc(t.t)}${extra||''}</span></label>`;
- return `<details class="card tar-c"${TAROPEN?' open':''} ontoggle="TAROPEN=this.open"><summary><span>📋 Tareas de la mañana</span>${atr.length?`<em>${atr.length} atrasada${atr.length>1?'s':''}</em>`:''}<b>${n} de ${tareas.length}</b></summary>
+  const pend=tareas.filter(t=>!tarHecha(I.s,t.id)),ahora=new Date(),min=ahora.getHours()*60+ahora.getMinutes(),M=P('M')||{s:420,f:900};
+ const abierta=TAROPEN??(I.s==hoy&&min>=M.s&&min<M.f&&(pend.length+atr.length)>0),listo=!pend.length&&!atr.length;
+ const sigue=pend[0]?'Sigue: '+pend[0].t:atr.length?'Falta: '+atr[0][1].t:'¡Todo listo!';
+ return `<details class="tar-c${listo?' listo':''}"${abierta?' open':''}><summary onclick="TAROPEN=!this.parentNode.open"><span class="tar-h"><span>📋 Tareas de la mañana</span><b>${n} de ${tareas.length}</b></span><span class="tar-b"><i style="width:${tareas.length?n/tareas.length*100:100}%"></i></span><span class="tar-s">${esc(sigue)}</span>${atr.length?`<em>⚠ ${atr.length} atrasada${atr.length>1?'s':''}</em>`:''}</summary><div class="tar-l">
  ${quien.length?`<small>De mañana: ${esc(quien.join(', '))}</small>`:''}
  ${tareas.map(t=>fila(I.s,t)).join('')||'<small>No hay tareas para este día.</small>'}
- ${atr.length?`<h4>Atrasadas de esta semana</h4>${atr.map(([s,t])=>fila(s,t,` <small>(${DAYS[tarDia(s)]})</small>`)).join('')}`:''}</details>`}
+ ${atr.length?`<h4>Atrasadas de esta semana</h4>${atr.map(([s,t])=>fila(s,t,` <small>(${DAYS[tarDia(s)]})</small>`)).join('')}`:''}</div></details>`}
 /* edición en Configuración */
 function tarEdit(f){const l=tarList().map(t=>({...t,d:t.d.slice()}));f(l);S.tar=l;save();render()}
 function tarTexto(id,v){v=v.trim();if(v)tarEdit(l=>{const t=l.find(x=>x.id==id);if(t)t.t=v});else render()}
